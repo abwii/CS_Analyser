@@ -1,6 +1,12 @@
 use crate::stats::PlayerId;
 
-pub const DEFENSE_SETUP_OFFSET_SECONDS: f64 = 15.0;
+// A single snapshot per round-player (e.g. one defender-setup position) is
+// enough for a static heatmap, but not for detecting habits like peek timing,
+// rotation speed, or over-extension - that needs a trail of samples across
+// the round. 2s is a middle ground: dense enough to see movement patterns,
+// far short of storing every recorded tick (which would blow up
+// player_positions - see #68).
+pub const POSITION_SAMPLE_INTERVAL_SECONDS: f64 = 2.0;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Vec3 {
@@ -67,40 +73,48 @@ pub struct TacticalProfile {
     pub zone_presence: Vec<ZonePresence>,
 }
 
-pub fn positions_at_round_offset(
-    events: &[PositionEvent],
-    team: Team,
-    offset_seconds: f64,
-    tick_rate: f64,
-) -> Vec<PositionEvent> {
-    let offset_ticks = (offset_seconds * tick_rate).round() as i64;
-    let mut nearest_by_round_player: std::collections::BTreeMap<(u32, PlayerId), PositionEvent> =
-        std::collections::BTreeMap::new();
+/// Samples one position per (round, player, interval bucket) instead of one
+/// per round: each event is assigned to the interval_seconds-wide bucket it
+/// falls into (relative to round start), and within a bucket we keep
+/// whichever recorded event lands closest to that bucket's start tick. This
+/// turns a single per-round snapshot into a regularly-spaced trail.
+pub fn positions_at_interval(events: &[PositionEvent], team: Team, interval_seconds: f64, tick_rate: f64) -> Vec<PositionEvent> {
+    let interval_ticks = (interval_seconds * tick_rate).round() as i64;
+    if interval_ticks <= 0 {
+        return vec![];
+    }
+
+    let mut nearest_by_bucket: std::collections::BTreeMap<(u32, PlayerId, i64), PositionEvent> = std::collections::BTreeMap::new();
 
     for event in events {
         if event.team != team {
             continue;
         }
 
-        let target_tick = event.round_start_tick + offset_ticks;
-        let distance = (event.tick - target_tick).abs();
-        let key = (event.round, event.player_id);
+        let offset_from_round_start = event.tick - event.round_start_tick;
+        if offset_from_round_start < 0 {
+            continue;
+        }
 
-        match nearest_by_round_player.get(&key) {
+        let bucket = offset_from_round_start / interval_ticks;
+        let target_tick = event.round_start_tick + bucket * interval_ticks;
+        let distance = (event.tick - target_tick).abs();
+        let key = (event.round, event.player_id, bucket);
+
+        match nearest_by_bucket.get(&key) {
             Some(existing) => {
-                let existing_target = existing.round_start_tick + offset_ticks;
-                let existing_distance = (existing.tick - existing_target).abs();
+                let existing_distance = (existing.tick - target_tick).abs();
                 if distance < existing_distance {
-                    nearest_by_round_player.insert(key, *event);
+                    nearest_by_bucket.insert(key, *event);
                 }
             }
             None => {
-                nearest_by_round_player.insert(key, *event);
+                nearest_by_bucket.insert(key, *event);
             }
         }
     }
 
-    nearest_by_round_player.into_values().collect()
+    nearest_by_bucket.into_values().collect()
 }
 
 pub fn compute_zone_presence(events: &[PositionEvent], zones: &[Zone], player_id: PlayerId) -> Vec<ZonePresence> {
@@ -172,14 +186,14 @@ mod tests {
     }
 
     #[test]
-    fn positions_at_round_offset_picks_nearest_tick_and_filters_team() {
+    fn positions_at_interval_produces_one_sample_per_bucket_and_filters_team() {
         let player: PlayerId = 1;
-
+        // interval_seconds=2.0 @ 64 tick_rate -> 128-tick buckets
         let events = vec![
             PositionEvent {
                 round: 1,
                 round_start_tick: 0,
-                tick: 900,
+                tick: 10,
                 team: Team::Defense,
                 player_id: player,
                 position: Vec3 { x: 1.0, y: 1.0, z: 0.0 },
@@ -187,7 +201,7 @@ mod tests {
             PositionEvent {
                 round: 1,
                 round_start_tick: 0,
-                tick: 960,
+                tick: 140,
                 team: Team::Defense,
                 player_id: player,
                 position: Vec3 { x: 2.0, y: 2.0, z: 0.0 },
@@ -195,18 +209,49 @@ mod tests {
             PositionEvent {
                 round: 1,
                 round_start_tick: 0,
-                tick: 960,
+                tick: 150,
                 team: Team::Attack,
                 player_id: 2,
                 position: Vec3 { x: 3.0, y: 3.0, z: 0.0 },
             },
         ];
 
-        let result = positions_at_round_offset(&events, Team::Defense, DEFENSE_SETUP_OFFSET_SECONDS, 64.0);
+        let mut result = positions_at_interval(&events, Team::Defense, 2.0, 64.0);
+        result.sort_by_key(|e| e.tick);
+
+        assert_eq!(result.len(), 2);
+        assert_eq!(result[0].tick, 10);
+        assert_eq!(result[1].tick, 140);
+        assert!(result.iter().all(|e| e.team == Team::Defense));
+    }
+
+    #[test]
+    fn positions_at_interval_keeps_closest_sample_within_each_bucket() {
+        let player: PlayerId = 1;
+
+        let events = vec![
+            PositionEvent {
+                round: 1,
+                round_start_tick: 0,
+                tick: 5,
+                team: Team::Defense,
+                player_id: player,
+                position: Vec3 { x: 1.0, y: 1.0, z: 0.0 },
+            },
+            PositionEvent {
+                round: 1,
+                round_start_tick: 0,
+                tick: 20,
+                team: Team::Defense,
+                player_id: player,
+                position: Vec3 { x: 2.0, y: 2.0, z: 0.0 },
+            },
+        ];
+
+        let result = positions_at_interval(&events, Team::Defense, 2.0, 64.0);
 
         assert_eq!(result.len(), 1);
-        assert_eq!(result[0].tick, 960);
-        assert_eq!(result[0].position, Vec3 { x: 2.0, y: 2.0, z: 0.0 });
+        assert_eq!(result[0].tick, 5);
     }
 
     #[test]
