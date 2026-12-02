@@ -122,3 +122,24 @@ jobs:
           workspaces: apps/parser
 
       - run: cargo test
+
+  lint-infra:
+    name: Lint infra (terraform)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/terraform
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+
+      - run: terraform fmt -check -diff
+
+      # No AWS credentials on purpose: this only checks internal consistency
+      # (types, references, required arguments), it never talks to AWS.
+      - run: terraform init -backend=false
+
+      - run: terraform validate
