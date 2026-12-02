@@ -53,21 +53,27 @@ async fn process(s3_client: &S3Client, pool: &PgPool, upload: &queue::UploadMess
     let player_stats = stats::compute_player_stats(&data.match_events);
     db::insert_player_stats(pool, demo_id, &player_stats).await?;
 
-    let defender_setup_positions = spatial::positions_at_round_offset(
+    let mut sampled_positions = spatial::positions_at_interval(
         &data.positions,
         spatial::Team::Defense,
-        spatial::DEFENSE_SETUP_OFFSET_SECONDS,
+        spatial::POSITION_SAMPLE_INTERVAL_SECONDS,
         TICK_RATE,
     );
+    sampled_positions.extend(spatial::positions_at_interval(
+        &data.positions,
+        spatial::Team::Attack,
+        spatial::POSITION_SAMPLE_INTERVAL_SECONDS,
+        TICK_RATE,
+    ));
 
-    db::insert_positions(pool, demo_id, &defender_setup_positions).await?;
+    db::insert_positions(pool, demo_id, &sampled_positions).await?;
 
     println!(
-        "processed {}/{}: {} players, {} defender setup samples",
+        "processed {}/{}: {} players, {} position samples",
         upload.bucket,
         upload.key,
         player_stats.len(),
-        defender_setup_positions.len(),
+        sampled_positions.len(),
     );
 
     Ok(())
