@@ -1,0 +1,114 @@
+package players
+
+import (
+	"context"
+	"log"
+	"net/http"
+	"strconv"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
+
+	"github.com/wbach/cs-analyser/apps/api/internal/cache"
+)
+
+const matchesCacheTTL = 60 * time.Second
+const maxMatchesPerPlayer = 50
+
+type MatchPerformance struct {
+	DemoID      string    `json:"demoId"`
+	MapName     string    `json:"mapName"`
+	CreatedAt   time.Time `json:"createdAt"`
+	Winner      string    `json:"winner,omitempty"`
+	TeamTScore  int       `json:"teamTScore"`
+	TeamCTScore int       `json:"teamCtScore"`
+	Metrics     Metrics   `json:"metrics"`
+}
+
+// NewMatchesHandler lists a player's performance per individual demo, most
+// recent first. The career-average metrics on /profile smooth out recent
+// form swings; this surfaces the per-match numbers behind that average.
+func NewMatchesHandler(pool *pgxpool.Pool, redisClient *redis.Client) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		steamID, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+		if err != nil {
+			http.Error(w, "invalid player id", http.StatusBadRequest)
+			return
+		}
+
+		ctx := r.Context()
+		key := matchesCacheKey(steamID)
+
+		if cached, hit, err := cache.GetJSON[[]MatchPerformance](ctx, redisClient, key); err != nil {
+			log.Printf("failed to read player matches cache: %v", err)
+		} else if hit {
+			writeJSON(w, cached)
+			return
+		}
+
+		matches, err := loadMatchPerformances(ctx, pool, steamID)
+		if err != nil {
+			log.Printf("failed to load player matches: %v", err)
+			http.Error(w, "failed to load player matches", http.StatusInternalServerError)
+			return
+		}
+
+		if err := cache.SetJSON(ctx, redisClient, key, matches, matchesCacheTTL); err != nil {
+			log.Printf("failed to write player matches cache: %v", err)
+		}
+
+		writeJSON(w, matches)
+	}
+}
+
+func matchesCacheKey(steamID int64) string {
+	return "player-matches:" + strconv.FormatInt(steamID, 10)
+}
+
+func loadMatchPerformances(ctx context.Context, pool *pgxpool.Pool, steamID int64) ([]MatchPerformance, error) {
+	rows, err := pool.Query(
+		ctx,
+		`SELECT ps.demo_id, d.map_name, d.created_at, d.winner, d.team_t_score, d.team_ct_score,
+		        ps.kpr, ps.dpr, ps.kast, ps.impact, ps.adr
+		 FROM player_stats ps
+		 JOIN demos d ON d.id = ps.demo_id
+		 WHERE ps.steamid = $1
+		 ORDER BY d.created_at DESC
+		 LIMIT $2`,
+		steamID,
+		maxMatchesPerPlayer,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	matches := []MatchPerformance{}
+	for rows.Next() {
+		var demoID int64
+		var mapName, winner *string
+		var match MatchPerformance
+
+		if err := rows.Scan(
+			&demoID, &mapName, &match.CreatedAt, &winner, &match.TeamTScore, &match.TeamCTScore,
+			&match.Metrics.KPR, &match.Metrics.DPR, &match.Metrics.KAST, &match.Metrics.Impact, &match.Metrics.ADR,
+		); err != nil {
+			return nil, err
+		}
+
+		match.DemoID = strconv.FormatInt(demoID, 10)
+		if mapName != nil {
+			match.MapName = *mapName
+		}
+		if winner != nil {
+			match.Winner = *winner
+		}
+		matches = append(matches, match)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return matches, nil
+}
