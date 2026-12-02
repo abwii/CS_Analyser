@@ -82,6 +82,11 @@ func main() {
 	adminMux.HandleFunc("POST /admin/maps", admin.NewCreateMapHandler(pool))
 	adminMux.HandleFunc("PUT /admin/maps/{id}", admin.NewUpdateMapHandler(pool))
 	adminMux.HandleFunc("DELETE /admin/maps/{id}", admin.NewDeleteMapHandler(pool))
+	adminMux.HandleFunc("GET /admin/teams", admin.NewListTeamsHandler(pool))
+	adminMux.HandleFunc("POST /admin/teams", admin.NewCreateTeamHandler(pool))
+	adminMux.HandleFunc("PUT /admin/teams/{id}", admin.NewUpdateTeamHandler(pool))
+	adminMux.HandleFunc("PUT /admin/teams/{id}/members", admin.NewUpdateTeamMembersHandler(pool))
+	adminMux.HandleFunc("DELETE /admin/teams/{id}", admin.NewDeleteTeamHandler(pool))
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {

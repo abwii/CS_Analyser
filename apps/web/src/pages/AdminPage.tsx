@@ -4,6 +4,7 @@ import { withAuth } from '../hoc/withAuth'
 import { UsersTable } from '../components/UsersTable'
 import { QueueSizeIndicator } from '../components/QueueSizeIndicator'
 import { MapsCrud } from '../components/MapsCrud'
+import { TeamsCrud } from '../components/TeamsCrud'
 
 function AdminPage() {
   const navigate = useNavigate()
@@ -37,6 +38,11 @@ function AdminPage() {
         <section className="space-y-3">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Competitive maps</h2>
           <MapsCrud />
+        </section>
+
+        <section className="space-y-3">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Teams</h2>
+          <TeamsCrud />
         </section>
       </div>
     </div>

@@ -18,6 +18,12 @@ export interface CompetitiveMap {
   active: boolean
 }
 
+export interface Team {
+  id: string
+  name: string
+  members: string[]
+}
+
 export interface QueueSize {
   size: number
 }
