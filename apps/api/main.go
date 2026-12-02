@@ -94,6 +94,7 @@ func main() {
 	mux.Handle("/veto/sessions", auth.RequireAuth(cfg.JWTSecret, auth.ScopeAdmin)(veto.NewCreateSessionHandler(vetoManager, cfg.JWTSecret, vetoTokenTTL)))
 	mux.HandleFunc("/veto/ws", veto.NewWebSocketHandler(vetoManager, cfg.JWTSecret, cfg.AllowedOrigins))
 	mux.HandleFunc("GET /players/{id}/profile", players.NewProfileHandler(pool, redisClient))
+	mux.HandleFunc("GET /players/{id}/matches", players.NewMatchesHandler(pool, redisClient))
 	mux.HandleFunc("GET /players/{id}/faceit-stats", players.NewFaceitStatsHandler(faceitClient, redisClient))
 	mux.HandleFunc("GET /players/{id}/faceit-matches", players.NewRecentMatchesHandler(faceitClient, redisClient))
 	mux.Handle("GET /demos", demosRateLimiter.Middleware(auth.RequireAuth(cfg.JWTSecret, auth.ScopeAdmin)(demos.NewListHandler(pool))))

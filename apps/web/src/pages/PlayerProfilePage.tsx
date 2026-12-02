@@ -4,6 +4,7 @@ import { fetchPlayerProfile } from '../api/players'
 import { FaceitRecentMatchesPanel } from '../components/FaceitRecentMatchesPanel'
 import { FaceitStatsPanel } from '../components/FaceitStatsPanel'
 import { MapCanvas } from '../components/MapCanvas'
+import { MatchHistoryPanel } from '../components/MatchHistoryPanel'
 import { MetricsDashboard } from '../components/MetricsDashboard'
 import type { PlayerProfile } from '../types'
 
@@ -56,6 +57,8 @@ export function PlayerProfilePage() {
         </header>
 
         <MetricsDashboard metrics={profile.metrics} />
+
+        <MatchHistoryPanel playerId={profile.playerId} />
 
         <MapCanvas
           mapImageUrl={profile.map.imageUrl || '/placeholder-map.svg'}

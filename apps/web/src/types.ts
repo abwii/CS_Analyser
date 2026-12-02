@@ -85,6 +85,16 @@ export interface PlayerProfile {
   positions: Point2D[]
 }
 
+export interface MatchPerformance {
+  demoId: string
+  mapName: string
+  createdAt: string
+  winner?: string
+  teamTScore: number
+  teamCtScore: number
+  metrics: PlayerMetrics
+}
+
 export interface RadarPlayerData {
   playerId: string
   playerName: string
