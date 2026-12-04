@@ -13,7 +13,7 @@ Plateforme distribuée d'analyse de démos Counter-Strike 2. Ce projet exploite 
 * **Frontend :** React 18, React Router, Tailwind CSS
 * **Backend API :** Go (`net/http`), REST, WebSockets (veto de cartes en temps réel)
 * **Data Processing :** Rust (tokio), `demoparser2`
-* **Infrastructure :** Docker Compose (environnement local), AWS S3 / SQS (stockage et file de messages, simulés localement via MinIO et ElasticMQ)
+* **Infrastructure :** Docker Compose (environnement local, MinIO/ElasticMQ en remplacement de S3/SQS) ; Terraform (`/infra/terraform`) pour un environnement AWS réel (S3, SQS, RDS, IAM) — code prêt, à appliquer manuellement (crée de vraies ressources facturées)
 * **Bases de données :** PostgreSQL (métadonnées, statistiques, télémétrie spatiale)
 * **Cache :** Redis
 
@@ -38,7 +38,7 @@ flowchart LR
 
 * **Ingestion asynchrone :** upload de démos via l'API, traitement en file de messages SQS par un worker Rust scalable.
 * **Moteur statistique :** calcul du rating HLTV 2.0 (KPR, DPR, KAST, Impact, ADR) côté Rust à partir des événements extraits de la démo.
-* **Profilage spatial :** analyse de la télémétrie 3D (X, Y, Z) des positions de setup défensif pour déterminer les zones occupées par chaque joueur.
+* **Profilage spatial :** analyse de la télémétrie 3D (X, Y, Z) échantillonnée à intervalle régulier (toutes les 2 secondes, attaque et défense) pour déterminer les zones occupées par chaque joueur et, à terme, des habitudes de jeu.
 * **Veto en direct :** système de sélection/bannissement de cartes en temps réel via WebSocket, pour les formats BO1 et BO3.
 * **Intégrations externes :** connexion Steam (OpenID) et agrégation des statistiques FACEIT par carte.
 * **Administration :** gestion des utilisateurs, des cartes compétitives et supervision de la file de traitement.
@@ -53,7 +53,6 @@ Fonctionnalités et choix techniques envisagés pour la suite :
 * **Veto par lien partageable** : création d'un challenge de veto public sans compte requis pour l'équipe adverse.
 * **GraphQL** : couche de requêtage pour les vues imbriquées (scouting, coach) une fois leur modèle de données stabilisé.
 * **ClickHouse** : stockage des séries temporelles si le volume de télémétrie spatiale le justifie.
-* **Infrastructure as Code** : provisionnement Terraform/CDK d'un environnement AWS réel (S3, SQS, RDS, IAM) en remplacement du docker-compose local.
 
 Le détail du découpage en tickets est suivi dans les [Issues](https://github.com/abwii/CS_Analyser/issues) du dépôt.
 
@@ -62,6 +61,7 @@ Le détail du découpage en tickets est suivi dans les [Issues](https://github.c
 * `/apps/web` : Application client (React)
 * `/apps/api` : Serveur d'interface et de gestion de sessions (Go)
 * `/apps/parser` : Service de déconstruction des binaires de jeu (Rust)
+* `/infra/terraform` : Infrastructure as Code pour un environnement AWS réel (S3, SQS, RDS, IAM)
 
 ## Prérequis
 
