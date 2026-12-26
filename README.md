@@ -2,7 +2,7 @@
 
 ![CI](https://github.com/abwii/CS_Analyser/actions/workflows/ci.yml/badge.svg)
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
-![Go](https://img.shields.io/badge/Go-1.25-00ADD8?logo=go&logoColor=white)
+![Go](https://img.shields.io/badge/Go-1.26-00ADD8?logo=go&logoColor=white)
 ![Rust](https://img.shields.io/badge/Rust-2021-000000?logo=rust&logoColor=white)
 ![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
 
@@ -69,7 +69,7 @@ Le détail du découpage en tickets est suivi dans les [Issues](https://github.c
 ## Prérequis
 
 * Docker et Docker Compose
-* Go 1.25+
+* Go 1.26+
 * Rust (cargo)
 * Node.js 20+
 
