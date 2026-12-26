@@ -3,7 +3,8 @@ use aws_sdk_s3::Client as S3Client;
 use aws_sdk_sqs::Client as SqsClient;
 use parser::config::Config;
 use parser::error::BoxError;
-use parser::{db, demo, queue, spatial, stats, storage, validation};
+use parser::{cache, db, demo, queue, spatial, stats, storage, validation};
+use redis::Client as RedisClient;
 use sqlx::postgres::PgPoolOptions;
 use sqlx::PgPool;
 
@@ -29,10 +30,12 @@ async fn main() -> Result<(), BoxError> {
         .connect(&cfg.database_url)
         .await?;
 
+    let redis_client = cache::connect(&cfg.redis_url).await?;
+
     loop {
         let messages = queue::poll(&sqs_client, &cfg.sqs_queue_url).await?;
         for message in messages {
-            if let Err(err) = process(&s3_client, &pool, &message.upload).await {
+            if let Err(err) = process(&s3_client, &pool, &redis_client, &message.upload).await {
                 eprintln!("failed to process {}/{}: {err}", message.upload.bucket, message.upload.key);
                 continue;
             }
@@ -43,7 +46,12 @@ async fn main() -> Result<(), BoxError> {
     }
 }
 
-async fn process(s3_client: &S3Client, pool: &PgPool, upload: &queue::UploadMessage) -> Result<(), BoxError> {
+async fn process(
+    s3_client: &S3Client,
+    pool: &PgPool,
+    redis_client: &RedisClient,
+    upload: &queue::UploadMessage,
+) -> Result<(), BoxError> {
     let raw_bytes = storage::download(s3_client, &upload.bucket, &upload.key).await?;
     let demo_bytes = validation::extract_demo_bytes(raw_bytes)?;
     let data = demo::extract(&demo_bytes)?;
@@ -52,6 +60,12 @@ async fn process(s3_client: &S3Client, pool: &PgPool, upload: &queue::UploadMess
 
     let player_stats = stats::compute_player_stats(&data.match_events);
     db::insert_player_stats(pool, demo_id, &player_stats).await?;
+
+    if let Err(err) =
+        cache::invalidate_player_profiles(redis_client, player_stats.iter().map(|s| s.player_id)).await
+    {
+        eprintln!("failed to invalidate player profile cache: {err}");
+    }
 
     let mut sampled_positions = spatial::positions_at_interval(
         &data.positions,
