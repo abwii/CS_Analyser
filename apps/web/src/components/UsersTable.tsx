@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { createUser, deleteUser, fetchUsers, updateUser } from '../api/users'
 import type { User } from '../types'
 
@@ -24,22 +24,22 @@ export function UsersTable() {
 
   const [editing, setEditing] = useState<EditState | null>(null)
 
-  function loadUsers() {
+  const loadUsers = useCallback(() => {
     setLoading(true)
     setError(null)
 
-    fetchUsers(page, PAGE_SIZE)
+    return fetchUsers(page, PAGE_SIZE)
       .then((data) => {
         setUsers(data.users)
         setTotal(data.total)
       })
       .catch((err: unknown) => setError(err instanceof Error ? err.message : 'failed to load users'))
       .finally(() => setLoading(false))
-  }
+  }, [page])
 
   useEffect(() => {
     loadUsers()
-  }, [page])
+  }, [loadUsers])
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
