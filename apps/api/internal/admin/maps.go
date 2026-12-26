@@ -3,6 +3,7 @@ package admin
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
 	"strconv"
@@ -11,10 +12,22 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
+// WorldBounds is the manual world-to-pixel calibration for a map's radar
+// image: the world (X, Y) coordinates that correspond to the image's edges.
+// Mirrors the shape players.WorldBounds exposes on player profiles.
+type WorldBounds struct {
+	MinX float64 `json:"minX"`
+	MaxX float64 `json:"maxX"`
+	MinY float64 `json:"minY"`
+	MaxY float64 `json:"maxY"`
+}
+
 type CompetitiveMap struct {
-	ID     string `json:"id"`
-	Name   string `json:"name"`
-	Active bool   `json:"active"`
+	ID       string       `json:"id"`
+	Name     string       `json:"name"`
+	Active   bool         `json:"active"`
+	ImageURL string       `json:"imageUrl,omitempty"`
+	Bounds   *WorldBounds `json:"bounds,omitempty"`
 }
 
 type mapInput struct {
@@ -22,9 +35,41 @@ type mapInput struct {
 	Active bool   `json:"active"`
 }
 
-func NewListMapsHandler(pool *pgxpool.Pool) http.HandlerFunc {
+const mapColumns = "id, name, active, image_key, bounds_min_x, bounds_max_x, bounds_min_y, bounds_max_y"
+
+// mapRow mirrors mapColumns; image/bounds fields are nullable since a map
+// may not have a radar image or calibration yet.
+type mapRow struct {
+	ID       int64
+	Name     string
+	Active   bool
+	ImageKey *string
+	MinX     *float64
+	MaxX     *float64
+	MinY     *float64
+	MaxY     *float64
+}
+
+func (row mapRow) toCompetitiveMap(publicBaseURL string) CompetitiveMap {
+	m := CompetitiveMap{ID: strconv.FormatInt(row.ID, 10), Name: row.Name, Active: row.Active}
+	if row.ImageKey != nil && *row.ImageKey != "" {
+		m.ImageURL = fmt.Sprintf("%s/maps/%s/image", publicBaseURL, m.ID)
+	}
+	if row.MinX != nil && row.MaxX != nil && row.MinY != nil && row.MaxY != nil {
+		m.Bounds = &WorldBounds{MinX: *row.MinX, MaxX: *row.MaxX, MinY: *row.MinY, MaxY: *row.MaxY}
+	}
+	return m
+}
+
+func scanMapRow(scan func(dest ...interface{}) error) (mapRow, error) {
+	var row mapRow
+	err := scan(&row.ID, &row.Name, &row.Active, &row.ImageKey, &row.MinX, &row.MaxX, &row.MinY, &row.MaxY)
+	return row, err
+}
+
+func NewListMapsHandler(pool *pgxpool.Pool, publicBaseURL string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		rows, err := pool.Query(r.Context(), "SELECT id, name, active FROM competitive_maps ORDER BY name ASC")
+		rows, err := pool.Query(r.Context(), "SELECT "+mapColumns+" FROM competitive_maps ORDER BY name ASC")
 		if err != nil {
 			log.Printf("failed to query maps: %v", err)
 			http.Error(w, "failed to load maps", http.StatusInternalServerError)
@@ -34,15 +79,13 @@ func NewListMapsHandler(pool *pgxpool.Pool) http.HandlerFunc {
 
 		maps := []CompetitiveMap{}
 		for rows.Next() {
-			var id int64
-			var m CompetitiveMap
-			if err := rows.Scan(&id, &m.Name, &m.Active); err != nil {
+			row, err := scanMapRow(rows.Scan)
+			if err != nil {
 				log.Printf("failed to scan map: %v", err)
 				http.Error(w, "failed to load maps", http.StatusInternalServerError)
 				return
 			}
-			m.ID = strconv.FormatInt(id, 10)
-			maps = append(maps, m)
+			maps = append(maps, row.toCompetitiveMap(publicBaseURL))
 		}
 		if err := rows.Err(); err != nil {
 			log.Printf("failed to iterate maps: %v", err)
@@ -54,7 +97,7 @@ func NewListMapsHandler(pool *pgxpool.Pool) http.HandlerFunc {
 	}
 }
 
-func NewCreateMapHandler(pool *pgxpool.Pool) http.HandlerFunc {
+func NewCreateMapHandler(pool *pgxpool.Pool, publicBaseURL string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var input mapInput
 		if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
@@ -66,25 +109,24 @@ func NewCreateMapHandler(pool *pgxpool.Pool) http.HandlerFunc {
 			return
 		}
 
-		var id int64
-		row := pool.QueryRow(
+		row, err := scanMapRow(pool.QueryRow(
 			r.Context(),
-			"INSERT INTO competitive_maps (name, active) VALUES ($1, $2) RETURNING id",
+			"INSERT INTO competitive_maps (name, active) VALUES ($1, $2) RETURNING "+mapColumns,
 			input.Name,
 			input.Active,
-		)
-		if err := row.Scan(&id); err != nil {
+		).Scan)
+		if err != nil {
 			log.Printf("failed to create map: %v", err)
 			http.Error(w, "failed to create map", http.StatusInternalServerError)
 			return
 		}
 
 		w.WriteHeader(http.StatusCreated)
-		writeJSON(w, CompetitiveMap{ID: strconv.FormatInt(id, 10), Name: input.Name, Active: input.Active})
+		writeJSON(w, row.toCompetitiveMap(publicBaseURL))
 	}
 }
 
-func NewUpdateMapHandler(pool *pgxpool.Pool) http.HandlerFunc {
+func NewUpdateMapHandler(pool *pgxpool.Pool, publicBaseURL string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 		if err != nil {
@@ -102,15 +144,14 @@ func NewUpdateMapHandler(pool *pgxpool.Pool) http.HandlerFunc {
 			return
 		}
 
-		row := pool.QueryRow(
+		row, err := scanMapRow(pool.QueryRow(
 			r.Context(),
-			"UPDATE competitive_maps SET name = $1, active = $2 WHERE id = $3 RETURNING id",
+			"UPDATE competitive_maps SET name = $1, active = $2 WHERE id = $3 RETURNING "+mapColumns,
 			input.Name,
 			input.Active,
 			id,
-		)
-		var updatedID int64
-		if err := row.Scan(&updatedID); err != nil {
+		).Scan)
+		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				http.Error(w, "map not found", http.StatusNotFound)
 				return
@@ -120,7 +161,7 @@ func NewUpdateMapHandler(pool *pgxpool.Pool) http.HandlerFunc {
 			return
 		}
 
-		writeJSON(w, CompetitiveMap{ID: strconv.FormatInt(updatedID, 10), Name: input.Name, Active: input.Active})
+		writeJSON(w, row.toCompetitiveMap(publicBaseURL))
 	}
 }
 

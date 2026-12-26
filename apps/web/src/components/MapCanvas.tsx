@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
+import { computeHeatmapCells, heatmapColorForWeight, hexToRgba } from '../lib/heatmap'
 import { projectToCanvas } from '../lib/projection'
 import type { Point2D, WorldBounds } from '../types'
+
+const heatmapCellSize = 24
+const heatmapRadius = heatmapCellSize * 1.8
 
 interface MapCanvasProps {
   mapImageUrl: string
@@ -10,6 +14,8 @@ interface MapCanvasProps {
   height?: number
   pointColor?: string
   pointRadius?: number
+  /** Replaces the discrete point dots with a density heatmap overlay. */
+  heatmap?: boolean
 }
 
 export function MapCanvas({
@@ -20,6 +26,7 @@ export function MapCanvas({
   height = 800,
   pointColor = '#ef4444',
   pointRadius = 4,
+  heatmap = false,
 }: MapCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const [image, setImage] = useState<HTMLImageElement | null>(null)
@@ -59,6 +66,21 @@ export function MapCanvas({
       context.drawImage(image, 0, 0, width, height)
     }
 
+    if (heatmap) {
+      const cells = computeHeatmapCells(points, bounds, { width, height }, heatmapCellSize)
+      for (const cell of cells) {
+        const color = heatmapColorForWeight(cell.weight)
+        const gradient = context.createRadialGradient(cell.x, cell.y, 0, cell.x, cell.y, heatmapRadius)
+        gradient.addColorStop(0, hexToRgba(color, 0.15 + 0.55 * cell.weight))
+        gradient.addColorStop(1, hexToRgba(color, 0))
+        context.fillStyle = gradient
+        context.beginPath()
+        context.arc(cell.x, cell.y, heatmapRadius, 0, Math.PI * 2)
+        context.fill()
+      }
+      return
+    }
+
     context.fillStyle = pointColor
     for (const point of points) {
       const projected = projectToCanvas(point, bounds, { width, height })
@@ -66,7 +88,7 @@ export function MapCanvas({
       context.arc(projected.x, projected.y, pointRadius, 0, Math.PI * 2)
       context.fill()
     }
-  }, [image, points, bounds, width, height, pointColor, pointRadius])
+  }, [image, points, bounds, width, height, pointColor, pointRadius, heatmap])
 
   return (
     <div className="relative overflow-hidden rounded-lg border border-slate-200 bg-slate-100" style={{ width, height }}>

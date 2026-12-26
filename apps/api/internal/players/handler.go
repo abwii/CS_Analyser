@@ -3,12 +3,14 @@ package players
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
 	"strconv"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 
@@ -55,7 +57,7 @@ type Profile struct {
 	Positions  []Point `json:"positions"`
 }
 
-func NewProfileHandler(pool *pgxpool.Pool, redisClient *redis.Client) http.HandlerFunc {
+func NewProfileHandler(pool *pgxpool.Pool, redisClient *redis.Client, publicBaseURL string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		steamID, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 		if err != nil {
@@ -73,7 +75,7 @@ func NewProfileHandler(pool *pgxpool.Pool, redisClient *redis.Client) http.Handl
 			return
 		}
 
-		profile, found, err := loadProfile(ctx, pool, steamID)
+		profile, found, err := loadProfile(ctx, pool, steamID, publicBaseURL)
 		if err != nil {
 			log.Printf("failed to load player profile: %v", err)
 			http.Error(w, "failed to load player profile", http.StatusInternalServerError)
@@ -103,7 +105,7 @@ func writeJSON(w http.ResponseWriter, payload interface{}) {
 	}
 }
 
-func loadProfile(ctx context.Context, pool *pgxpool.Pool, steamID int64) (Profile, bool, error) {
+func loadProfile(ctx context.Context, pool *pgxpool.Pool, steamID int64, publicBaseURL string) (Profile, bool, error) {
 	var total int
 	if err := pool.QueryRow(ctx, "SELECT count(*) FROM player_stats WHERE steamid = $1", steamID).Scan(&total); err != nil {
 		return Profile{}, false, err
@@ -129,14 +131,62 @@ func loadProfile(ctx context.Context, pool *pgxpool.Pool, steamID int64) (Profil
 
 	playerName, mapName := findPlayerNameAndMap(ctx, pool, steamID)
 
+	mapInfo := Map{Name: mapName, Bounds: computeBounds(positions)}
+	calibration, err := loadMapCalibration(ctx, pool, mapName)
+	if err != nil {
+		return Profile{}, false, err
+	}
+	if calibration != nil {
+		if calibration.ImageKey != nil && *calibration.ImageKey != "" {
+			mapInfo.ImageURL = fmt.Sprintf("%s/maps/%d/image", publicBaseURL, calibration.ID)
+		}
+		if calibration.MinX != nil && calibration.MaxX != nil && calibration.MinY != nil && calibration.MaxY != nil {
+			mapInfo.Bounds = WorldBounds{
+				MinX: *calibration.MinX,
+				MaxX: *calibration.MaxX,
+				MinY: *calibration.MinY,
+				MaxY: *calibration.MaxY,
+			}
+		}
+	}
+
 	profile := Profile{
 		PlayerID:   strconv.FormatInt(steamID, 10),
 		PlayerName: playerName,
 		Metrics:    metrics,
-		Map:        Map{Name: mapName, Bounds: computeBounds(positions)},
+		Map:        mapInfo,
 		Positions:  positions,
 	}
 	return profile, true, nil
+}
+
+// mapCalibration is the radar image + manual world-to-pixel bounds an admin
+// configured for a competitive map (see admin.NewUploadMapImageHandler and
+// admin.NewUpdateMapCalibrationHandler). Nil fields mean "not set yet".
+type mapCalibration struct {
+	ID                     int64
+	ImageKey               *string
+	MinX, MaxX, MinY, MaxY *float64
+}
+
+func loadMapCalibration(ctx context.Context, pool *pgxpool.Pool, mapName string) (*mapCalibration, error) {
+	if mapName == "" {
+		return nil, nil
+	}
+
+	var c mapCalibration
+	err := pool.QueryRow(
+		ctx,
+		"SELECT id, image_key, bounds_min_x, bounds_max_x, bounds_min_y, bounds_max_y FROM competitive_maps WHERE name = $1",
+		mapName,
+	).Scan(&c.ID, &c.ImageKey, &c.MinX, &c.MaxX, &c.MinY, &c.MaxY)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return &c, nil
 }
 
 func loadPositions(ctx context.Context, pool *pgxpool.Pool, steamID int64) ([]Point, error) {

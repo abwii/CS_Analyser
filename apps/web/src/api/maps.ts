@@ -1,5 +1,5 @@
-import { apiDelete, apiGet, apiSend } from './client'
-import type { CompetitiveMap } from '../types'
+import { apiDelete, apiGet, apiSend, apiUpload } from './client'
+import type { CompetitiveMap, WorldBounds } from '../types'
 
 export interface MapInput {
   name: string
@@ -20,4 +20,12 @@ export function updateMap(id: string, input: MapInput): Promise<CompetitiveMap> 
 
 export function deleteMap(id: string): Promise<void> {
   return apiDelete(`/admin/maps/${id}`)
+}
+
+export function uploadMapImage(id: string, file: File): Promise<CompetitiveMap> {
+  return apiUpload<CompetitiveMap>(`/admin/maps/${id}/image`, file)
+}
+
+export function updateMapCalibration(id: string, bounds: WorldBounds): Promise<CompetitiveMap> {
+  return apiSend<CompetitiveMap>(`/admin/maps/${id}/calibration`, 'PUT', bounds)
 }

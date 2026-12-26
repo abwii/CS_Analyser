@@ -16,6 +16,8 @@ export interface CompetitiveMap {
   id: string
   name: string
   active: boolean
+  imageUrl?: string
+  bounds?: WorldBounds
 }
 
 export interface Team {

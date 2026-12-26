@@ -1,11 +1,29 @@
-import { useEffect, useState } from 'react'
-import { createMap, deleteMap, fetchMaps, updateMap } from '../api/maps'
+import { useEffect, useRef, useState } from 'react'
+import { createMap, deleteMap, fetchMaps, updateMap, updateMapCalibration, uploadMapImage } from '../api/maps'
 import type { CompetitiveMap } from '../types'
 
 interface EditState {
   id: string
   name: string
   active: boolean
+}
+
+interface CalibrationState {
+  id: string
+  minX: string
+  maxX: string
+  minY: string
+  maxY: string
+}
+
+function toCalibrationState(map: CompetitiveMap): CalibrationState {
+  return {
+    id: map.id,
+    minX: map.bounds ? String(map.bounds.minX) : '',
+    maxX: map.bounds ? String(map.bounds.maxX) : '',
+    minY: map.bounds ? String(map.bounds.minY) : '',
+    maxY: map.bounds ? String(map.bounds.maxY) : '',
+  }
 }
 
 export function MapsCrud() {
@@ -17,6 +35,11 @@ export function MapsCrud() {
   const [newActive, setNewActive] = useState(true)
 
   const [editing, setEditing] = useState<EditState | null>(null)
+
+  const [calibrating, setCalibrating] = useState<CalibrationState | null>(null)
+  const [calibrationError, setCalibrationError] = useState<string | null>(null)
+  const [uploadingImageId, setUploadingImageId] = useState<string | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   function loadMaps() {
     setLoading(true)
@@ -70,8 +93,60 @@ export function MapsCrud() {
       .catch((err: unknown) => setError(err instanceof Error ? err.message : 'failed to delete map'))
   }
 
+  function startCalibrate(map: CompetitiveMap) {
+    setCalibrationError(null)
+    setCalibrating(toCalibrationState(map))
+  }
+
+  function handleImageButtonClick(mapId: string) {
+    setUploadingImageId(mapId)
+    fileInputRef.current?.click()
+  }
+
+  function handleImageSelected(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    const mapId = uploadingImageId
+    event.target.value = ''
+    if (!file || !mapId) {
+      return
+    }
+    uploadMapImage(mapId, file)
+      .then(loadMaps)
+      .catch((err: unknown) => setCalibrationError(err instanceof Error ? err.message : 'failed to upload radar image'))
+      .finally(() => setUploadingImageId(null))
+  }
+
+  function handleSaveCalibration() {
+    if (!calibrating) {
+      return
+    }
+    const minX = Number(calibrating.minX)
+    const maxX = Number(calibrating.maxX)
+    const minY = Number(calibrating.minY)
+    const maxY = Number(calibrating.maxY)
+
+    if ([minX, maxX, minY, maxY].some((value) => Number.isNaN(value))) {
+      setCalibrationError('all four bounds must be numbers')
+      return
+    }
+    if (minX >= maxX || minY >= maxY) {
+      setCalibrationError('minX must be less than maxX, and minY less than maxY')
+      return
+    }
+
+    updateMapCalibration(calibrating.id, { minX, maxX, minY, maxY })
+      .then(() => {
+        setCalibrating(null)
+        setCalibrationError(null)
+        loadMaps()
+      })
+      .catch((err: unknown) => setCalibrationError(err instanceof Error ? err.message : 'failed to save calibration'))
+  }
+
   return (
     <div className="rounded-lg border border-slate-200 bg-white">
+      <input ref={fileInputRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={handleImageSelected} />
+
       <form onSubmit={handleCreate} className="flex flex-wrap items-end gap-3 border-b border-slate-200 p-4">
         <div className="flex flex-col">
           <label htmlFor="new-map-name" className="text-xs font-medium text-slate-500">
@@ -109,66 +184,139 @@ export function MapsCrud() {
 
       <ul>
         {maps.map((map) => (
-          <li key={map.id} className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 last:border-0">
-            {editing?.id === map.id ? (
-              <>
-                <div className="flex flex-1 items-center gap-3">
-                  <input
-                    type="text"
-                    value={editing.name}
-                    onChange={(event) => setEditing({ ...editing, name: event.target.value })}
-                    className="rounded border border-slate-300 px-3 py-1.5 text-sm"
-                  />
-                  <label className="flex items-center gap-2 text-sm text-slate-600">
+          <li key={map.id} className="border-b border-slate-100 last:border-0">
+            <div className="flex items-center justify-between gap-3 px-4 py-3">
+              {editing?.id === map.id ? (
+                <>
+                  <div className="flex flex-1 items-center gap-3">
                     <input
-                      type="checkbox"
-                      checked={editing.active}
-                      onChange={(event) => setEditing({ ...editing, active: event.target.checked })}
-                      className="h-4 w-4 rounded border-slate-300"
+                      type="text"
+                      value={editing.name}
+                      onChange={(event) => setEditing({ ...editing, name: event.target.value })}
+                      className="rounded border border-slate-300 px-3 py-1.5 text-sm"
                     />
-                    Active
-                  </label>
+                    <label className="flex items-center gap-2 text-sm text-slate-600">
+                      <input
+                        type="checkbox"
+                        checked={editing.active}
+                        onChange={(event) => setEditing({ ...editing, active: event.target.checked })}
+                        className="h-4 w-4 rounded border-slate-300"
+                      />
+                      Active
+                    </label>
+                  </div>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={handleSaveEdit}
+                      className="rounded bg-slate-900 px-3 py-1 text-sm font-medium text-white"
+                    >
+                      Save
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditing(null)}
+                      className="rounded border border-slate-300 px-3 py-1 text-sm text-slate-700"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="flex items-center gap-3">
+                    {map.imageUrl ? (
+                      <img src={map.imageUrl} alt="" className="h-8 w-8 rounded object-cover" />
+                    ) : (
+                      <span className={`h-2.5 w-2.5 rounded-full ${map.active ? 'bg-emerald-500' : 'bg-slate-300'}`} />
+                    )}
+                    <span className="text-sm text-slate-800">{map.name}</span>
+                    {map.imageUrl && !map.bounds && (
+                      <span className="text-xs text-amber-600">image set, needs calibration</span>
+                    )}
+                  </div>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => (calibrating?.id === map.id ? setCalibrating(null) : startCalibrate(map))}
+                      className="rounded border border-slate-300 px-3 py-1 text-sm text-slate-700"
+                    >
+                      Radar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => startEdit(map)}
+                      className="rounded border border-slate-300 px-3 py-1 text-sm text-slate-700"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(map.id)}
+                      className="rounded border border-red-200 px-3 py-1 text-sm text-red-600"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+
+            {calibrating?.id === map.id && (
+              <div className="space-y-3 border-t border-slate-100 bg-slate-50 px-4 py-3">
+                {calibrationError && <p className="text-sm text-red-600">{calibrationError}</p>}
+
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => handleImageButtonClick(map.id)}
+                    disabled={uploadingImageId === map.id}
+                    className="rounded border border-slate-300 px-3 py-1 text-xs text-slate-700 disabled:opacity-40"
+                  >
+                    {uploadingImageId === map.id ? 'Uploading...' : map.imageUrl ? 'Replace radar image' : 'Upload radar image'}
+                  </button>
+                  <span className="text-xs text-slate-400">PNG, JPEG or WebP, up to 8 MiB</span>
                 </div>
+
+                <p className="text-xs text-slate-500">
+                  World-to-pixel bounds: the game (X, Y) coordinates that map to the radar image's edges, so player
+                  positions project onto the actual image instead of an auto-fit box.
+                </p>
+
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  {(['minX', 'maxX', 'minY', 'maxY'] as const).map((field) => (
+                    <div key={field} className="flex flex-col">
+                      <label htmlFor={`calibration-${map.id}-${field}`} className="text-xs font-medium text-slate-500">
+                        {field}
+                      </label>
+                      <input
+                        id={`calibration-${map.id}-${field}`}
+                        type="number"
+                        value={calibrating[field]}
+                        onChange={(event) => setCalibrating({ ...calibrating, [field]: event.target.value })}
+                        className="mt-1 rounded border border-slate-300 px-2 py-1 text-sm"
+                      />
+                    </div>
+                  ))}
+                </div>
+
                 <div className="flex gap-2">
                   <button
                     type="button"
-                    onClick={handleSaveEdit}
+                    onClick={handleSaveCalibration}
                     className="rounded bg-slate-900 px-3 py-1 text-sm font-medium text-white"
                   >
-                    Save
+                    Save calibration
                   </button>
                   <button
                     type="button"
-                    onClick={() => setEditing(null)}
+                    onClick={() => setCalibrating(null)}
                     className="rounded border border-slate-300 px-3 py-1 text-sm text-slate-700"
                   >
-                    Cancel
+                    Close
                   </button>
                 </div>
-              </>
-            ) : (
-              <>
-                <div className="flex items-center gap-3">
-                  <span className={`h-2.5 w-2.5 rounded-full ${map.active ? 'bg-emerald-500' : 'bg-slate-300'}`} />
-                  <span className="text-sm text-slate-800">{map.name}</span>
-                </div>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => startEdit(map)}
-                    className="rounded border border-slate-300 px-3 py-1 text-sm text-slate-700"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(map.id)}
-                    className="rounded border border-red-200 px-3 py-1 text-sm text-red-600"
-                  >
-                    Delete
-                  </button>
-                </div>
-              </>
+              </div>
             )}
           </li>
         ))}
