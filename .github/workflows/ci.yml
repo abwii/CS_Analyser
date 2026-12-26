@@ -91,7 +91,10 @@ jobs:
           go-version: "1.25"
           cache-dependency-path: apps/api/go.sum
 
-      - run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+      # Pinned, not @latest: govulncheck's own go.mod regularly bumps its
+      # minimum Go version ahead of what we pin above, which breaks this job
+      # under GOTOOLCHAIN=local with no warning until it happens.
+      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.7.0 ./...
 
   lint-parser:
     name: Lint parser (clippy)
