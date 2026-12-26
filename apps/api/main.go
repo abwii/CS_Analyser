@@ -117,7 +117,7 @@ func main() {
 	mux.HandleFunc("GET /maps/{id}/image", admin.NewMapImageHandler(pool, s3Client, cfg.Bucket))
 	mux.Handle("/admin/", auth.RequireAuth(cfg.JWTSecret, auth.ScopeAdmin)(adminMux))
 
-	handler := auth.CORS(cfg.AllowedOrigins)(mux)
+	handler := auth.SecurityHeaders(auth.CORS(cfg.AllowedOrigins)(mux))
 
 	addr := ":" + cfg.Port
 	server := &http.Server{Addr: addr, Handler: handler}
