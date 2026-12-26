@@ -179,3 +179,15 @@ jobs:
       - run: terraform init -backend=false
 
       - run: terraform validate
+
+  lint-openapi:
+    name: Lint API spec (openapi.yaml)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - run: npx -y @redocly/cli@2.99.0 lint apps/api/openapi.yaml

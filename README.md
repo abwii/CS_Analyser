@@ -82,6 +82,14 @@ Le détail du découpage en tickets est suivi dans les [Issues](https://github.c
 5. Lancer le worker Rust : `cd apps/parser && cargo run`
 6. Lancer le frontend : `cd apps/web && npm install && npm run dev`
 
+## Documentation de l'API
+
+Le contrat complet de l'API Go (toutes les routes, leurs schémas de requête/réponse et les scopes d'authentification requis) est décrit dans [`apps/api/openapi.yaml`](apps/api/openapi.yaml) (OpenAPI 3.0). Il peut être visualisé avec n'importe quel outil compatible, par exemple :
+
+```
+npx @redocly/cli build-docs apps/api/openapi.yaml -o apps/api/openapi.html
+```
+
 ## Licence
 
 Distribué sous licence [MIT](LICENSE).
