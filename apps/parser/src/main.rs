@@ -82,6 +82,17 @@ async fn process(
 
     db::insert_positions(pool, demo_id, &sampled_positions).await?;
 
+    let event = cache::DemoProcessedEvent {
+        demo_id: demo_id.to_string(),
+        bucket: upload.bucket.clone(),
+        key: upload.key.clone(),
+        map_name: data.map_name.clone(),
+        player_count: player_stats.len(),
+    };
+    if let Err(err) = cache::publish_demo_processed(redis_client, &event).await {
+        eprintln!("failed to publish demo-processed event: {err}");
+    }
+
     println!(
         "processed {}/{}: {} players, {} position samples",
         upload.bucket,
