@@ -3,9 +3,12 @@ package main
 import (
 	"context"
 	"encoding/json"
-	"fmt"
+	"errors"
 	"log"
 	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
 	awsconfig "github.com/aws/aws-sdk-go-v2/config"
@@ -20,6 +23,7 @@ import (
 	"github.com/wbach/cs-analyser/apps/api/internal/db"
 	"github.com/wbach/cs-analyser/apps/api/internal/demos"
 	"github.com/wbach/cs-analyser/apps/api/internal/faceit"
+	"github.com/wbach/cs-analyser/apps/api/internal/health"
 	"github.com/wbach/cs-analyser/apps/api/internal/players"
 	"github.com/wbach/cs-analyser/apps/api/internal/steamauth"
 	"github.com/wbach/cs-analyser/apps/api/internal/upload"
@@ -29,6 +33,7 @@ import (
 const adminTokenTTL = 8 * time.Hour
 const vetoTokenTTL = 4 * time.Hour
 const steamTokenTTL = 30 * 24 * time.Hour
+const shutdownTimeout = 10 * time.Second
 
 func main() {
 	cfg, err := config.Load()
@@ -94,9 +99,7 @@ func main() {
 	adminMux.HandleFunc("DELETE /admin/teams/{id}", admin.NewDeleteTeamHandler(pool))
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprintln(w, "ok")
-	})
+	mux.HandleFunc("/health", health.NewHandler(pool, redisClient))
 	mux.Handle("/upload", uploadRateLimiter.Middleware(auth.RequireAuth(cfg.JWTSecret, auth.ScopeAdmin)(uploadHandler)))
 	mux.HandleFunc("/auth/login", admin.NewLoginHandler(pool, cfg.JWTSecret, adminTokenTTL))
 	mux.HandleFunc("GET /auth/steam/login", steamauth.NewLoginHandler(cfg.PublicBaseURL+"/auth/steam/callback", cfg.PublicBaseURL))
@@ -117,9 +120,25 @@ func main() {
 	handler := auth.CORS(cfg.AllowedOrigins)(mux)
 
 	addr := ":" + cfg.Port
-	log.Printf("listening on %s", addr)
-	if err := http.ListenAndServe(addr, handler); err != nil {
-		log.Fatal(err)
+	server := &http.Server{Addr: addr, Handler: handler}
+
+	go func() {
+		log.Printf("listening on %s", addr)
+		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			log.Fatal(err)
+		}
+	}()
+
+	stop := make(chan os.Signal, 1)
+	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
+	<-stop
+
+	log.Print("shutting down")
+	shutdownCtx, cancelShutdown := context.WithTimeout(context.Background(), shutdownTimeout)
+	defer cancelShutdown()
+	if err := server.Shutdown(shutdownCtx); err != nil {
+		log.Printf("graceful shutdown timed out, forcing close: %v", err)
+		_ = server.Close()
 	}
 }
 
