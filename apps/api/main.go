@@ -105,6 +105,7 @@ func main() {
 	mux.HandleFunc("GET /players/{id}/matches", players.NewMatchesHandler(pool, redisClient))
 	mux.HandleFunc("GET /players/{id}/faceit-stats", players.NewFaceitStatsHandler(faceitClient, redisClient))
 	mux.HandleFunc("GET /players/{id}/faceit-matches", players.NewRecentMatchesHandler(faceitClient, redisClient))
+	mux.Handle("POST /players/{id}/faceit-matches/{matchId}/import", auth.RequireAuth(cfg.JWTSecret, auth.ScopeAdmin)(players.NewFaceitImportHandler(faceitClient, uploadHandler)))
 	mux.Handle("GET /demos", demosRateLimiter.Middleware(auth.RequireAuth(cfg.JWTSecret, auth.ScopeAdmin)(demos.NewListHandler(pool))))
 	mux.Handle("GET /demos/events", auth.RequireAuth(cfg.JWTSecret, auth.ScopeAdmin)(demos.NewEventsHandler(redisClient)))
 	mux.HandleFunc("GET /players/{id}/steam-summary", steamauth.NewSummaryHandler(steamSummaryClient, redisClient))

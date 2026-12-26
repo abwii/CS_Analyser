@@ -43,7 +43,7 @@ flowchart LR
 * **Moteur statistique :** calcul du rating HLTV 2.0 (KPR, DPR, KAST, Impact, ADR) côté Rust à partir des événements extraits de la démo.
 * **Profilage spatial :** analyse de la télémétrie 3D (X, Y, Z) échantillonnée à intervalle régulier (toutes les 2 secondes, attaque et défense) pour déterminer les zones occupées par chaque joueur et, à terme, des habitudes de jeu.
 * **Veto en direct :** système de sélection/bannissement de cartes en temps réel via WebSocket, pour les formats BO1 et BO3.
-* **Intégrations externes :** connexion Steam (OpenID) et agrégation des statistiques FACEIT par carte.
+* **Intégrations externes :** connexion Steam (OpenID), agrégation des statistiques FACEIT par carte, et import direct de la démo d'un match FACEIT récent dans le pipeline de traitement quand FACEIT expose son URL (rare en matchmaking standard).
 * **Administration :** gestion des utilisateurs, des cartes compétitives et supervision de la file de traitement.
 
 ## Roadmap
