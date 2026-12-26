@@ -70,10 +70,15 @@ resource "aws_db_instance" "postgres" {
   vpc_security_group_ids = [aws_security_group.postgres.id]
   publicly_accessible    = var.db_publicly_accessible
 
-  multi_az                  = false
-  backup_retention_period   = 7
-  skip_final_snapshot       = false
-  final_snapshot_identifier = "cs-analyser-${var.environment}-final"
+  multi_az                = false
+  backup_retention_period = 7
+  # final_snapshot_identifier is a fixed name, so destroying and recreating
+  # this instance more than once in the same environment would fail with
+  # DBSnapshotAlreadyExists. Only worth the (static) name collision risk in
+  # production, where losing data to an unintended destroy matters far more
+  # than that inconvenience; non-production environments skip it entirely.
+  skip_final_snapshot       = var.environment != "production"
+  final_snapshot_identifier = var.environment == "production" ? "cs-analyser-${var.environment}-final" : null
   deletion_protection       = var.environment == "production"
 
   tags = {
