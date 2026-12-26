@@ -2,11 +2,24 @@ package veto
 
 import (
 	"log"
+	"time"
 
 	"github.com/gorilla/websocket"
 )
 
 const sendBufferSize = 16
+
+// pongWait/pingPeriod are the standard gorilla/websocket keepalive values:
+// without them, a client that drops without a clean TCP close (laptop
+// sleep, a NAT timing out an idle connection, ...) leaves conn.ReadMessage
+// blocked indefinitely in the handler's read loop, leaking that goroutine
+// and its Client registration in the session until the OS eventually gives
+// up - which can take a very long time. Pinging periodically and requiring
+// a pong within pongWait bounds that.
+const (
+	pongWait   = 60 * time.Second
+	pingPeriod = (pongWait * 9) / 10
+)
 
 type Client struct {
 	conn *websocket.Conn
@@ -16,6 +29,11 @@ type Client struct {
 }
 
 func newClient(conn *websocket.Conn, team string) *Client {
+	_ = conn.SetReadDeadline(time.Now().Add(pongWait))
+	conn.SetPongHandler(func(string) error {
+		return conn.SetReadDeadline(time.Now().Add(pongWait))
+	})
+
 	return &Client{
 		conn: conn,
 		send: make(chan []byte, sendBufferSize),
@@ -41,10 +59,18 @@ func (c *Client) Close() {
 }
 
 func (c *Client) writePump() {
+	ticker := time.NewTicker(pingPeriod)
+	defer ticker.Stop()
+
 	for {
 		select {
 		case payload := <-c.send:
 			if err := c.conn.WriteMessage(websocket.TextMessage, payload); err != nil {
+				c.Close()
+				return
+			}
+		case <-ticker.C:
+			if err := c.conn.WriteMessage(websocket.PingMessage, nil); err != nil {
 				c.Close()
 				return
 			}
