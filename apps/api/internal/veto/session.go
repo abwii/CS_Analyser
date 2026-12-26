@@ -3,6 +3,7 @@ package veto
 import (
 	"encoding/json"
 	"sync"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -13,6 +14,7 @@ type Session struct {
 	sequence  []ActionType
 	stepIndex int
 	clients   map[*Client]struct{}
+	createdAt time.Time
 }
 
 func newSession(format Format, teamA, teamB string, maps []string) (*Session, error) {
@@ -49,8 +51,9 @@ func newSession(format Format, teamA, teamB string, maps []string) (*Session, er
 			CurrentTurn:   teamA,
 			History:       []VetoEntry{},
 		},
-		sequence: sequence,
-		clients:  make(map[*Client]struct{}),
+		sequence:  sequence,
+		clients:   make(map[*Client]struct{}),
+		createdAt: time.Now(),
 	}
 	session.finalizeIfDone()
 
@@ -74,6 +77,12 @@ func (s *Session) ID() uuid.UUID {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.state.SessionID
+}
+
+func (s *Session) CreatedAt() time.Time {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.createdAt
 }
 
 func (s *Session) Snapshot() State {
