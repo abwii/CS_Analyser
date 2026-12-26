@@ -106,6 +106,7 @@ func main() {
 	mux.HandleFunc("GET /players/{id}/faceit-stats", players.NewFaceitStatsHandler(faceitClient, redisClient))
 	mux.HandleFunc("GET /players/{id}/faceit-matches", players.NewRecentMatchesHandler(faceitClient, redisClient))
 	mux.Handle("GET /demos", demosRateLimiter.Middleware(auth.RequireAuth(cfg.JWTSecret, auth.ScopeAdmin)(demos.NewListHandler(pool))))
+	mux.Handle("GET /demos/events", auth.RequireAuth(cfg.JWTSecret, auth.ScopeAdmin)(demos.NewEventsHandler(redisClient)))
 	mux.HandleFunc("GET /players/{id}/steam-summary", steamauth.NewSummaryHandler(steamSummaryClient, redisClient))
 	mux.Handle("/admin/", auth.RequireAuth(cfg.JWTSecret, auth.ScopeAdmin)(adminMux))
 

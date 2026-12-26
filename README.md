@@ -29,14 +29,17 @@ flowchart LR
     SQS -- "Poll" --> Worker["Worker Rust"]
     Worker -- "GetObject" --> S3
     Worker -- "Parse (demoparser2)\n+ calcul stats HLTV 2.0" --> PG[("PostgreSQL")]
+    Worker -- "Invalidation cache\n+ Publish (demo-processed)" --> Redis[("Redis")]
     API -- "Query" --> PG
-    API -- "Cache" --> Redis[("Redis")]
+    API -- "Cache" --> Redis
+    Redis -- "Subscribe" --> API
+    API -- "SSE (demos/events)" --> Web
     Web -- "REST + WebSocket (veto)" --> API
 ```
 
 ## Fonctionnalités principales
 
-* **Ingestion asynchrone :** upload de démos via l'API, traitement en file de messages SQS par un worker Rust scalable.
+* **Ingestion asynchrone :** upload de démos via l'API, traitement en file de messages SQS par un worker Rust scalable, avec notification temps réel (SSE) du frontend à la fin du traitement.
 * **Moteur statistique :** calcul du rating HLTV 2.0 (KPR, DPR, KAST, Impact, ADR) côté Rust à partir des événements extraits de la démo.
 * **Profilage spatial :** analyse de la télémétrie 3D (X, Y, Z) échantillonnée à intervalle régulier (toutes les 2 secondes, attaque et défense) pour déterminer les zones occupées par chaque joueur et, à terme, des habitudes de jeu.
 * **Veto en direct :** système de sélection/bannissement de cartes en temps réel via WebSocket, pour les formats BO1 et BO3.

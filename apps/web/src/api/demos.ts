@@ -1,5 +1,9 @@
-import { apiGet, apiUpload } from './client'
-import type { PaginatedDemos, UploadResult } from '../types'
+import { API_BASE_URL, apiGet, apiUpload } from './client'
+import { getToken } from '../lib/auth'
+import { parseSseEvents } from '../lib/sse'
+import type { DemoProcessedEvent, PaginatedDemos, UploadResult } from '../types'
+
+const reconnectDelayMs = 3000
 
 export function fetchDemos(page: number, pageSize: number): Promise<PaginatedDemos> {
   return apiGet<PaginatedDemos>(`/demos?page=${page}&pageSize=${pageSize}`)
@@ -7,4 +11,61 @@ export function fetchDemos(page: number, pageSize: number): Promise<PaginatedDem
 
 export function uploadDemo(file: File): Promise<UploadResult> {
   return apiUpload<UploadResult>('/upload', file)
+}
+
+/**
+ * Subscribes to the /demos/events SSE stream so the UI learns the instant
+ * the Rust worker finishes a demo, instead of polling /demos on a timer.
+ * Reconnects with a fixed delay if the stream drops. Returns a function
+ * that stops the subscription.
+ */
+export function subscribeToDemoEvents(onEvent: (event: DemoProcessedEvent) => void): () => void {
+  const controller = new AbortController()
+
+  async function connect() {
+    while (!controller.signal.aborted) {
+      try {
+        const token = getToken()
+        const response = await fetch(`${API_BASE_URL}/demos/events`, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+          signal: controller.signal,
+        })
+        if (!response.ok || !response.body) {
+          throw new Error(`demo events stream failed with status ${response.status}`)
+        }
+
+        const reader = response.body.getReader()
+        const decoder = new TextDecoder()
+        let buffer = ''
+
+        for (;;) {
+          const { value, done } = await reader.read()
+          if (done) {
+            break
+          }
+          buffer += decoder.decode(value, { stream: true })
+
+          const parsed = parseSseEvents(buffer)
+          buffer = parsed.remainder
+          for (const frame of parsed.events) {
+            if (frame.event === 'demo-processed') {
+              onEvent(JSON.parse(frame.data) as DemoProcessedEvent)
+            }
+          }
+        }
+      } catch {
+        // Stream dropped (network issue, server restart, abort): fall
+        // through to the retry delay below, unless we were aborted.
+      }
+
+      if (controller.signal.aborted) {
+        return
+      }
+      await new Promise((resolve) => setTimeout(resolve, reconnectDelayMs))
+    }
+  }
+
+  void connect()
+
+  return () => controller.abort()
 }

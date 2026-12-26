@@ -196,3 +196,11 @@ export interface UploadResult {
   key: string
 }
 
+export interface DemoProcessedEvent {
+  demoId: string
+  bucket: string
+  key: string
+  mapName?: string
+  playerCount: number
+}
+

@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { fetchDemos, uploadDemo } from '../api/demos'
+import { fetchDemos, subscribeToDemoEvents, uploadDemo } from '../api/demos'
 import { withAuth } from '../hoc/withAuth'
-import type { Demo } from '../types'
+import type { Demo, DemoProcessedEvent } from '../types'
 
-const pollIntervalMs = 3000
-const pollAttempts = 10
 const PAGE_SIZE = 20
+
+interface PendingUpload {
+  fileName: string
+  bucket: string
+  key: string
+}
 
 interface DemoGroup {
   mapName: string
@@ -46,7 +50,7 @@ function DemosPage() {
   const [dragActive, setDragActive] = useState(false)
   const [uploadStatus, setUploadStatus] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const pollTimeoutRef = useRef<number | null>(null)
+  const pendingUploadRef = useRef<PendingUpload | null>(null)
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
@@ -62,24 +66,29 @@ function DemosPage() {
       })
   }, [page])
 
+  const loadDemosRef = useRef(loadDemos)
+  loadDemosRef.current = loadDemos
+
   useEffect(() => {
     setLoading(true)
     loadDemos().finally(() => setLoading(false))
-    return () => {
-      if (pollTimeoutRef.current !== null) {
-        window.clearTimeout(pollTimeoutRef.current)
-      }
-    }
   }, [loadDemos])
 
-  function pollForProcessing(remaining: number) {
-    if (remaining <= 0) {
-      return
+  // Subscribed once, independent of the current page: a demo finishing
+  // processing should refresh whatever page is on screen, in real time,
+  // instead of the frontend polling /demos on a fixed interval.
+  useEffect(() => {
+    function handleEvent(event: DemoProcessedEvent) {
+      const pending = pendingUploadRef.current
+      if (pending && pending.bucket === event.bucket && pending.key === event.key) {
+        setUploadStatus(`${pending.fileName} processed (${event.mapName || 'unknown map'})`)
+        pendingUploadRef.current = null
+      }
+      void loadDemosRef.current()
     }
-    pollTimeoutRef.current = window.setTimeout(() => {
-      void loadDemos().then(() => pollForProcessing(remaining - 1))
-    }, pollIntervalMs)
-  }
+
+    return subscribeToDemoEvents(handleEvent)
+  }, [])
 
   async function handleFiles(files: FileList | null) {
     if (!files || files.length === 0) {
@@ -88,10 +97,10 @@ function DemosPage() {
     const file = files[0]
     setUploadStatus(`Uploading ${file.name}`)
     try {
-      await uploadDemo(file)
+      const result = await uploadDemo(file)
+      pendingUploadRef.current = { fileName: file.name, bucket: result.bucket, key: result.key }
       setUploadStatus(`${file.name} uploaded, waiting for processing`)
       setPage(1)
-      pollForProcessing(pollAttempts)
     } catch (err) {
       setUploadStatus(err instanceof Error ? err.message : 'upload failed')
     }
