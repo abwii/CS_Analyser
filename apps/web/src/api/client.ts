@@ -7,13 +7,23 @@ function authHeaders(): HeadersInit {
   return token ? { Authorization: `Bearer ${token}` } : {}
 }
 
+// The Go API writes errors as a plain text body (http.Error), e.g. "minX
+// must be less than maxX" or "cannot delete the last admin account" -
+// surface that instead of a bare status code, since admin screens display
+// thrown error messages directly to the user.
+async function ensureOk(response: Response, path: string): Promise<void> {
+  if (response.ok) {
+    return
+  }
+  const body = (await response.text().catch(() => '')).trim()
+  throw new Error(body || `request to ${path} failed with status ${response.status}`)
+}
+
 export async function apiGet<T>(path: string): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, {
     headers: authHeaders(),
   })
-  if (!response.ok) {
-    throw new Error(`request to ${path} failed with status ${response.status}`)
-  }
+  await ensureOk(response, path)
   return response.json() as Promise<T>
 }
 
@@ -26,9 +36,7 @@ export async function apiSend<T>(path: string, method: string, body: unknown): P
     },
     body: JSON.stringify(body),
   })
-  if (!response.ok) {
-    throw new Error(`request to ${path} failed with status ${response.status}`)
-  }
+  await ensureOk(response, path)
   return response.json() as Promise<T>
 }
 
@@ -40,9 +48,7 @@ export async function apiUpload<T>(path: string, file: File): Promise<T> {
     headers: authHeaders(),
     body: formData,
   })
-  if (!response.ok) {
-    throw new Error(`request to ${path} failed with status ${response.status}`)
-  }
+  await ensureOk(response, path)
   return response.json() as Promise<T>
 }
 
@@ -51,7 +57,5 @@ export async function apiDelete(path: string): Promise<void> {
     method: 'DELETE',
     headers: authHeaders(),
   })
-  if (!response.ok) {
-    throw new Error(`request to ${path} failed with status ${response.status}`)
-  }
+  await ensureOk(response, path)
 }
