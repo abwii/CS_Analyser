@@ -117,6 +117,23 @@ jobs:
 
       - run: cargo clippy --all-targets --all-features -- -D warnings
 
+  vuln-parser:
+    name: Vulnerabilities parser (cargo audit)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/parser
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit
+
+      - run: cargo audit
+
   test-parser:
     name: Test parser (cargo test)
     runs-on: ubuntu-latest

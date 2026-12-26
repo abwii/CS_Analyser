@@ -1,0 +1,9 @@
+[advisories]
+# Both of these crates are locked by Cargo (present in Cargo.lock as
+# optional-feature candidates of sqlx) but never actually compiled in:
+# `cargo tree -i <crate> --all-features` finds no path to either, since we
+# only enable sqlx's "postgres" feature (no "sqlite" or "mysql" backend).
+ignore = [
+    "RUSTSEC-2026-0459", # libsqlite3-sys: sqlx's unused "sqlite" backend
+    "RUSTSEC-2023-0071", # rsa: sqlx's unused "mysql" backend (MySQL auth)
+]
