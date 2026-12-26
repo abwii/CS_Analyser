@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { fetchPlayerMatches } from '../api/players'
 import type { MatchPerformance } from '../types'
 
+const PAGE_SIZE = 10
+
 interface MatchHistoryPanelProps {
   playerId: string
 }
@@ -12,15 +14,25 @@ function formatDate(iso: string): string {
 
 export function MatchHistoryPanel({ playerId }: MatchHistoryPanelProps) {
   const [matches, setMatches] = useState<MatchPerformance[] | null>(null)
+  const [total, setTotal] = useState(0)
+  const [page, setPage] = useState(1)
   const [error, setError] = useState<string | null>(null)
+
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+
+  useEffect(() => {
+    setPage(1)
+  }, [playerId])
 
   useEffect(() => {
     let cancelled = false
 
-    fetchPlayerMatches(playerId)
+    fetchPlayerMatches(playerId, page, PAGE_SIZE)
       .then((data) => {
         if (!cancelled) {
-          setMatches(data)
+          setMatches(data.matches)
+          setTotal(data.total)
+          setError(null)
         }
       })
       .catch((err: unknown) => {
@@ -32,7 +44,7 @@ export function MatchHistoryPanel({ playerId }: MatchHistoryPanelProps) {
     return () => {
       cancelled = true
     }
-  }, [playerId])
+  }, [playerId, page])
 
   return (
     <div className="rounded-lg border border-slate-200 bg-white">
@@ -81,6 +93,30 @@ export function MatchHistoryPanel({ playerId }: MatchHistoryPanelProps) {
               ))}
             </tbody>
           </table>
+
+          <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3">
+            <span className="text-sm text-slate-500">
+              Page {page} of {totalPages} ({total} matches)
+            </span>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                className="rounded border border-slate-300 px-3 py-1 text-sm text-slate-700 disabled:opacity-40"
+                disabled={page <= 1}
+                onClick={() => setPage((current) => current - 1)}
+              >
+                Previous
+              </button>
+              <button
+                type="button"
+                className="rounded border border-slate-300 px-3 py-1 text-sm text-slate-700 disabled:opacity-40"
+                disabled={page >= totalPages}
+                onClick={() => setPage((current) => current + 1)}
+              >
+                Next
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

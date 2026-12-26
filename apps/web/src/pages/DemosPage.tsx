@@ -5,6 +5,7 @@ import type { Demo } from '../types'
 
 const pollIntervalMs = 3000
 const pollAttempts = 10
+const PAGE_SIZE = 20
 
 interface DemoGroup {
   mapName: string
@@ -38,6 +39,8 @@ function groupByMap(demos: Demo[]): DemoGroup[] {
 
 function DemosPage() {
   const [demos, setDemos] = useState<Demo[]>([])
+  const [total, setTotal] = useState(0)
+  const [page, setPage] = useState(1)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [dragActive, setDragActive] = useState(false)
@@ -45,18 +48,22 @@ function DemosPage() {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const pollTimeoutRef = useRef<number | null>(null)
 
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+
   const loadDemos = useCallback(() => {
-    return fetchDemos()
+    return fetchDemos(page, PAGE_SIZE)
       .then((data) => {
-        setDemos(data)
+        setDemos(data.demos)
+        setTotal(data.total)
         setError(null)
       })
       .catch((err: unknown) => {
         setError(err instanceof Error ? err.message : 'failed to load demos')
       })
-  }, [])
+  }, [page])
 
   useEffect(() => {
+    setLoading(true)
     loadDemos().finally(() => setLoading(false))
     return () => {
       if (pollTimeoutRef.current !== null) {
@@ -83,6 +90,7 @@ function DemosPage() {
     try {
       await uploadDemo(file)
       setUploadStatus(`${file.name} uploaded, waiting for processing`)
+      setPage(1)
       pollForProcessing(pollAttempts)
     } catch (err) {
       setUploadStatus(err instanceof Error ? err.message : 'upload failed')
@@ -186,6 +194,32 @@ function DemosPage() {
                 </table>
               </div>
             ))}
+
+          {!error && !loading && demos.length > 0 && (
+            <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3">
+              <span className="text-sm text-slate-500">
+                Page {page} of {totalPages} ({total} demos)
+              </span>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  className="rounded border border-slate-300 px-3 py-1 text-sm text-slate-700 disabled:opacity-40"
+                  disabled={page <= 1}
+                  onClick={() => setPage((current) => current - 1)}
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  className="rounded border border-slate-300 px-3 py-1 text-sm text-slate-700 disabled:opacity-40"
+                  disabled={page >= totalPages}
+                  onClick={() => setPage((current) => current + 1)}
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
