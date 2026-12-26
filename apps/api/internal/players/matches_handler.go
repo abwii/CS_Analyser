@@ -11,10 +11,12 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"github.com/wbach/cs-analyser/apps/api/internal/cache"
+	"github.com/wbach/cs-analyser/apps/api/internal/pagination"
 )
 
 const matchesCacheTTL = 60 * time.Second
-const maxMatchesPerPlayer = 50
+const defaultMatchesPageSize = 10
+const maxMatchesPageSize = 50
 
 type MatchPerformance struct {
 	DemoID      string    `json:"demoId"`
@@ -24,6 +26,13 @@ type MatchPerformance struct {
 	TeamTScore  int       `json:"teamTScore"`
 	TeamCTScore int       `json:"teamCtScore"`
 	Metrics     Metrics   `json:"metrics"`
+}
+
+type PaginatedMatches struct {
+	Matches  []MatchPerformance `json:"matches"`
+	Total    int                `json:"total"`
+	Page     int                `json:"page"`
+	PageSize int                `json:"pageSize"`
 }
 
 // NewMatchesHandler lists a player's performance per individual demo, most
@@ -37,36 +46,45 @@ func NewMatchesHandler(pool *pgxpool.Pool, redisClient *redis.Client) http.Handl
 			return
 		}
 
-		ctx := r.Context()
-		key := matchesCacheKey(steamID)
+		page := pagination.ParsePositiveInt(r.URL.Query().Get("page"), 1)
+		pageSize := pagination.Clamp(pagination.ParsePositiveInt(r.URL.Query().Get("pageSize"), defaultMatchesPageSize), maxMatchesPageSize)
 
-		if cached, hit, err := cache.GetJSON[[]MatchPerformance](ctx, redisClient, key); err != nil {
+		ctx := r.Context()
+		key := matchesCacheKey(steamID, page, pageSize)
+
+		if cached, hit, err := cache.GetJSON[PaginatedMatches](ctx, redisClient, key); err != nil {
 			log.Printf("failed to read player matches cache: %v", err)
 		} else if hit {
 			writeJSON(w, cached)
 			return
 		}
 
-		matches, err := loadMatchPerformances(ctx, pool, steamID)
+		result, err := loadMatchPerformances(ctx, pool, steamID, page, pageSize)
 		if err != nil {
 			log.Printf("failed to load player matches: %v", err)
 			http.Error(w, "failed to load player matches", http.StatusInternalServerError)
 			return
 		}
 
-		if err := cache.SetJSON(ctx, redisClient, key, matches, matchesCacheTTL); err != nil {
+		if err := cache.SetJSON(ctx, redisClient, key, result, matchesCacheTTL); err != nil {
 			log.Printf("failed to write player matches cache: %v", err)
 		}
 
-		writeJSON(w, matches)
+		writeJSON(w, result)
 	}
 }
 
-func matchesCacheKey(steamID int64) string {
-	return "player-matches:" + strconv.FormatInt(steamID, 10)
+func matchesCacheKey(steamID int64, page, pageSize int) string {
+	return "player-matches:" + strconv.FormatInt(steamID, 10) +
+		":" + strconv.Itoa(page) + ":" + strconv.Itoa(pageSize)
 }
 
-func loadMatchPerformances(ctx context.Context, pool *pgxpool.Pool, steamID int64) ([]MatchPerformance, error) {
+func loadMatchPerformances(ctx context.Context, pool *pgxpool.Pool, steamID int64, page, pageSize int) (PaginatedMatches, error) {
+	var total int
+	if err := pool.QueryRow(ctx, "SELECT count(*) FROM player_stats WHERE steamid = $1", steamID).Scan(&total); err != nil {
+		return PaginatedMatches{}, err
+	}
+
 	rows, err := pool.Query(
 		ctx,
 		`SELECT ps.demo_id, d.map_name, d.created_at, d.winner, d.team_t_score, d.team_ct_score,
@@ -75,12 +93,13 @@ func loadMatchPerformances(ctx context.Context, pool *pgxpool.Pool, steamID int6
 		 JOIN demos d ON d.id = ps.demo_id
 		 WHERE ps.steamid = $1
 		 ORDER BY d.created_at DESC
-		 LIMIT $2`,
+		 LIMIT $2 OFFSET $3`,
 		steamID,
-		maxMatchesPerPlayer,
+		pageSize,
+		pagination.Offset(page, pageSize),
 	)
 	if err != nil {
-		return nil, err
+		return PaginatedMatches{}, err
 	}
 	defer rows.Close()
 
@@ -94,7 +113,7 @@ func loadMatchPerformances(ctx context.Context, pool *pgxpool.Pool, steamID int6
 			&demoID, &mapName, &match.CreatedAt, &winner, &match.TeamTScore, &match.TeamCTScore,
 			&match.Metrics.KPR, &match.Metrics.DPR, &match.Metrics.KAST, &match.Metrics.Impact, &match.Metrics.ADR,
 		); err != nil {
-			return nil, err
+			return PaginatedMatches{}, err
 		}
 
 		match.DemoID = strconv.FormatInt(demoID, 10)
@@ -107,8 +126,8 @@ func loadMatchPerformances(ctx context.Context, pool *pgxpool.Pool, steamID int6
 		matches = append(matches, match)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, err
+		return PaginatedMatches{}, err
 	}
 
-	return matches, nil
+	return PaginatedMatches{Matches: matches, Total: total, Page: page, PageSize: pageSize}, nil
 }

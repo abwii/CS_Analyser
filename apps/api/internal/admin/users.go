@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/wbach/cs-analyser/apps/api/internal/pagination"
 )
 
 const maxPageSize = 100
@@ -27,11 +29,8 @@ type PaginatedUsers struct {
 
 func NewUsersHandler(pool *pgxpool.Pool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		page := parsePositiveInt(r.URL.Query().Get("page"), 1)
-		pageSize := parsePositiveInt(r.URL.Query().Get("pageSize"), 10)
-		if pageSize > maxPageSize {
-			pageSize = maxPageSize
-		}
+		page := pagination.ParsePositiveInt(r.URL.Query().Get("page"), 1)
+		pageSize := pagination.Clamp(pagination.ParsePositiveInt(r.URL.Query().Get("pageSize"), 10), maxPageSize)
 
 		ctx := r.Context()
 
@@ -46,7 +45,7 @@ func NewUsersHandler(pool *pgxpool.Pool) http.HandlerFunc {
 			ctx,
 			"SELECT id, email, role, created_at FROM admin_users ORDER BY id ASC LIMIT $1 OFFSET $2",
 			pageSize,
-			(page-1)*pageSize,
+			pagination.Offset(page, pageSize),
 		)
 		if err != nil {
 			log.Printf("failed to query admin users: %v", err)

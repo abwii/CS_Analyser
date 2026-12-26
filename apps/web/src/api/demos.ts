@@ -1,8 +1,8 @@
 import { apiGet, apiUpload } from './client'
-import type { Demo, UploadResult } from '../types'
+import type { PaginatedDemos, UploadResult } from '../types'
 
-export function fetchDemos(): Promise<Demo[]> {
-  return apiGet<Demo[]>('/demos')
+export function fetchDemos(page: number, pageSize: number): Promise<PaginatedDemos> {
+  return apiGet<PaginatedDemos>(`/demos?page=${page}&pageSize=${pageSize}`)
 }
 
 export function uploadDemo(file: File): Promise<UploadResult> {

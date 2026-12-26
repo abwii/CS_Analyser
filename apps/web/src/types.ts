@@ -101,6 +101,13 @@ export interface MatchPerformance {
   metrics: PlayerMetrics
 }
 
+export interface PaginatedMatches {
+  matches: MatchPerformance[]
+  total: number
+  page: number
+  pageSize: number
+}
+
 export interface RadarPlayerData {
   playerId: string
   playerName: string
@@ -175,6 +182,13 @@ export interface Demo {
   teamCtScore: number
   playerCount: number
   createdAt: string
+}
+
+export interface PaginatedDemos {
+  demos: Demo[]
+  total: number
+  page: number
+  pageSize: number
 }
 
 export interface UploadResult {
