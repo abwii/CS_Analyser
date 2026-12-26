@@ -1,0 +1,1217 @@
+openapi: 3.0.3
+info:
+  title: CS Analyser API
+  description: >
+    HTTP API for the CS Analyser platform: demo upload/ingestion, player
+    profiles and match history, FACEIT integration, Steam login, map veto
+    sessions, and admin management of users/maps/teams.
+
+
+    Two realtime endpoints (`GET /demos/events` and `GET /veto/ws`) are not
+    representable as plain request/response operations; they are documented
+    below with a prose description of their protocol instead of a response
+    schema.
+
+
+    Unless noted otherwise, error responses are a plain text body (not JSON)
+    with a non-2xx status code, as written by Go's `http.Error`.
+  version: "1.0"
+servers:
+  - url: http://localhost:8080
+    description: Local development (see docker-compose.yml)
+
+security:
+  - bearerAuth: []
+
+tags:
+  - name: health
+    description: Liveness/readiness check
+  - name: upload
+    description: Demo file ingestion
+  - name: demos
+    description: Processed demo listing and realtime notifications
+  - name: players
+    description: Player profiles, match history and FACEIT/Steam integration
+  - name: auth
+    description: Admin and Steam authentication
+  - name: veto
+    description: Map veto/pick sessions
+  - name: admin
+    description: Admin-only management of users, maps and teams
+
+paths:
+  /health:
+    get:
+      tags: [health]
+      operationId: healthCheck
+      summary: Liveness/readiness check
+      description: >
+        Pings Postgres and Redis with a short timeout. Returns 503 if either
+        is unreachable. Unauthenticated. Never leaks the underlying error -
+        the body only ever says "ok" or "unreachable" for each dependency.
+      security: []
+      responses:
+        "200":
+          description: All dependencies reachable.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+        "503":
+          description: At least one dependency is unreachable.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /upload:
+    post:
+      tags: [upload]
+      operationId: uploadDemo
+      summary: Upload a demo file for processing
+      description: >
+        Streams a `.dem` file to S3 and publishes an SQS message so the Rust
+        worker picks it up. Admin-only, rate limited.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+              required: [file]
+      responses:
+        "200":
+          description: Upload accepted and queued for parsing.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadMessage"
+        "400":
+          description: Missing or invalid multipart body.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Token does not have the admin scope.
+        "429":
+          description: Rate limit exceeded.
+        "500":
+          description: Upload to S3 or SQS publish failed.
+
+  /demos:
+    get:
+      tags: [demos]
+      operationId: listDemos
+      summary: List processed demos
+      description: Admin-only, rate limited.
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+      responses:
+        "200":
+          description: Paginated list of processed demos.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedDemos"
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Token does not have the admin scope.
+        "429":
+          description: Rate limit exceeded.
+
+  /demos/events:
+    get:
+      tags: [demos]
+      operationId: streamDemoEvents
+      summary: Realtime demo-processed notifications (Server-Sent Events)
+      description: >
+        Not a normal JSON response: this is a `text/event-stream` connection
+        kept open for the lifetime of the client. Admin-only.
+
+
+        The server emits an `event: demo-processed` frame (payload:
+        `DemoProcessedEvent`, below) each time the Rust worker finishes a
+        demo, and a `: heartbeat` comment every 30s to keep the connection
+        alive through proxies. The client should reconnect on drop (see
+        `apps/web/src/api/demos.ts`'s `subscribeToDemoEvents`, which does so
+        with a fixed 3s delay).
+      responses:
+        "200":
+          description: >
+            SSE stream opened. Body is a sequence of
+            `event: demo-processed\ndata: <DemoProcessedEvent JSON>\n\n`
+            frames interleaved with `: heartbeat\n\n` comments.
+          content:
+            text/event-stream:
+              schema:
+                $ref: "#/components/schemas/DemoProcessedEvent"
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Token does not have the admin scope.
+        "500":
+          description: Server does not support streaming (should not happen in practice).
+
+  /players/{id}/profile:
+    get:
+      tags: [players]
+      operationId: getPlayerProfile
+      summary: Player profile - career-average metrics, positions and map
+      description: >
+        Unauthenticated. Response is cached in Redis for 60s per player.
+      parameters:
+        - $ref: "#/components/parameters/SteamId"
+      responses:
+        "200":
+          description: Player profile.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "400":
+          description: Path id is not a valid numeric SteamID.
+        "404":
+          description: No stats recorded for this player.
+
+  /players/{id}/matches:
+    get:
+      tags: [players]
+      operationId: listPlayerMatches
+      summary: Player's per-demo match performance, most recent first
+      description: Unauthenticated. Response is cached in Redis for 60s per (player, page, pageSize).
+      parameters:
+        - $ref: "#/components/parameters/SteamId"
+        - $ref: "#/components/parameters/Page"
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            default: 10
+            maximum: 50
+      responses:
+        "200":
+          description: Paginated match performances.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedMatches"
+        "400":
+          description: Path id is not a valid numeric SteamID.
+
+  /players/{id}/faceit-stats:
+    get:
+      tags: [players]
+      operationId: getFaceitStats
+      summary: Player's FACEIT stats aggregated by map
+      description: >
+        Unauthenticated. Returns `available: false` (200, not an error) when
+        FACEIT integration isn't configured, the player has no FACEIT
+        account, or the lookup fails. Cached in Redis for 10 minutes.
+      parameters:
+        - $ref: "#/components/parameters/SteamId"
+      responses:
+        "200":
+          description: FACEIT stats, or an "unavailable" placeholder.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FaceitStats"
+        "400":
+          description: Path id is not a valid numeric SteamID.
+
+  /players/{id}/faceit-matches:
+    get:
+      tags: [players]
+      operationId: listRecentFaceitMatches
+      summary: Player's recent FACEIT matches
+      description: >
+        Unauthenticated. Same "available: false on failure" convention as
+        `/faceit-stats`. Each match is flagged `demoAvailable` based on
+        whether FACEIT exposes a downloadable demo URL for it (usually false
+        for regular matchmaking matches). Cached in Redis for 10 minutes.
+      parameters:
+        - $ref: "#/components/parameters/SteamId"
+      responses:
+        "200":
+          description: Recent FACEIT matches, or an "unavailable" placeholder.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecentMatches"
+        "400":
+          description: Path id is not a valid numeric SteamID.
+
+  /players/{id}/faceit-matches/{matchId}/import:
+    post:
+      tags: [players]
+      operationId: importFaceitMatch
+      summary: Import a FACEIT match's demo into the processing pipeline
+      description: >
+        Admin-only. Downloads the demo FACEIT exposes for this match (if
+        any) and feeds it into the same S3 + SQS pipeline as a manual
+        upload, so the Rust worker processes it identically.
+      parameters:
+        - $ref: "#/components/parameters/SteamId"
+        - name: matchId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Demo downloaded and queued for parsing.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadMessage"
+        "400":
+          description: Missing match id.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Token does not have the admin scope.
+        "404":
+          description: FACEIT does not expose a downloadable demo for this match.
+        "500":
+          description: Download, S3 upload or SQS publish failed.
+        "502":
+          description: Failed to fetch match details from FACEIT.
+
+  /players/{id}/steam-summary:
+    get:
+      tags: [players]
+      operationId: getSteamSummary
+      summary: Player's Steam persona name and avatar
+      description: >
+        Unauthenticated. Returns `available: false` (200, not an error) when
+        Steam integration isn't configured or the lookup fails. Cached in
+        Redis for 1 hour.
+      parameters:
+        - $ref: "#/components/parameters/SteamId"
+      responses:
+        "200":
+          description: Steam summary, or an "unavailable" placeholder.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SteamSummary"
+        "400":
+          description: Path id is not a valid numeric SteamID.
+
+  /maps/{id}/image:
+    get:
+      tags: [players]
+      operationId: getMapImage
+      summary: A competitive map's radar image
+      description: >
+        Unauthenticated (deliberately public: the image is displayed on the
+        public player profile page). Streams the raw image bytes with the
+        content type sniffed at upload time, and a 1-day cache header.
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: The map's radar image.
+          content:
+            image/png: { schema: { type: string, format: binary } }
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/webp: { schema: { type: string, format: binary } }
+        "400":
+          description: Path id is not a valid integer.
+        "404":
+          description: Map not found, or it has no radar image yet.
+        "500":
+          description: Failed to fetch the image from S3.
+
+  /auth/login:
+    post:
+      tags: [auth]
+      operationId: adminLogin
+      summary: Admin login
+      description: Issues a JWT with the admin scope. Rate limited.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Login succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResponse"
+        "400":
+          description: Invalid request body.
+        "401":
+          description: Invalid email or password.
+        "429":
+          description: Rate limit exceeded.
+
+  /auth/steam/login:
+    get:
+      tags: [auth]
+      operationId: steamLogin
+      summary: Start Steam OpenID login
+      description: Redirects to Steam's OpenID login page.
+      security: []
+      responses:
+        "302":
+          description: Redirect to Steam.
+
+  /auth/steam/callback:
+    get:
+      tags: [auth]
+      operationId: steamCallback
+      summary: Steam OpenID login callback
+      description: >
+        Verifies the OpenID response, issues a JWT with the steam scope, and
+        redirects back to the web app with it as a `token` query parameter.
+        On verification failure, redirects to the web app's login page with
+        `?error=steam` instead of returning an error status.
+      security: []
+      responses:
+        "302":
+          description: Redirect back to the web app, with or without a token.
+
+  /veto/sessions:
+    post:
+      tags: [veto]
+      operationId: createVetoSession
+      summary: Create a map veto session
+      description: >
+        Admin-only. Issues one short-lived, session-scoped JWT per team;
+        each team uses its own token to connect to `GET /veto/ws` and act on
+        its own behalf only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateVetoSessionRequest"
+      responses:
+        "200":
+          description: Session created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateVetoSessionResponse"
+        "400":
+          description: Invalid request body or veto parameters (bad format, too few maps, duplicate maps, empty team name).
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Token does not have the admin scope.
+        "500":
+          description: Failed to sign a session token.
+
+  /veto/ws:
+    get:
+      tags: [veto]
+      operationId: vetoWebSocket
+      summary: Map veto session, realtime (WebSocket)
+      description: >
+        Not a normal JSON response: this upgrades to a WebSocket connection.
+        Query parameters: `sessionId` (from `POST /veto/sessions`) and
+        `token` (one of that response's two team tokens - the connection is
+        bound to that team for its lifetime). The Origin header must match
+        one of the server's configured allowed origins.
+
+
+        On connect, the server sends the current `VetoState` as a JSON text
+        frame. The client sends `ActionRequest` frames
+        (`{"action": "ban"|"pick", "map": "<name>"}`); the server applies
+        each to the shared session state and broadcasts the updated
+        `VetoState` to both connected teams, or sends back
+        `{"error": "<message>"}` to the sender alone if the action was
+        invalid (wrong turn, map already taken, session already completed,
+        etc).
+      parameters:
+        - name: sessionId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: token
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "101":
+          description: >
+            Switching Protocols - WebSocket handshake accepted. Every text
+            frame exchanged afterwards (server to client) carries a
+            VetoState JSON payload, described here as documentation only -
+            not a literal HTTP response body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VetoState"
+        "400":
+          description: Missing or invalid sessionId.
+        "401":
+          description: Missing or invalid session token, or it does not match this session.
+        "404":
+          description: Session not found.
+
+  /admin/whoami:
+    get:
+      tags: [admin]
+      operationId: whoami
+      summary: Identify the calling admin
+      responses:
+        "200":
+          description: The authenticated admin's email.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  email:
+                    type: string
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Token does not have the admin scope.
+
+  /admin/queue-size:
+    get:
+      tags: [admin]
+      operationId: getQueueSize
+      summary: Approximate number of messages waiting in the parsing SQS queue
+      responses:
+        "200":
+          description: Queue size.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueueSize"
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Token does not have the admin scope.
+        "500":
+          description: Failed to query the queue.
+
+  /admin/users:
+    get:
+      tags: [admin]
+      operationId: listUsers
+      summary: List admin users
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            default: 10
+            maximum: 100
+      responses:
+        "200":
+          description: Paginated list of admin users.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedUsers"
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Token does not have the admin scope.
+        "500":
+          description: Query failed.
+    post:
+      tags: [admin]
+      operationId: createUser
+      summary: Create an admin user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserInput"
+      responses:
+        "201":
+          description: User created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "400":
+          description: Missing email, role or password.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Token does not have the admin scope.
+        "500":
+          description: Failed to hash the password or insert the user.
+
+  /admin/users/{id}:
+    put:
+      tags: [admin]
+      operationId: updateUser
+      summary: Update an admin user
+      description: >
+        An empty `password` in the request body leaves the existing password
+        hash untouched rather than wiping it.
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserInput"
+      responses:
+        "200":
+          description: User updated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "400":
+          description: Invalid id, or missing email/role.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Token does not have the admin scope.
+        "404":
+          description: User not found.
+    delete:
+      tags: [admin]
+      operationId: deleteUser
+      summary: Delete an admin user
+      description: Refuses to delete the last remaining admin account.
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+      responses:
+        "204":
+          description: User deleted.
+        "400":
+          description: Invalid id, or this is the last remaining admin account.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Token does not have the admin scope.
+        "404":
+          description: User not found.
+
+  /admin/maps:
+    get:
+      tags: [admin]
+      operationId: listMaps
+      summary: List competitive maps
+      responses:
+        "200":
+          description: All competitive maps.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CompetitiveMap"
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Token does not have the admin scope.
+    post:
+      tags: [admin]
+      operationId: createMap
+      summary: Create a competitive map
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MapInput"
+      responses:
+        "201":
+          description: Map created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CompetitiveMap"
+        "400":
+          description: Missing name.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Token does not have the admin scope.
+
+  /admin/maps/{id}:
+    put:
+      tags: [admin]
+      operationId: updateMap
+      summary: Update a competitive map's name/active flag
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MapInput"
+      responses:
+        "200":
+          description: Map updated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CompetitiveMap"
+        "400":
+          description: Invalid id, or missing name.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Token does not have the admin scope.
+        "404":
+          description: Map not found.
+    delete:
+      tags: [admin]
+      operationId: deleteMap
+      summary: Delete a competitive map
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+      responses:
+        "204":
+          description: Map deleted.
+        "400":
+          description: Invalid id.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Token does not have the admin scope.
+        "404":
+          description: Map not found.
+
+  /admin/maps/{id}/image:
+    post:
+      tags: [admin]
+      operationId: uploadMapImage
+      summary: Upload a competitive map's radar image
+      description: >
+        Accepts PNG, JPEG or WebP, sniffed from the file's magic bytes
+        (regardless of the declared content type), up to 8 MiB. Replaces and
+        deletes the previous image, if any.
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+              required: [file]
+      responses:
+        "200":
+          description: Image uploaded.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CompetitiveMap"
+        "400":
+          description: Invalid id, missing file, image over 8 MiB, or an unsupported image type.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Token does not have the admin scope.
+        "404":
+          description: Map not found.
+        "500":
+          description: Failed to upload to S3 or update the database.
+
+  /admin/maps/{id}/calibration:
+    put:
+      tags: [admin]
+      operationId: updateMapCalibration
+      summary: Set a competitive map's world-to-pixel calibration bounds
+      description: >
+        So player positions project onto the actual radar image pixels
+        instead of an auto-fit bounding box of observed data.
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorldBounds"
+      responses:
+        "200":
+          description: Calibration updated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CompetitiveMap"
+        "400":
+          description: Invalid id, or minX/minY not strictly less than maxX/maxY.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Token does not have the admin scope.
+        "404":
+          description: Map not found.
+
+  /admin/teams:
+    get:
+      tags: [admin]
+      operationId: listTeams
+      summary: List teams
+      responses:
+        "200":
+          description: All teams.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Team"
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Token does not have the admin scope.
+    post:
+      tags: [admin]
+      operationId: createTeam
+      summary: Create a team
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TeamInput"
+      responses:
+        "201":
+          description: Team created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Team"
+        "400":
+          description: Missing name, or members contains a non-numeric SteamID.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Token does not have the admin scope.
+
+  /admin/teams/{id}:
+    put:
+      tags: [admin]
+      operationId: renameTeam
+      summary: Rename a team
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TeamInput"
+      responses:
+        "200":
+          description: Team renamed.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: string }
+                  name: { type: string }
+        "400":
+          description: Invalid id, or missing name.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Token does not have the admin scope.
+        "404":
+          description: Team not found.
+    delete:
+      tags: [admin]
+      operationId: deleteTeam
+      summary: Delete a team
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+      responses:
+        "204":
+          description: Team deleted.
+        "400":
+          description: Invalid id.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Token does not have the admin scope.
+        "404":
+          description: Team not found.
+
+  /admin/teams/{id}/members:
+    put:
+      tags: [admin]
+      operationId: replaceTeamMembers
+      summary: Replace a team's roster
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TeamMembersInput"
+      responses:
+        "200":
+          description: Roster replaced.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: string }
+                  members:
+                    type: array
+                    items: { type: string }
+        "400":
+          description: Invalid id, or members contains a non-numeric SteamID.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Token does not have the admin scope.
+        "404":
+          description: Team not found.
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >
+        A JWT issued by `POST /auth/login` (admin scope), the Steam OpenID
+        callback (steam scope) or `POST /veto/sessions` (veto scope, used
+        only by `GET /veto/ws`). Admin-only routes require the admin scope.
+
+  parameters:
+    SteamId:
+      name: id
+      in: path
+      required: true
+      description: A player's numeric SteamID64.
+      schema:
+        type: string
+    NumericId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+    Page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        default: 1
+    PageSize:
+      name: pageSize
+      in: query
+      schema:
+        type: integer
+        default: 20
+        maximum: 100
+
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status: { type: string, enum: [ok, degraded] }
+        database: { type: string, enum: [ok, unreachable] }
+        redis: { type: string, enum: [ok, unreachable] }
+
+    UploadMessage:
+      type: object
+      properties:
+        bucket: { type: string }
+        key: { type: string }
+
+    Demo:
+      type: object
+      properties:
+        id: { type: string }
+        mapName: { type: string }
+        winner: { type: string }
+        teamTScore: { type: integer }
+        teamCtScore: { type: integer }
+        playerCount: { type: integer }
+        createdAt: { type: string, format: date-time }
+
+    PaginatedDemos:
+      type: object
+      properties:
+        demos:
+          type: array
+          items: { $ref: "#/components/schemas/Demo" }
+        total: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
+
+    DemoProcessedEvent:
+      type: object
+      properties:
+        demoId: { type: string }
+        bucket: { type: string }
+        key: { type: string }
+        mapName: { type: string }
+        playerCount: { type: integer }
+
+    Metrics:
+      type: object
+      properties:
+        kpr: { type: number }
+        dpr: { type: number }
+        kast: { type: number }
+        impact: { type: number }
+        adr: { type: number }
+
+    WorldBounds:
+      type: object
+      properties:
+        minX: { type: number }
+        maxX: { type: number }
+        minY: { type: number }
+        maxY: { type: number }
+      required: [minX, maxX, minY, maxY]
+
+    PlayerMap:
+      type: object
+      properties:
+        name: { type: string }
+        imageUrl: { type: string }
+        bounds: { $ref: "#/components/schemas/WorldBounds" }
+
+    Point:
+      type: object
+      properties:
+        x: { type: number }
+        y: { type: number }
+        z: { type: number }
+
+    Profile:
+      type: object
+      properties:
+        playerId: { type: string }
+        playerName: { type: string }
+        metrics: { $ref: "#/components/schemas/Metrics" }
+        map: { $ref: "#/components/schemas/PlayerMap" }
+        positions:
+          type: array
+          items: { $ref: "#/components/schemas/Point" }
+
+    MatchPerformance:
+      type: object
+      properties:
+        demoId: { type: string }
+        mapName: { type: string }
+        createdAt: { type: string, format: date-time }
+        winner: { type: string }
+        teamTScore: { type: integer }
+        teamCtScore: { type: integer }
+        metrics: { $ref: "#/components/schemas/Metrics" }
+
+    PaginatedMatches:
+      type: object
+      properties:
+        matches:
+          type: array
+          items: { $ref: "#/components/schemas/MatchPerformance" }
+        total: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
+
+    FaceitMapStats:
+      type: object
+      properties:
+        map: { type: string }
+        matchesPlayed: { type: integer }
+        wins: { type: integer }
+        winRate: { type: number }
+        avgKills: { type: number }
+        avgDeaths: { type: number }
+
+    FaceitStats:
+      type: object
+      properties:
+        available: { type: boolean }
+        faceitNickname: { type: string }
+        byMap:
+          type: array
+          items: { $ref: "#/components/schemas/FaceitMapStats" }
+
+    RecentMatch:
+      type: object
+      properties:
+        matchId: { type: string }
+        map: { type: string }
+        won: { type: boolean }
+        demoAvailable: { type: boolean }
+
+    RecentMatches:
+      type: object
+      properties:
+        available: { type: boolean }
+        faceitNickname: { type: string }
+        matches:
+          type: array
+          items: { $ref: "#/components/schemas/RecentMatch" }
+
+    SteamSummary:
+      type: object
+      properties:
+        available: { type: boolean }
+        personaName: { type: string }
+        avatarUrl: { type: string }
+
+    LoginRequest:
+      type: object
+      properties:
+        email: { type: string }
+        password: { type: string }
+      required: [email, password]
+
+    LoginResponse:
+      type: object
+      properties:
+        token: { type: string }
+        expiresAt: { type: string, format: date-time }
+
+    CreateVetoSessionRequest:
+      type: object
+      properties:
+        format: { type: string, enum: [BO1, BO3] }
+        teamA: { type: string }
+        teamB: { type: string }
+        maps:
+          type: array
+          items: { type: string }
+      required: [format, teamA, teamB, maps]
+
+    CreateVetoSessionResponse:
+      type: object
+      properties:
+        sessionId: { type: string, format: uuid }
+        teamAToken: { type: string }
+        teamBToken: { type: string }
+
+    VetoEntry:
+      type: object
+      properties:
+        team: { type: string }
+        map: { type: string }
+        action: { type: string, enum: [ban, pick] }
+
+    VetoState:
+      type: object
+      properties:
+        sessionId: { type: string, format: uuid }
+        format: { type: string, enum: [BO1, BO3] }
+        teamA: { type: string }
+        teamB: { type: string }
+        availableMaps:
+          type: array
+          items: { type: string }
+        currentTurn: { type: string }
+        nextAction: { type: string, enum: [ban, pick] }
+        history:
+          type: array
+          items: { $ref: "#/components/schemas/VetoEntry" }
+        deciderMap: { type: string }
+        completed: { type: boolean }
+
+    QueueSize:
+      type: object
+      properties:
+        size: { type: integer }
+
+    User:
+      type: object
+      properties:
+        id: { type: string }
+        email: { type: string }
+        role: { type: string }
+        createdAt: { type: string, format: date-time }
+
+    UserInput:
+      type: object
+      properties:
+        email: { type: string }
+        role: { type: string }
+        password:
+          type: string
+          description: Required on create. On update, leave empty to keep the existing password.
+      required: [email, role]
+
+    PaginatedUsers:
+      type: object
+      properties:
+        users:
+          type: array
+          items: { $ref: "#/components/schemas/User" }
+        total: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
+
+    CompetitiveMap:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        active: { type: boolean }
+        imageUrl: { type: string }
+        bounds: { $ref: "#/components/schemas/WorldBounds" }
+
+    MapInput:
+      type: object
+      properties:
+        name: { type: string }
+        active: { type: boolean }
+      required: [name]
+
+    Team:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        members:
+          type: array
+          items: { type: string }
+          description: Numeric SteamID64s, as strings.
+
+    TeamInput:
+      type: object
+      properties:
+        name: { type: string }
+        members:
+          type: array
+          items: { type: string }
+      required: [name]
+
+    TeamMembersInput:
+      type: object
+      properties:
+        members:
+          type: array
+          items: { type: string }
+      required: [members]
