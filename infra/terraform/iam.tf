@@ -24,6 +24,9 @@ data "aws_iam_policy_document" "app" {
     actions = [
       "s3:PutObject",
       "s3:GetObject",
+      # Needed when a map's radar image is replaced (admin.NewUploadMapImageHandler
+      # deletes the previous object so replacing it doesn't leave orphans behind).
+      "s3:DeleteObject",
     ]
     resources = ["${aws_s3_bucket.demos.arn}/*"]
   }
