@@ -61,8 +61,12 @@ fn extract_first_dem_from_zip(raw: &[u8]) -> Result<Vec<u8>, BoxError> {
 }
 
 fn extract_first_dem_from_7z(raw: &[u8]) -> Result<Vec<u8>, BoxError> {
+    // sevenz-rust (the original crate) is abandoned and has an unpatched
+    // path-traversal vulnerability in its extraction routine (RUSTSEC-2026-0245):
+    // a malicious archive entry name could write outside the temp directory.
+    // sevenz-rust2 is the maintained fork the advisory recommends migrating to.
     let temp_dir = tempfile::tempdir()?;
-    sevenz_rust::decompress(Cursor::new(raw), temp_dir.path())
+    sevenz_rust2::decompress(Cursor::new(raw), temp_dir.path())
         .map_err(|e| format!("failed to decompress 7z archive: {e}"))?;
 
     for entry in std::fs::read_dir(temp_dir.path())? {
@@ -143,7 +147,7 @@ mod tests {
         std::fs::write(&dem_path, &dem).unwrap();
 
         let mut buf = Vec::new();
-        sevenz_rust::compress(&dem_path, Cursor::new(&mut buf)).unwrap();
+        sevenz_rust2::compress(&dem_path, Cursor::new(&mut buf)).unwrap();
 
         assert_eq!(extract_demo_bytes(buf).unwrap(), dem);
     }
