@@ -1,5 +1,5 @@
-import { apiGet } from './client'
-import type { FaceitRecentMatches, FaceitStats, PaginatedMatches, PlayerProfile, SteamSummary } from '../types'
+import { apiGet, apiSend } from './client'
+import type { FaceitRecentMatches, FaceitStats, PaginatedMatches, PlayerProfile, SteamSummary, UploadResult } from '../types'
 
 export function fetchPlayerProfile(playerId: string): Promise<PlayerProfile> {
   return apiGet<PlayerProfile>(`/players/${playerId}/profile`)
@@ -15,6 +15,10 @@ export function fetchFaceitStats(playerId: string): Promise<FaceitStats> {
 
 export function fetchFaceitRecentMatches(playerId: string): Promise<FaceitRecentMatches> {
   return apiGet<FaceitRecentMatches>(`/players/${playerId}/faceit-matches`)
+}
+
+export function importFaceitMatch(playerId: string, matchId: string): Promise<UploadResult> {
+  return apiSend<UploadResult>(`/players/${playerId}/faceit-matches/${matchId}/import`, 'POST', {})
 }
 
 export function fetchSteamSummary(playerId: string): Promise<SteamSummary> {

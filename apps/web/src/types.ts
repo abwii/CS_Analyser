@@ -160,6 +160,7 @@ export interface FaceitRecentMatch {
   matchId: string
   map: string
   won: boolean
+  demoAvailable: boolean
 }
 
 export interface FaceitRecentMatches {

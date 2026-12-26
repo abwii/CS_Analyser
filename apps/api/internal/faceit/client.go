@@ -35,6 +35,15 @@ func (c *Client) Configured() bool {
 	return c.apiKey != ""
 }
 
+// NewClientWithBaseURL is like NewClient but overrides the API base URL, so
+// other packages' tests can point the client at an httptest server instead
+// of the real FACEIT API.
+func NewClientWithBaseURL(apiKey, baseURL string) *Client {
+	client := NewClient(apiKey)
+	client.baseURL = baseURL
+	return client
+}
+
 type Player struct {
 	PlayerID string `json:"player_id"`
 	Nickname string `json:"nickname"`

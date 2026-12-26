@@ -16,9 +16,10 @@ import (
 const faceitRecentMatchesLimit = 10
 
 type RecentMatch struct {
-	MatchID string `json:"matchId"`
-	Map     string `json:"map"`
-	Won     bool   `json:"won"`
+	MatchID       string `json:"matchId"`
+	Map           string `json:"map"`
+	Won           bool   `json:"won"`
+	DemoAvailable bool   `json:"demoAvailable"`
 }
 
 type RecentMatches struct {
@@ -27,11 +28,11 @@ type RecentMatches struct {
 	Matches        []RecentMatch `json:"matches"`
 }
 
-// NewRecentMatchesHandler lists a player's recent FACEIT matches so the UI
-// can offer manual demo upload per match. FACEIT's demo_url is not surfaced
-// here: it isn't directly downloadable (it has to go through FACEIT's
-// separate, access-gated Downloads API - see #40), so there is currently no
-// automatic-download path to gate on it.
+// NewRecentMatchesHandler lists a player's recent FACEIT matches, each
+// flagged with whether FACEIT exposes a directly downloadable demo_url for
+// it. In practice FACEIT leaves this empty for most matchmaking matches, so
+// DemoAvailable is usually false - the frontend only offers the "Analyze"
+// action (see NewFaceitImportHandler) when it is true.
 func NewRecentMatchesHandler(faceitClient *faceit.Client, redisClient *redis.Client) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		steamID := r.PathValue("id")
@@ -97,10 +98,18 @@ func loadRecentMatches(ctx context.Context, client *faceit.Client, steamID strin
 			continue
 		}
 
+		demoAvailable := false
+		if details, err := client.GetMatch(ctx, item.MatchID); err != nil {
+			log.Printf("failed to fetch faceit match details for %s: %v", item.MatchID, err)
+		} else {
+			demoAvailable = len(details.DemoURL) > 0
+		}
+
 		matches = append(matches, RecentMatch{
-			MatchID: item.MatchID,
-			Map:     mapName,
-			Won:     faceit.DidPlayerWin(item, player.PlayerID),
+			MatchID:       item.MatchID,
+			Map:           mapName,
+			Won:           faceit.DidPlayerWin(item, player.PlayerID),
+			DemoAvailable: demoAvailable,
 		})
 	}
 
