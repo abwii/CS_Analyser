@@ -3,6 +3,7 @@ import {
   clearToken,
   getSteamId,
   getToken,
+  getVetoTeam,
   isTokenValid,
   setToken,
   STEAM_TOKEN_STORAGE_KEY,
@@ -107,5 +108,17 @@ describe('getSteamId', () => {
   it('returns null when the steamId claim is not a string', () => {
     setSteamToken(fakeJwt({ steamId: 123 }))
     expect(getSteamId()).toBeNull()
+  })
+})
+
+describe('getVetoTeam', () => {
+  it('decodes team names as UTF-8', () => {
+    const bytes = new TextEncoder().encode(JSON.stringify({ team: 'Équipe 東' }))
+    expect(getVetoTeam(`header.${base64url(String.fromCharCode(...bytes))}.signature`)).toBe('Équipe 東')
+  })
+
+  it('returns null for a missing or malformed token', () => {
+    expect(getVetoTeam('')).toBeNull()
+    expect(getVetoTeam(fakeJwt({}))).toBeNull()
   })
 })

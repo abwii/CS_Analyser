@@ -4,10 +4,10 @@ import type { VetoState } from '../types'
 
 interface VetoBoardProps {
   wsUrl: string
-  localTeam: string | null
+  localTeam: string
 }
 
-function statusText(state: VetoState, localTeam: string | null, connected: boolean): string {
+function statusText(state: VetoState, localTeam: string, connected: boolean): string {
   if (!connected) {
     return 'Disconnected'
   }
@@ -29,19 +29,19 @@ export function VetoBoard({ wsUrl, localTeam }: VetoBoardProps) {
   if (!state) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-500">
-        Connecting
+        {error ?? 'Connecting'}
       </div>
     )
   }
 
-  const isLocalTurn = localTeam !== null && state.currentTurn === localTeam
+  const isLocalTurn = state.currentTurn === localTeam
   const locked = state.completed || !connected || !isLocalTurn
 
   function handleMapClick(map: string) {
-    if (locked || !state?.nextAction || !localTeam) {
+    if (locked || !state?.nextAction) {
       return
     }
-    sendAction({ team: localTeam, action: state.nextAction, map })
+    sendAction({ action: state.nextAction, map })
   }
 
   return (
@@ -51,7 +51,7 @@ export function VetoBoard({ wsUrl, localTeam }: VetoBoardProps) {
           <h1 className="text-xl font-semibold text-slate-900">
             {state.teamA} vs {state.teamB}
           </h1>
-          <p className="text-sm text-slate-500">{state.format} map veto</p>
+          <p className="text-sm text-slate-500">{state.format} map veto, you are {localTeam}</p>
         </header>
 
         <div className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-700">

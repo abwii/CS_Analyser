@@ -1,9 +1,11 @@
 package veto
 
 import (
+	"context"
 	"encoding/json"
 	"log"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -53,26 +55,67 @@ func NewCreateSessionHandler(manager *Manager, secret []byte, tokenTTL time.Dura
 			return
 		}
 
-		sessionID := session.ID().String()
+		respondWithTokens(w, session, secret, tokenTTL)
+	}
+}
 
-		teamAToken, err := auth.NewVetoToken(secret, sessionID, req.TeamA, tokenTTL)
-		if err != nil {
-			log.Printf("failed to sign team token: %v", err)
-			http.Error(w, "failed to issue session tokens", http.StatusInternalServerError)
+type CreateChallengeRequest struct {
+	Format Format `json:"format"`
+	TeamA  string `json:"teamA"`
+	TeamB  string `json:"teamB"`
+}
+
+// ActiveMapsFunc returns the current competitive map pool.
+type ActiveMapsFunc func(ctx context.Context) ([]string, error)
+
+// NewCreateChallengeHandler is the public counterpart of
+// NewCreateSessionHandler: anyone can open a veto and send the other captain
+// their link, but only on the current map pool.
+func NewCreateChallengeHandler(manager *Manager, activeMaps ActiveMapsFunc, secret []byte, tokenTTL time.Duration) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var req CreateChallengeRequest
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxMessageSize)).Decode(&req); err != nil {
+			http.Error(w, "invalid request body", http.StatusBadRequest)
 			return
 		}
-		teamBToken, err := auth.NewVetoToken(secret, sessionID, req.TeamB, tokenTTL)
+
+		maps, err := activeMaps(r.Context())
 		if err != nil {
-			log.Printf("failed to sign team token: %v", err)
-			http.Error(w, "failed to issue session tokens", http.StatusInternalServerError)
+			log.Printf("failed to load the map pool: %v", err)
+			http.Error(w, "failed to load the map pool", http.StatusInternalServerError)
 			return
 		}
 
-		w.Header().Set("Content-Type", "application/json")
-		response := CreateSessionResponse{SessionID: sessionID, TeamAToken: teamAToken, TeamBToken: teamBToken}
-		if err := json.NewEncoder(w).Encode(response); err != nil {
-			log.Printf("failed to write create session response: %v", err)
+		session, err := manager.CreateSession(req.Format, strings.TrimSpace(req.TeamA), strings.TrimSpace(req.TeamB), maps)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
 		}
+		respondWithTokens(w, session, secret, tokenTTL)
+	}
+}
+
+func respondWithTokens(w http.ResponseWriter, session *Session, secret []byte, tokenTTL time.Duration) {
+	state := session.Snapshot()
+	sessionID := state.SessionID.String()
+
+	teamAToken, err := auth.NewVetoToken(secret, sessionID, state.TeamA, tokenTTL)
+	if err != nil {
+		log.Printf("failed to sign team token: %v", err)
+		http.Error(w, "failed to issue session tokens", http.StatusInternalServerError)
+		return
+	}
+	teamBToken, err := auth.NewVetoToken(secret, sessionID, state.TeamB, tokenTTL)
+	if err != nil {
+		log.Printf("failed to sign team token: %v", err)
+		http.Error(w, "failed to issue session tokens", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	response := CreateSessionResponse{SessionID: sessionID, TeamAToken: teamAToken, TeamBToken: teamBToken}
+	if err := json.NewEncoder(w).Encode(response); err != nil {
+		log.Printf("failed to write create session response: %v", err)
 	}
 }
 

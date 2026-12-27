@@ -4,9 +4,12 @@ import (
 	"encoding/json"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 )
+
+const maxTeamNameLength = 40
 
 type Session struct {
 	mu        sync.Mutex
@@ -20,6 +23,14 @@ type Session struct {
 func newSession(format Format, teamA, teamB string, maps []string) (*Session, error) {
 	if teamA == "" || teamB == "" {
 		return nil, ErrEmptyTeamName
+	}
+	if utf8.RuneCountInString(teamA) > maxTeamNameLength || utf8.RuneCountInString(teamB) > maxTeamNameLength {
+		return nil, ErrTeamNameTooLong
+	}
+	// Turns are tracked by team name, so two identical names would let either
+	// side act for the other.
+	if teamA == teamB {
+		return nil, ErrSameTeamName
 	}
 	if format != FormatBO1 && format != FormatBO3 {
 		return nil, ErrInvalidFormat

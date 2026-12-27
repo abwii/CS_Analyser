@@ -35,6 +35,11 @@ export function getSteamId(): string | null {
   return typeof steamId === 'string' ? steamId : null
 }
 
+export function getVetoTeam(token: string): string | null {
+  const team = decodeJwtPayload(token)?.team
+  return typeof team === 'string' ? team : null
+}
+
 function decodeJwtPayload(token: string): Record<string, unknown> | null {
   const parts = token.split('.')
   if (parts.length !== 3) {
@@ -42,7 +47,9 @@ function decodeJwtPayload(token: string): Record<string, unknown> | null {
   }
   try {
     const normalized = parts[1].replace(/-/g, '+').replace(/_/g, '/')
-    const decoded = atob(normalized)
+    // Decode as UTF-8: team names can hold any character.
+    const bytes = Uint8Array.from(atob(normalized), (char) => char.charCodeAt(0))
+    const decoded = new TextDecoder().decode(bytes)
     return JSON.parse(decoded) as Record<string, unknown>
   } catch {
     return null

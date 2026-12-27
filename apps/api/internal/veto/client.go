@@ -9,6 +9,10 @@ import (
 
 const sendBufferSize = 16
 
+// maxMessageSize is far above any valid ActionRequest: links are public, so a
+// client must not be able to make the server buffer arbitrary payloads.
+const maxMessageSize = 4096
+
 // pongWait/pingPeriod are the standard gorilla/websocket keepalive values:
 // without them, a client that drops without a clean TCP close (laptop
 // sleep, a NAT timing out an idle connection, ...) leaves conn.ReadMessage
@@ -29,6 +33,7 @@ type Client struct {
 }
 
 func newClient(conn *websocket.Conn, team string) *Client {
+	conn.SetReadLimit(maxMessageSize)
 	_ = conn.SetReadDeadline(time.Now().Add(pongWait))
 	conn.SetPongHandler(func(string) error {
 		return conn.SetReadDeadline(time.Now().Add(pongWait))
