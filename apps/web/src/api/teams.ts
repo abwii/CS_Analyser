@@ -1,5 +1,5 @@
 import { apiDelete, apiGet, apiSend } from './client'
-import type { Team, TeamDashboard } from '../types'
+import type { Team, TeamDashboard, TeamScouting } from '../types'
 
 export interface TeamInput {
   name: string
@@ -12,6 +12,10 @@ export function fetchTeams(): Promise<Team[]> {
 
 export function fetchTeamDashboard(id: string): Promise<TeamDashboard> {
   return apiGet<TeamDashboard>(`/admin/teams/${id}/dashboard`)
+}
+
+export function fetchTeamScouting(id: string): Promise<TeamScouting> {
+  return apiGet<TeamScouting>(`/admin/teams/${id}/scouting`)
 }
 
 export function createTeam(input: TeamInput): Promise<Team> {
