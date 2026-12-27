@@ -130,6 +130,27 @@ export interface PlayerProfile {
   positions: Point2D[]
 }
 
+export interface HabitVerdict {
+  rule: string
+  kind: 'good' | 'bad'
+  label: string
+  value: number
+  threshold: number
+  unit: string
+}
+
+export interface HabitMatch {
+  demoId: string
+  mapName: string
+  createdAt: string
+  verdicts: HabitVerdict[]
+}
+
+export interface PlayerHabits {
+  overall: HabitVerdict[]
+  matches: HabitMatch[]
+}
+
 export interface MatchPerformance {
   demoId: string
   mapName: string

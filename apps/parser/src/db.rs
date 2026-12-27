@@ -37,14 +37,20 @@ pub async fn insert_demo(pool: &PgPool, bucket: &str, key: &str, data: &DemoData
 pub async fn insert_player_stats(pool: &PgPool, demo_id: i64, stats: &[PlayerStats]) -> Result<(), BoxError> {
     for player in stats {
         sqlx::query(
-            "INSERT INTO player_stats (demo_id, steamid, kpr, dpr, kast, impact, adr)
-             VALUES ($1, $2, $3, $4, $5, $6, $7)
+            "INSERT INTO player_stats (demo_id, steamid, kpr, dpr, kast, impact, adr,
+                 rounds, deaths, traded_deaths, opening_kills, opening_deaths)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
              ON CONFLICT (demo_id, steamid) DO UPDATE SET
                  kpr = EXCLUDED.kpr,
                  dpr = EXCLUDED.dpr,
                  kast = EXCLUDED.kast,
                  impact = EXCLUDED.impact,
-                 adr = EXCLUDED.adr",
+                 adr = EXCLUDED.adr,
+                 rounds = EXCLUDED.rounds,
+                 deaths = EXCLUDED.deaths,
+                 traded_deaths = EXCLUDED.traded_deaths,
+                 opening_kills = EXCLUDED.opening_kills,
+                 opening_deaths = EXCLUDED.opening_deaths",
         )
         .bind(demo_id)
         .bind(player.player_id as i64)
@@ -53,6 +59,11 @@ pub async fn insert_player_stats(pool: &PgPool, demo_id: i64, stats: &[PlayerSta
         .bind(player.kast)
         .bind(player.impact)
         .bind(player.adr)
+        .bind(player.rounds as i32)
+        .bind(player.deaths as i32)
+        .bind(player.traded_deaths as i32)
+        .bind(player.opening_kills as i32)
+        .bind(player.opening_deaths as i32)
         .execute(pool)
         .await?;
     }

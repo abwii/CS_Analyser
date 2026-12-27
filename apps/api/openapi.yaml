@@ -203,6 +203,28 @@ paths:
         "400":
           description: Path id is not a valid numeric SteamID.
 
+  /players/{id}/habits:
+    get:
+      tags: [players]
+      operationId: getPlayerHabits
+      summary: Good and bad habits over the last 20 matches
+      description: >
+        Verdicts from fixed thresholds, overall and per match. A metric
+        between its good and bad thresholds, or measured on too few rounds,
+        gives no verdict.
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/SteamId"
+      responses:
+        "200":
+          description: Habits, empty when the player has no recorded match.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlayerHabits"
+        "400":
+          description: Invalid player id.
+
   /players/{id}/faceit-stats:
     get:
       tags: [players]
@@ -1134,6 +1156,34 @@ components:
         positions:
           type: array
           items: { $ref: "#/components/schemas/Point" }
+
+    HabitVerdict:
+      type: object
+      properties:
+        rule: { type: string, enum: [kast, damage, survival, trades, openings, setups] }
+        kind: { type: string, enum: [good, bad] }
+        label: { type: string }
+        value: { type: number }
+        threshold: { type: number }
+        unit: { type: string }
+
+    PlayerHabits:
+      type: object
+      properties:
+        overall:
+          type: array
+          items: { $ref: "#/components/schemas/HabitVerdict" }
+        matches:
+          type: array
+          items:
+            type: object
+            properties:
+              demoId: { type: string }
+              mapName: { type: string }
+              createdAt: { type: string, format: date-time }
+              verdicts:
+                type: array
+                items: { $ref: "#/components/schemas/HabitVerdict" }
 
     MatchPerformance:
       type: object

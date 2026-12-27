@@ -196,6 +196,11 @@ fn extract_final_score(game_events: &[GameEvent]) -> FinalScore {
 fn extract_match_events(game_events: &[GameEvent], round_starts: &[i32]) -> Vec<stats::MatchEvent> {
     let mut events = Vec::new();
 
+    // Opening duels depend on the order of kills within a round, and the
+    // parser does not guarantee events come out sorted.
+    let mut game_events: Vec<&GameEvent> = game_events.iter().collect();
+    game_events.sort_by_key(|event| event.tick);
+
     for event in game_events {
         match event.name.as_str() {
             "player_death" => {
@@ -594,6 +599,21 @@ mod tests {
             }
             _ => panic!("expected a damage event"),
         }
+    }
+
+    #[test]
+    fn extract_match_events_are_ordered_by_tick() {
+        let kill = |tick, victim| game_event("player_death", tick, vec![field_entry("user_steamid", Variant::U64(victim))]);
+        let match_events = extract_match_events(&[kill(200, 2), kill(100, 1)], &[0]);
+
+        let victims: Vec<u64> = match_events
+            .iter()
+            .filter_map(|event| match event {
+                stats::MatchEvent::Kill(kill) => Some(kill.victim_id),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(victims, vec![1, 2]);
     }
 
     #[test]

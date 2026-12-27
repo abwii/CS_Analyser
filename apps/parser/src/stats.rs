@@ -32,7 +32,7 @@ pub enum MatchEvent {
     RoundEnd(RoundEndEvent),
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct PlayerStats {
     pub player_id: PlayerId,
     pub kpr: f64,
@@ -40,6 +40,11 @@ pub struct PlayerStats {
     pub kast: f64,
     pub impact: f64,
     pub adr: f64,
+    pub rounds: u32,
+    pub deaths: u32,
+    pub traded_deaths: u32,
+    pub opening_kills: u32,
+    pub opening_deaths: u32,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -82,6 +87,8 @@ pub fn compute_player_stats(events: &[MatchEvent]) -> Vec<PlayerStats> {
         return vec![];
     }
 
+    let openings = opening_duels(&kills);
+
     let mut roster: std::collections::BTreeSet<PlayerId> = std::collections::BTreeSet::new();
     for k in &kills {
         if let Some(attacker_id) = k.attacker_id {
@@ -106,6 +113,11 @@ pub fn compute_player_stats(events: &[MatchEvent]) -> Vec<PlayerStats> {
             kast: kast_percentage(&kills, player_id, total_rounds),
             impact: impact_score(&kills, player_id, total_rounds),
             adr: average_damage_per_round(&damages, player_id, total_rounds),
+            rounds: total_rounds,
+            deaths: kills.iter().filter(|k| k.victim_id == player_id).count() as u32,
+            traded_deaths: traded_deaths(&kills, player_id),
+            opening_kills: openings.iter().filter(|k| k.attacker_id == Some(player_id)).count() as u32,
+            opening_deaths: openings.iter().filter(|k| k.victim_id == player_id).count() as u32,
         })
         .collect()
 }
@@ -138,6 +150,29 @@ fn kast_percentage(kills: &[KillEvent], player_id: PlayerId, total_rounds: u32) 
     }
 
     positive_rounds as f64 / total_rounds as f64 * 100.0
+}
+
+fn traded_deaths(kills: &[KillEvent], player_id: PlayerId) -> u32 {
+    kills
+        .iter()
+        .filter(|death| death.victim_id == player_id)
+        .filter(|death| {
+            let round_kills: Vec<&KillEvent> = kills.iter().filter(|k| k.round == death.round).collect();
+            was_traded(&round_kills, Some(death))
+        })
+        .count() as u32
+}
+
+/// The first kill of each round between opposing players. Expects kills in
+/// chronological order.
+fn opening_duels(kills: &[KillEvent]) -> Vec<KillEvent> {
+    let mut first_by_round: std::collections::BTreeMap<u32, KillEvent> = std::collections::BTreeMap::new();
+    for kill in kills {
+        if kill.attacker_id.is_some() && !is_teamkill(kill.attacker_team, kill.victim_team) {
+            first_by_round.entry(kill.round).or_insert(*kill);
+        }
+    }
+    first_by_round.into_values().collect()
 }
 
 fn was_traded(round_kills: &[&KillEvent], death: Option<&&KillEvent>) -> bool {
@@ -396,8 +431,8 @@ mod tests {
     #[test]
     fn normalize_scales_metrics_between_zero_and_one() {
         let stats = vec![
-            PlayerStats { player_id: 1, kpr: 0.5, dpr: 0.5, kast: 50.0, impact: 1.0, adr: 60.0 },
-            PlayerStats { player_id: 2, kpr: 1.0, dpr: 0.2, kast: 80.0, impact: 2.0, adr: 90.0 },
+            PlayerStats { player_id: 1, kpr: 0.5, dpr: 0.5, kast: 50.0, impact: 1.0, adr: 60.0, ..Default::default() },
+            PlayerStats { player_id: 2, kpr: 1.0, dpr: 0.2, kast: 80.0, impact: 2.0, adr: 90.0, ..Default::default() },
         ];
 
         let normalized = normalize_player_stats(&stats);
@@ -406,6 +441,40 @@ mod tests {
         assert_eq!(normalized[1].kpr, 1.0);
         assert_eq!(normalized[0].kast, 0.5);
         assert_eq!(normalized[1].kast, 0.8);
+    }
+
+    #[test]
+    fn opening_duels_and_traded_deaths_are_counted() {
+        let kill = |round, attacker_id, attacker_team, victim_id, victim_team| {
+            MatchEvent::Kill(KillEvent {
+                round,
+                attacker_id: Some(attacker_id),
+                attacker_team: Some(attacker_team),
+                victim_id,
+                victim_team: Some(victim_team),
+                assister_id: None,
+            })
+        };
+        let events = vec![
+            // Round 1: 1 opens on 11, then dies to 12 and is traded by 2.
+            kill(1, 1, TEAM_A, 11, TEAM_B),
+            kill(1, 12, TEAM_B, 1, TEAM_A),
+            kill(1, 2, TEAM_A, 12, TEAM_B),
+            MatchEvent::RoundEnd(RoundEndEvent { round: 1 }),
+            // Round 2: a teamkill is not an opening duel, and 1 dies untraded.
+            kill(2, 2, TEAM_A, 3, TEAM_A),
+            kill(2, 12, TEAM_B, 1, TEAM_A),
+            MatchEvent::RoundEnd(RoundEndEvent { round: 2 }),
+        ];
+
+        let stats = compute_player_stats(&events);
+        let player = stats.iter().find(|s| s.player_id == 1).unwrap();
+
+        assert_eq!(player.rounds, 2);
+        assert_eq!(player.deaths, 2);
+        assert_eq!(player.traded_deaths, 1);
+        assert_eq!(player.opening_kills, 1);
+        assert_eq!(player.opening_deaths, 1);
     }
 
     #[test]

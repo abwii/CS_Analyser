@@ -23,6 +23,7 @@ import (
 	"github.com/wbach/cs-analyser/apps/api/internal/db"
 	"github.com/wbach/cs-analyser/apps/api/internal/demos"
 	"github.com/wbach/cs-analyser/apps/api/internal/faceit"
+	"github.com/wbach/cs-analyser/apps/api/internal/habits"
 	"github.com/wbach/cs-analyser/apps/api/internal/health"
 	"github.com/wbach/cs-analyser/apps/api/internal/players"
 	"github.com/wbach/cs-analyser/apps/api/internal/steamauth"
@@ -118,6 +119,7 @@ func main() {
 	mux.HandleFunc("/veto/ws", veto.NewWebSocketHandler(vetoManager, cfg.JWTSecret, cfg.AllowedOrigins))
 	mux.HandleFunc("GET /players/{id}/profile", players.NewProfileHandler(pool, redisClient, cfg.PublicBaseURL))
 	mux.HandleFunc("GET /players/{id}/matches", players.NewMatchesHandler(pool, redisClient))
+	mux.HandleFunc("GET /players/{id}/habits", habits.NewHandler(pool, redisClient))
 	mux.HandleFunc("GET /players/{id}/faceit-stats", players.NewFaceitStatsHandler(faceitClient, redisClient))
 	mux.HandleFunc("GET /players/{id}/faceit-matches", players.NewRecentMatchesHandler(faceitClient, redisClient))
 	mux.Handle("POST /players/{id}/faceit-matches/{matchId}/import", auth.RequireAuth(cfg.JWTSecret, auth.ScopeAdmin)(players.NewFaceitImportHandler(faceitClient, uploadHandler)))
