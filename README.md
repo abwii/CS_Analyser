@@ -43,6 +43,7 @@ flowchart LR
 * **Moteur statistique :** calcul du rating HLTV 2.0 (KPR, DPR, KAST, Impact, ADR) côté Rust à partir des événements extraits de la démo.
 * **Habitudes de jeu :** verdicts (bonnes et mauvaises habitudes) issus de règles métier à seuils explicites, par match et sur les 20 derniers, avec un rapport rédigé à partir de ces verdicts.
 * **Équipes :** rattachement des démos aux équipes (détection par roster ou tag manuel) et tableau de bord coach : bilan, moyennes, résultats par carte et comparaison entre joueurs.
+* **Scouting adverse :** page de pré-match par équipe : probabilité de pick estimée par carte, cartes évitées, comparaison avec sa propre équipe et joueurs à surveiller. Les démos ne contiennent pas les vetos : ces estimations viennent des cartes jouées et gagnées.
 * **Profilage spatial :** analyse de la télémétrie 3D (X, Y, Z) échantillonnée à intervalle régulier (toutes les 2 secondes, attaque et défense) pour déterminer les zones occupées par chaque joueur et repérer les positions trop répétitives. Restitution sur le radar réel de la carte (image uploadée et calibrée par un admin), en points individuels ou en heatmap de densité.
 * **Veto en direct :** système de sélection/bannissement de cartes en temps réel via WebSocket, pour les formats BO1 et BO3, créé par un simple lien à partager, sans compte.
 * **Intégrations externes :** connexion Steam (OpenID), agrégation des statistiques FACEIT par carte, et import direct de la démo d'un match FACEIT récent dans le pipeline de traitement quand FACEIT expose son URL (rare en matchmaking standard).
@@ -52,7 +53,6 @@ flowchart LR
 
 Fonctionnalités et choix techniques envisagés pour la suite :
 
-* **Scouting d'équipe adverse** : agrégation de démos tierces (ex. ESEA) pour estimer maps préférées, instabans et probabilités de pick.
 * **GraphQL** : couche de requêtage pour les vues imbriquées une fois leur modèle de données stabilisé.
 * **ClickHouse** : stockage des séries temporelles si le volume de télémétrie spatiale le justifie.
 

@@ -84,6 +84,9 @@ function TeamPage() {
           <p className="text-sm text-slate-500">
             {dashboard.record.matches} matches: {formatRecord(dashboard.record)}
           </p>
+          <Link to={`/teams/${dashboard.id}/scouting`} className="text-sm text-slate-600 underline">
+            Prepare a match against this team
+          </Link>
         </header>
 
         {!dashboard.averages && (

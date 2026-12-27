@@ -51,6 +51,20 @@ export interface TeamDashboard {
   players: TeamPlayerLine[]
 }
 
+export interface MapScouting extends TeamMapRecord {
+  tendency: 'preferred' | 'avoided' | 'neutral' | 'unknown'
+  pickProbability: number
+}
+
+export interface TeamScouting {
+  id: string
+  name: string
+  matches: number
+  reliable: boolean
+  maps: MapScouting[]
+  players: TeamPlayerLine[]
+}
+
 export interface QueueSize {
   size: number
 }

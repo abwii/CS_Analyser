@@ -979,6 +979,33 @@ paths:
         "404":
           description: Team not found.
 
+  /admin/teams/{id}/scouting:
+    get:
+      tags: [admin]
+      operationId: getTeamScouting
+      summary: Likely map picks of a team
+      description: >
+        Rates every map of the active pool, most likely pick first. Demos hold
+        no veto data: picks are estimated from how often the team played and
+        won each map.
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+      responses:
+        "200":
+          description: Team scouting.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamScouting"
+        "400":
+          description: Invalid team id.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Token does not have the admin scope.
+        "404":
+          description: Team not found.
+
   /admin/demos/{id}/teams:
     put:
       tags: [admin]
@@ -1399,14 +1426,36 @@ components:
           items: { $ref: "#/components/schemas/TeamMapRecord" }
         players:
           type: array
+          items: { $ref: "#/components/schemas/TeamPlayerLine" }
+
+    TeamPlayerLine:
+      type: object
+      properties:
+        playerId: { type: string }
+        playerName: { type: string }
+        member: { type: boolean, description: Whether the player is in the team's roster. }
+        matches: { type: integer }
+        metrics: { $ref: "#/components/schemas/Metrics" }
+
+    TeamScouting:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        matches: { type: integer, description: Matches played on maps of the active pool. }
+        reliable: { type: boolean, description: False when there are too few matches to call tendencies. }
+        maps:
+          type: array
           items:
-            type: object
-            properties:
-              playerId: { type: string }
-              playerName: { type: string }
-              member: { type: boolean, description: Whether the player is in the team's roster. }
-              matches: { type: integer }
-              metrics: { $ref: "#/components/schemas/Metrics" }
+            allOf:
+              - $ref: "#/components/schemas/TeamMapRecord"
+              - type: object
+                properties:
+                  tendency: { type: string, enum: [preferred, avoided, neutral, unknown] }
+                  pickProbability: { type: number, description: Estimate in percent. }
+        players:
+          type: array
+          items: { $ref: "#/components/schemas/TeamPlayerLine" }
 
     TeamInput:
       type: object
