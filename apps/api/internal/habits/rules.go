@@ -121,7 +121,7 @@ var rules = []rule{
 		measure: perRound(func(s Sample) float64 { return s.DPR }),
 	},
 	{
-		id: RuleTrades, unit: "%", good: 40, bad: 15,
+		id: RuleTrades, unit: "%", good: 30, bad: 10,
 		goodLabel: "Deaths get traded", badLabel: "Dies isolated from teammates",
 		measure: func(s Sample) (float64, bool) { return percentage(s.TradedDeaths, s.Deaths, minDeaths) },
 	},
