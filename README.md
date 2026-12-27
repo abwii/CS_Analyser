@@ -78,9 +78,10 @@ Le détail du découpage en tickets est suivi dans les [Issues](https://github.c
 1. Cloner le dépôt.
 2. Copier les fichiers d'environnement : `cp apps/api/.env.example apps/api/.env`, `cp apps/parser/.env.example apps/parser/.env`, `cp apps/web/.env.example apps/web/.env`
 3. Démarrer les services d'infrastructure (PostgreSQL, SQS local, Redis, stockage S3 local) via Docker : `docker compose up -d`
-4. Lancer l'API Go : `cd apps/api && go run main.go`
-5. Lancer le worker Rust : `cd apps/parser && cargo run`
-6. Lancer le frontend : `cd apps/web && npm install && npm run dev`
+4. Renseigner `ADMIN_EMAIL` et `ADMIN_PASSWORD` (12 caractères minimum) dans `apps/api/.env` : l'API crée ce premier compte administrateur au démarrage, tant que la base n'en contient aucun.
+5. Lancer l'API Go : `cd apps/api && go run main.go`
+6. Lancer le worker Rust : `cd apps/parser && cargo run`
+7. Lancer le frontend : `cd apps/web && npm install && npm run dev`
 
 ## Déploiement en production
 

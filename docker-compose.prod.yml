@@ -44,6 +44,8 @@ services:
       PUBLIC_BASE_URL: ${PUBLIC_URL}/api
       WEB_BASE_URL: ${PUBLIC_URL}
       TRUST_PROXY: "true"
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?set ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD}
       FACEIT_API_KEY: ${FACEIT_API_KEY:-}
       STEAM_API_KEY: ${STEAM_API_KEY:-}
     depends_on:
