@@ -35,6 +35,8 @@ type Match struct {
 }
 
 type Habits struct {
+	// Report is the wording of the verdicts below, one entry per paragraph.
+	Report  []string  `json:"report"`
 	Overall []Verdict `json:"overall"`
 	Matches []Match   `json:"matches"`
 }
@@ -132,5 +134,6 @@ func loadHabits(ctx context.Context, pool *pgxpool.Pool, steamID int64) (Habits,
 		return Habits{}, err
 	}
 
-	return Habits{Overall: Evaluate(total), Matches: matches}, nil
+	overall := Evaluate(total)
+	return Habits{Report: Report(overall, matches), Overall: overall, Matches: matches}, nil
 }

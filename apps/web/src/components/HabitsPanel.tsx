@@ -72,7 +72,13 @@ export function HabitsPanel({ playerId }: { playerId: string }) {
 
       {!error && habits && (
         <div className="space-y-3 px-4 py-3">
-          <VerdictList verdicts={habits.overall} />
+          {habits.report.map((paragraph) => (
+            <p key={paragraph} className="text-sm text-slate-700">
+              {paragraph}
+            </p>
+          ))}
+          {habits.overall.length > 0 && <VerdictList verdicts={habits.overall} />}
+          {habits.matches.length === 0 && <p className="text-sm text-slate-400">No match on record</p>}
           {habits.matches.length > 0 && (
             <button
               type="button"

@@ -41,8 +41,10 @@ flowchart LR
 
 * **Ingestion asynchrone :** upload de démos via l'API, traitement en file de messages SQS par un worker Rust scalable, avec notification temps réel (SSE) du frontend à la fin du traitement.
 * **Moteur statistique :** calcul du rating HLTV 2.0 (KPR, DPR, KAST, Impact, ADR) côté Rust à partir des événements extraits de la démo.
-* **Profilage spatial :** analyse de la télémétrie 3D (X, Y, Z) échantillonnée à intervalle régulier (toutes les 2 secondes, attaque et défense) pour déterminer les zones occupées par chaque joueur et, à terme, des habitudes de jeu. Restitution sur le radar réel de la carte (image uploadée et calibrée par un admin), en points individuels ou en heatmap de densité.
-* **Veto en direct :** système de sélection/bannissement de cartes en temps réel via WebSocket, pour les formats BO1 et BO3.
+* **Habitudes de jeu :** verdicts (bonnes et mauvaises habitudes) issus de règles métier à seuils explicites, par match et sur les 20 derniers, avec un rapport rédigé à partir de ces verdicts.
+* **Équipes :** rattachement des démos aux équipes (détection par roster ou tag manuel) et tableau de bord coach : bilan, moyennes, résultats par carte et comparaison entre joueurs.
+* **Profilage spatial :** analyse de la télémétrie 3D (X, Y, Z) échantillonnée à intervalle régulier (toutes les 2 secondes, attaque et défense) pour déterminer les zones occupées par chaque joueur et repérer les positions trop répétitives. Restitution sur le radar réel de la carte (image uploadée et calibrée par un admin), en points individuels ou en heatmap de densité.
+* **Veto en direct :** système de sélection/bannissement de cartes en temps réel via WebSocket, pour les formats BO1 et BO3, créé par un simple lien à partager, sans compte.
 * **Intégrations externes :** connexion Steam (OpenID), agrégation des statistiques FACEIT par carte, et import direct de la démo d'un match FACEIT récent dans le pipeline de traitement quand FACEIT expose son URL (rare en matchmaking standard).
 * **Administration :** gestion des utilisateurs, des cartes compétitives et supervision de la file de traitement.
 
@@ -50,11 +52,8 @@ flowchart LR
 
 Fonctionnalités et choix techniques envisagés pour la suite :
 
-* **Analyse comportementale** : détection d'habitudes de jeu (bonnes/mauvaises) via des règles métier, puis synthèse en langage naturel via IA.
 * **Scouting d'équipe adverse** : agrégation de démos tierces (ex. ESEA) pour estimer maps préférées, instabans et probabilités de pick.
-* **Vue coach / macro équipe** : tableau de bord agrégé au niveau d'un roster complet.
-* **Veto par lien partageable** : création d'un challenge de veto public sans compte requis pour l'équipe adverse.
-* **GraphQL** : couche de requêtage pour les vues imbriquées (scouting, coach) une fois leur modèle de données stabilisé.
+* **GraphQL** : couche de requêtage pour les vues imbriquées une fois leur modèle de données stabilisé.
 * **ClickHouse** : stockage des séries temporelles si le volume de télémétrie spatiale le justifie.
 
 Le détail du découpage en tickets est suivi dans les [Issues](https://github.com/abwii/CS_Analyser/issues) du dépôt.

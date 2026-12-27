@@ -106,6 +106,9 @@ func TestLoadHabits(t *testing.T) {
 	if len(result.Matches) != 2 || result.Matches[0].MapName != "de_mirage" {
 		t.Fatalf("expected the latest match first, got %+v", result.Matches)
 	}
+	if len(result.Report) == 0 {
+		t.Fatal("expected a report")
+	}
 	want := map[RuleID]Kind{RuleTrades: Bad, RuleOpenings: Good, RuleSetups: Bad}
 	got := verdictKinds(result.Matches[0].Verdicts)
 	if len(got) != len(want) {

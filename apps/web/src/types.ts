@@ -147,6 +147,7 @@ export interface HabitMatch {
 }
 
 export interface PlayerHabits {
+  report: string[]
   overall: HabitVerdict[]
   matches: HabitMatch[]
 }
