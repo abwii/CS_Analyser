@@ -191,3 +191,18 @@ jobs:
           node-version: 20
 
       - run: npx -y @redocly/cli@2.99.0 lint apps/api/openapi.yaml
+
+  build-images:
+    name: Build image (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: api, context: apps/api, dockerfile: apps/api/Dockerfile }
+          - { name: parser, context: apps/parser, dockerfile: apps/parser/Dockerfile }
+          - { name: web, context: ., dockerfile: apps/web/Dockerfile }
+    steps:
+      - uses: actions/checkout@v7
+
+      - run: docker build -f ${{ matrix.dockerfile }} ${{ matrix.context }}

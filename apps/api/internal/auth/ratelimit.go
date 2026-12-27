@@ -3,6 +3,7 @@ package auth
 import (
 	"net"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 
@@ -24,13 +25,17 @@ type RateLimiter struct {
 	visitors map[string]*visitor
 	rate     rate.Limit
 	burst    int
+	// trustProxy must only be set when a reverse proxy that writes
+	// X-Forwarded-For itself is the only way to reach this API.
+	trustProxy bool
 }
 
-func NewRateLimiter(requestsPerSecond float64, burst int) *RateLimiter {
+func NewRateLimiter(requestsPerSecond float64, burst int, trustProxy bool) *RateLimiter {
 	rl := &RateLimiter{
-		visitors: make(map[string]*visitor),
-		rate:     rate.Limit(requestsPerSecond),
-		burst:    burst,
+		visitors:   make(map[string]*visitor),
+		rate:       rate.Limit(requestsPerSecond),
+		burst:      burst,
+		trustProxy: trustProxy,
 	}
 	go rl.evictExpiredVisitors()
 	return rl
@@ -38,7 +43,7 @@ func NewRateLimiter(requestsPerSecond float64, burst int) *RateLimiter {
 
 func (rl *RateLimiter) Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !rl.allow(clientIP(r)) {
+		if !rl.allow(clientIP(r, rl.trustProxy)) {
 			http.Error(w, "rate limit exceeded", http.StatusTooManyRequests)
 			return
 		}
@@ -72,10 +77,20 @@ func (rl *RateLimiter) evictExpiredVisitors() {
 	}
 }
 
-// clientIP uses the direct TCP peer address, not X-Forwarded-For: this API
-// isn't behind a reverse proxy yet, and trusting that header without one
-// would let a client spoof its way around the limit.
-func clientIP(r *http.Request) string {
+// clientIP uses the direct TCP peer address unless trustProxy is set: without
+// a proxy in front, trusting X-Forwarded-For would let a client spoof its way
+// around the limit. Behind one, only the last entry is reliable - it is the
+// address the proxy itself saw, anything before it came from the client.
+func clientIP(r *http.Request, trustProxy bool) string {
+	if trustProxy {
+		forwarded := r.Header.Values("X-Forwarded-For")
+		if len(forwarded) > 0 {
+			entries := strings.Split(forwarded[len(forwarded)-1], ",")
+			if ip := strings.TrimSpace(entries[len(entries)-1]); ip != "" {
+				return ip
+			}
+		}
+	}
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
 		return r.RemoteAddr

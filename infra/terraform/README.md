@@ -1,7 +1,7 @@
 # Infrastructure Terraform
 
 Provisionne les ressources AWS réelles (S3, SQS, RDS, IAM) qui remplacent le
-`docker-compose.yml` local (MinIO, ElasticMQ, Postgres) pour un environnement
+`docker-compose.yml` local (VersityGW, ElasticMQ, Postgres) pour un environnement
 de production.
 
 ## Portée volontaire
@@ -46,7 +46,7 @@ terraform output -raw aws_secret_access_key
 
 Retirez les variables `AWS_ENDPOINT_URL_S3` / `AWS_ENDPOINT_URL_SQS` /
 `S3_FORCE_PATH_STYLE` du `.env` une fois sur AWS réel - elles n'existent que
-pour pointer vers MinIO/ElasticMQ en local.
+pour pointer vers VersityGW/ElasticMQ en local.
 
 ## Nettoyage
 

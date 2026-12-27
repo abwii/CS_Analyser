@@ -13,7 +13,7 @@ Plateforme distribuée d'analyse de démos Counter-Strike 2. Ce projet exploite 
 * **Frontend :** React 18, React Router, Tailwind CSS
 * **Backend API :** Go (`net/http`), REST, WebSockets (veto de cartes en temps réel)
 * **Data Processing :** Rust (tokio), `demoparser2`
-* **Infrastructure :** Docker Compose (environnement local, MinIO/ElasticMQ en remplacement de S3/SQS) ; Terraform (`/infra/terraform`) pour un environnement AWS réel (S3, SQS, RDS, IAM) — code prêt, à appliquer manuellement (crée de vraies ressources facturées)
+* **Infrastructure :** Docker Compose (environnement local, VersityGW/ElasticMQ en remplacement de S3/SQS) ; Terraform (`/infra/terraform`) pour un environnement AWS réel (S3, SQS, RDS, IAM) — code prêt, à appliquer manuellement (crée de vraies ressources facturées)
 * **Bases de données :** PostgreSQL (métadonnées, statistiques, télémétrie spatiale)
 * **Cache :** Redis
 
@@ -24,7 +24,7 @@ Plateforme distribuée d'analyse de démos Counter-Strike 2. Ce projet exploite 
 ```mermaid
 flowchart LR
     Web["Frontend React"] -- "Upload démo (.dem)" --> API["API Go (REST)"]
-    API -- "PutObject" --> S3[("S3 / MinIO")]
+    API -- "PutObject" --> S3[("S3 / VersityGW")]
     API -- "SendMessage" --> SQS[("SQS / ElasticMQ")]
     SQS -- "Poll" --> Worker["Worker Rust"]
     Worker -- "GetObject" --> S3
@@ -77,10 +77,25 @@ Le détail du découpage en tickets est suivi dans les [Issues](https://github.c
 
 1. Cloner le dépôt.
 2. Copier les fichiers d'environnement : `cp apps/api/.env.example apps/api/.env`, `cp apps/parser/.env.example apps/parser/.env`, `cp apps/web/.env.example apps/web/.env`
-3. Démarrer les services d'infrastructure (PostgreSQL, SQS local, Redis, MinIO) via Docker : `docker-compose up -d`
+3. Démarrer les services d'infrastructure (PostgreSQL, SQS local, Redis, stockage S3 local) via Docker : `docker compose up -d`
 4. Lancer l'API Go : `cd apps/api && go run main.go`
 5. Lancer le worker Rust : `cd apps/parser && cargo run`
 6. Lancer le frontend : `cd apps/web && npm install && npm run dev`
+
+## Déploiement en production
+
+`docker-compose.prod.yml` fait tourner toute la plateforme sur une seule machine : site et API derrière Caddy (HTTPS automatique), worker, PostgreSQL, Redis, file de messages et stockage des démos. Seuls les ports 80 et 443 sont exposés.
+
+1. Faire pointer le DNS du domaine vers la machine et ouvrir les ports 80 et 443.
+2. Copier la configuration, puis renseigner toutes les valeurs : `cp .env.production.example .env.production`
+3. Construire et démarrer : `docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build`
+4. Vérifier : `curl https://<domaine>/api/health`
+
+À sauvegarder régulièrement : les volumes `postgres_data` et `s3_data`. Exemple pour la base :
+
+```
+docker compose -f docker-compose.prod.yml --env-file .env.production exec -T postgres pg_dump -U cs_analyser cs_analyser | gzip > sauvegarde.sql.gz
+```
 
 ## Documentation de l'API
 
