@@ -40,6 +40,18 @@ export interface VetoEntry {
   action: VetoActionType
 }
 
+export interface VetoChallengeInput {
+  format: VetoFormat
+  teamA: string
+  teamB: string
+}
+
+export interface VetoChallenge {
+  sessionId: string
+  teamAToken: string
+  teamBToken: string
+}
+
 export interface VetoState {
   sessionId: string
   format: VetoFormat

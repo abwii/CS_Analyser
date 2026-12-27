@@ -2,6 +2,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { HomePage } from './pages/HomePage'
 import AdminPage from './pages/AdminPage'
 import { LoginPage } from './pages/LoginPage'
+import { NewVetoPage } from './pages/NewVetoPage'
 import { VetoPage } from './pages/VetoPage'
 import { PlayerProfilePage } from './pages/PlayerProfilePage'
 import { ComparisonPage } from './pages/ComparisonPage'
@@ -19,6 +20,7 @@ function App() {
         <Route path="/admin" element={<AdminPage />} />
         <Route path="/demos" element={<DemosPage />} />
         <Route path="/auth/steam/callback" element={<SteamCallbackPage />} />
+        <Route path="/veto" element={<NewVetoPage />} />
         <Route path="/veto/:sessionId" element={<VetoPage />} />
         <Route path="/players/:playerId" element={<PlayerProfilePage />} />
         <Route path="/compare/:playerAId/:playerBId" element={<ComparisonPage />} />

@@ -419,6 +419,41 @@ paths:
         "500":
           description: Failed to sign a session token.
 
+  /veto/challenges:
+    post:
+      tags: [veto]
+      operationId: createVetoChallenge
+      summary: Open a veto from a shareable link
+      description: >
+        Public, rate limited. Same response as `POST /veto/sessions`, always
+        on the active competitive map pool. The caller keeps team A's token
+        and sends team B's to the other captain.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                format: { type: string, enum: [BO1, BO3] }
+                teamA: { type: string, maxLength: 40 }
+                teamB: { type: string, maxLength: 40 }
+              required: [format, teamA, teamB]
+      responses:
+        "200":
+          description: Challenge created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateVetoSessionResponse"
+        "400":
+          description: Invalid format or team names.
+        "429":
+          description: Rate limit exceeded.
+        "500":
+          description: Failed to load the map pool or sign a token.
+
   /veto/ws:
     get:
       tags: [veto]

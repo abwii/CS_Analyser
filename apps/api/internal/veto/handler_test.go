@@ -2,6 +2,7 @@ package veto
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -10,6 +11,8 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
+
+	"github.com/wbach/cs-analyser/apps/api/internal/auth"
 )
 
 const testAllowedOrigin = "http://localhost:5173"
@@ -261,5 +264,50 @@ func TestWebSocketRejectsMismatchedOrigin(t *testing.T) {
 			status = resp.StatusCode
 		}
 		t.Fatalf("expected 403, got %d", status)
+	}
+}
+
+func postChallenge(body string) *httptest.ResponseRecorder {
+	pool := func(context.Context) ([]string, error) { return []string{"m1", "m2", "m3"}, nil }
+	recorder := httptest.NewRecorder()
+	request := httptest.NewRequest(http.MethodPost, "/veto/challenges", strings.NewReader(body))
+	NewCreateChallengeHandler(NewManager(), pool, testSecret, testTokenTTL)(recorder, request)
+	return recorder
+}
+
+func TestCreateChallengeIssuesOneTokenPerTeam(t *testing.T) {
+	recorder := postChallenge(`{"format":"BO1","teamA":" Équipe A ","teamB":"B"}`)
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d: %s", recorder.Code, recorder.Body)
+	}
+	var created CreateSessionResponse
+	if err := json.NewDecoder(recorder.Body).Decode(&created); err != nil {
+		t.Fatal(err)
+	}
+	for token, team := range map[string]string{created.TeamAToken: "Équipe A", created.TeamBToken: "B"} {
+		claims, err := auth.Parse(testSecret, token)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if claims.Team != team || claims.SessionID != created.SessionID || claims.Scope != auth.ScopeVeto {
+			t.Fatalf("unexpected claims for %q: %+v", team, claims)
+		}
+	}
+}
+
+func TestCreateChallengeRejectsInvalidInput(t *testing.T) {
+	cases := map[string]string{
+		"same names":     `{"format":"BO1","teamA":"A","teamB":" A "}`,
+		"empty name":     `{"format":"BO1","teamA":" ","teamB":"B"}`,
+		"name too long":  `{"format":"BO1","teamA":"` + strings.Repeat("a", 41) + `","teamB":"B"}`,
+		"unknown format": `{"format":"BO5","teamA":"A","teamB":"B"}`,
+		"oversized body": `{"format":"BO1","teamA":"` + strings.Repeat("a", 5000) + `","teamB":"B"}`,
+	}
+	for name, body := range cases {
+		t.Run(name, func(t *testing.T) {
+			if recorder := postChallenge(body); recorder.Code != http.StatusBadRequest {
+				t.Fatalf("expected 400, got %d", recorder.Code)
+			}
+		})
 	}
 }

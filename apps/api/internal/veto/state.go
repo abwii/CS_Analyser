@@ -25,6 +25,8 @@ var (
 	ErrNotEnoughMaps    = errors.New("not enough maps for this format")
 	ErrDuplicateMap     = errors.New("duplicate map in pool")
 	ErrEmptyTeamName    = errors.New("team names must not be empty")
+	ErrTeamNameTooLong  = errors.New("team names must be at most 40 characters")
+	ErrSameTeamName     = errors.New("team names must be different")
 	ErrSessionCompleted = errors.New("session already completed")
 	ErrUnknownTeam      = errors.New("unknown team")
 	ErrNotYourTurn      = errors.New("not this team's turn")

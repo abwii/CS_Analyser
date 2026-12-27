@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -94,6 +95,17 @@ func NewListMapsHandler(pool *pgxpool.Pool, publicBaseURL string) http.HandlerFu
 		}
 
 		writeJSON(w, maps)
+	}
+}
+
+// ActiveMapNames returns a loader for the names of the active map pool.
+func ActiveMapNames(pool *pgxpool.Pool) func(context.Context) ([]string, error) {
+	return func(ctx context.Context) ([]string, error) {
+		rows, err := pool.Query(ctx, "SELECT name FROM competitive_maps WHERE active ORDER BY name ASC")
+		if err != nil {
+			return nil, err
+		}
+		return pgx.CollectRows(rows, pgx.RowTo[string])
 	}
 }
 

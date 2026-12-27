@@ -22,8 +22,6 @@ export function NavBar() {
   const [playerId, setPlayerId] = useState('')
   const [compareA, setCompareA] = useState('')
   const [compareB, setCompareB] = useState('')
-  const [sessionId, setSessionId] = useState('')
-  const [team, setTeam] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [steamId, setSteamId] = useState(getSteamId())
   const [steamSummary, setSteamSummary] = useState<SteamSummary | null>(null)
@@ -87,18 +85,6 @@ export function NavBar() {
     navigate(`/compare/${idA}/${idB}`)
   }
 
-  function goToVeto(event: React.FormEvent) {
-    event.preventDefault()
-    const id = sessionId.trim()
-    if (!id) {
-      setError('Veto: session id is required')
-      return
-    }
-    setError(null)
-    const query = team.trim() ? `?team=${encodeURIComponent(team.trim())}` : ''
-    navigate(`/veto/${encodeURIComponent(id)}${query}`)
-  }
-
   return (
     <nav className="border-b border-slate-200 bg-white px-4 py-2 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -113,6 +99,9 @@ export function NavBar() {
           </Link>
           <Link to="/demos" className="text-slate-600 hover:text-slate-900">
             Demos
+          </Link>
+          <Link to="/veto" className="text-slate-600 hover:text-slate-900">
+            Veto
           </Link>
           {loggedIn ? (
             <button type="button" onClick={handleLogout} className="text-slate-600 hover:text-slate-900">
@@ -151,24 +140,6 @@ export function NavBar() {
             />
             <button type="submit" className="rounded border border-slate-300 px-2 py-1 text-xs text-slate-700">
               Compare
-            </button>
-          </form>
-
-          <form onSubmit={goToVeto} className="flex items-center gap-1">
-            <input
-              value={sessionId}
-              onChange={(event) => setSessionId(event.target.value)}
-              placeholder="veto session id"
-              className="w-32 rounded border border-slate-300 px-2 py-1 text-xs"
-            />
-            <input
-              value={team}
-              onChange={(event) => setTeam(event.target.value)}
-              placeholder="team (optional)"
-              className="w-24 rounded border border-slate-300 px-2 py-1 text-xs"
-            />
-            <button type="submit" className="rounded border border-slate-300 px-2 py-1 text-xs text-slate-700">
-              Veto
             </button>
           </form>
         </div>
