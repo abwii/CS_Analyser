@@ -16,3 +16,6 @@ apps/parser/target
 apps/parser/.env
 
 perso.txt
+
+.env.production
+*.timestamp-*.mjs

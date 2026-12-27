@@ -22,6 +22,7 @@ type Config struct {
 	PublicBaseURL    string
 	WebBaseURL       string
 	SteamAPIKey      string
+	TrustProxy       bool
 }
 
 func Load() (Config, error) {
@@ -41,6 +42,7 @@ func Load() (Config, error) {
 		PublicBaseURL:    getEnv("PUBLIC_BASE_URL", "http://localhost:8080"),
 		WebBaseURL:       getEnv("WEB_BASE_URL", "http://localhost:5173"),
 		SteamAPIKey:      os.Getenv("STEAM_API_KEY"),
+		TrustProxy:       os.Getenv("TRUST_PROXY") == "true",
 	}
 
 	if cfg.Region == "" {

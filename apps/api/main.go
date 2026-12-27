@@ -72,9 +72,9 @@ func main() {
 	defer redisClient.Close()
 
 	uploadHandler := upload.NewHandler(uploader, sqsClient, cfg.Bucket, cfg.QueueURL)
-	uploadRateLimiter := auth.NewRateLimiter(1, 3)
-	demosRateLimiter := auth.NewRateLimiter(5, 20)
-	loginRateLimiter := auth.NewRateLimiter(1, 5)
+	uploadRateLimiter := auth.NewRateLimiter(1, 3, cfg.TrustProxy)
+	demosRateLimiter := auth.NewRateLimiter(5, 20, cfg.TrustProxy)
+	loginRateLimiter := auth.NewRateLimiter(1, 5, cfg.TrustProxy)
 	vetoManager := veto.NewManager()
 	faceitClient := faceit.NewClient(cfg.FaceitAPIKey)
 	steamVerifier := steamauth.NewVerifier(http.DefaultClient)
