@@ -107,6 +107,8 @@ func main() {
 	adminMux.HandleFunc("DELETE /admin/teams/{id}", admin.NewDeleteTeamHandler(pool))
 	adminMux.HandleFunc("GET /admin/teams/{id}/dashboard", teams.NewDashboardHandler(pool))
 	adminMux.HandleFunc("GET /admin/teams/{id}/scouting", teams.NewScoutingHandler(pool, admin.ActiveMapNames(pool)))
+	adminMux.HandleFunc("POST /admin/demos/{id}/reprocess", demos.NewReprocessHandler(pool, uploadHandler.Enqueue))
+	adminMux.HandleFunc("DELETE /admin/demos/{id}", demos.NewDeleteHandler(pool, s3Client))
 	adminMux.HandleFunc("PUT /admin/demos/{id}/teams", demos.NewUpdateTeamsHandler(pool))
 
 	mux := http.NewServeMux()

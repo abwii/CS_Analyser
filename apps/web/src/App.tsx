@@ -8,6 +8,7 @@ import { PlayerProfilePage } from './pages/PlayerProfilePage'
 import { ComparisonPage } from './pages/ComparisonPage'
 import TeamPage from './pages/TeamPage'
 import TeamScoutingPage from './pages/TeamScoutingPage'
+import { NotFoundPage } from './pages/NotFoundPage'
 import DemosPage from './pages/DemosPage'
 import { SteamCallbackPage } from './pages/SteamCallbackPage'
 import { NavBar } from './components/NavBar'
@@ -28,6 +29,7 @@ function App() {
         <Route path="/teams/:teamId/scouting" element={<TeamScoutingPage />} />
         <Route path="/players/:playerId" element={<PlayerProfilePage />} />
         <Route path="/compare/:playerAId/:playerBId" element={<ComparisonPage />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </BrowserRouter>
   )

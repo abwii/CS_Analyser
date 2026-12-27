@@ -70,7 +70,8 @@ paths:
       operationId: uploadDemo
       summary: Upload a demo file for processing
       description: >
-        Streams a `.dem` file to S3 and publishes an SQS message so the Rust
+        Streams a `.dem` file, or a `.zst`, `.zip` or `.7z` archive holding
+        one, to S3 and publishes an SQS message so the Rust
         worker picks it up. Admin-only, rate limited.
       requestBody:
         required: true
@@ -1005,6 +1006,45 @@ paths:
           description: Token does not have the admin scope.
         "404":
           description: Team not found.
+
+  /admin/demos/{id}:
+    delete:
+      tags: [admin]
+      operationId: deleteDemo
+      summary: Delete a demo, its stats and its file
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+      responses:
+        "204":
+          description: Demo deleted.
+        "400":
+          description: Invalid demo id.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Token does not have the admin scope.
+        "404":
+          description: Demo not found.
+
+  /admin/demos/{id}/reprocess:
+    post:
+      tags: [admin]
+      operationId: reprocessDemo
+      summary: Parse a stored demo again
+      description: Updates the stats in place, for example after a change in how they are computed.
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+      responses:
+        "202":
+          description: Demo queued for parsing.
+        "400":
+          description: Invalid demo id.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Token does not have the admin scope.
+        "404":
+          description: Demo not found.
 
   /admin/demos/{id}/teams:
     put:

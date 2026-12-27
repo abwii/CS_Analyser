@@ -126,10 +126,17 @@ func (h *Handler) PublishForParsing(ctx context.Context, key string, body io.Rea
 		return Message{}, fmt.Errorf("s3 upload failed: %w", err)
 	}
 
-	msg := Message{Bucket: h.Bucket, Key: key}
-	msgBody, err := json.Marshal(msg)
+	if err := h.Enqueue(ctx, h.Bucket, key); err != nil {
+		return Message{}, err
+	}
+	return Message{Bucket: h.Bucket, Key: key}, nil
+}
+
+// Enqueue publishes the SQS message that makes the worker parse a stored demo.
+func (h *Handler) Enqueue(ctx context.Context, bucket, key string) error {
+	msgBody, err := json.Marshal(Message{Bucket: bucket, Key: key})
 	if err != nil {
-		return Message{}, fmt.Errorf("failed to encode sqs message: %w", err)
+		return fmt.Errorf("failed to encode sqs message: %w", err)
 	}
 
 	_, err = h.SQSClient.SendMessage(ctx, &sqs.SendMessageInput{
@@ -137,10 +144,10 @@ func (h *Handler) PublishForParsing(ctx context.Context, key string, body io.Rea
 		MessageBody: aws.String(string(msgBody)),
 	})
 	if err != nil {
-		return Message{}, fmt.Errorf("sqs publish failed: %w", err)
+		return fmt.Errorf("sqs publish failed: %w", err)
 	}
 
-	return msg, nil
+	return nil
 }
 
 func GenerateKey(filename string) (string, error) {

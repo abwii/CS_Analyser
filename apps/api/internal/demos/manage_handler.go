@@ -1,0 +1,77 @@
+package demos
+
+import (
+	"context"
+	"errors"
+	"log"
+	"net/http"
+	"strconv"
+
+	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+// EnqueueFunc asks the worker to parse a demo file already in storage.
+type EnqueueFunc func(ctx context.Context, bucket, key string) error
+
+type ObjectDeleter interface {
+	DeleteObject(ctx context.Context, input *s3.DeleteObjectInput, opts ...func(*s3.Options)) (*s3.DeleteObjectOutput, error)
+}
+
+// NewReprocessHandler parses a stored demo again, for example after a change
+// in the stats computation. The worker updates the existing rows.
+func NewReprocessHandler(pool *pgxpool.Pool, enqueue EnqueueFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		bucket, key, ok := findDemoFile(w, r, pool, "SELECT s3_bucket, s3_key FROM demos WHERE id = $1")
+		if !ok {
+			return
+		}
+		if err := enqueue(r.Context(), bucket, key); err != nil {
+			log.Printf("failed to enqueue demo: %v", err)
+			http.Error(w, "failed to enqueue demo", http.StatusInternalServerError)
+			return
+		}
+		w.WriteHeader(http.StatusAccepted)
+	}
+}
+
+// NewDeleteHandler removes a demo with its stats, then its file. A file that
+// cannot be deleted is only logged: nothing refers to it anymore.
+func NewDeleteHandler(pool *pgxpool.Pool, storage ObjectDeleter) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		bucket, key, ok := findDemoFile(w, r, pool, "DELETE FROM demos WHERE id = $1 RETURNING s3_bucket, s3_key")
+		if !ok {
+			return
+		}
+		if _, err := storage.DeleteObject(r.Context(), &s3.DeleteObjectInput{
+			Bucket: aws.String(bucket),
+			Key:    aws.String(key),
+		}); err != nil {
+			log.Printf("failed to delete demo file %s/%s: %v", bucket, key, err)
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+// findDemoFile runs a query returning the bucket and key of the demo named in
+// the path. It writes the error response itself when it returns false.
+func findDemoFile(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, query string) (bucket, key string, ok bool) {
+	demoID, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil {
+		http.Error(w, "invalid demo id", http.StatusBadRequest)
+		return "", "", false
+	}
+	err = pool.QueryRow(r.Context(), query, demoID).Scan(&bucket, &key)
+	if errors.Is(err, pgx.ErrNoRows) {
+		http.Error(w, "demo not found", http.StatusNotFound)
+		return "", "", false
+	}
+	if err != nil {
+		log.Printf("failed to load demo: %v", err)
+		http.Error(w, "failed to load demo", http.StatusInternalServerError)
+		return "", "", false
+	}
+	return bucket, key, true
+}
