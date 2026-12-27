@@ -34,12 +34,12 @@ func NewLoginHandler(pool *pgxpool.Pool, secret []byte, ttl time.Duration) http.
 			return
 		}
 
-		var passwordHash string
+		var passwordHash, role string
 		err := pool.QueryRow(
 			r.Context(),
-			"SELECT coalesce(password_hash, '') FROM admin_users WHERE email = $1",
+			"SELECT coalesce(password_hash, ''), role FROM admin_users WHERE email = $1",
 			req.Email,
-		).Scan(&passwordHash)
+		).Scan(&passwordHash, &role)
 		if err != nil {
 			http.Error(w, "invalid credentials", http.StatusUnauthorized)
 			return
@@ -47,6 +47,11 @@ func NewLoginHandler(pool *pgxpool.Pool, secret []byte, ttl time.Duration) http.
 
 		if !auth.CheckPassword(passwordHash, req.Password) {
 			http.Error(w, "invalid credentials", http.StatusUnauthorized)
+			return
+		}
+
+		if role != roleAdmin {
+			http.Error(w, "this account does not have admin access", http.StatusForbidden)
 			return
 		}
 

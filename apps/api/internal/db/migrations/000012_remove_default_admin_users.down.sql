@@ -1,0 +1,1 @@
+-- Nothing to restore: the removed accounts had a publicly known password.

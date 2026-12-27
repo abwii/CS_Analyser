@@ -65,6 +65,10 @@ func main() {
 	}
 	defer pool.Close()
 
+	if err := admin.EnsureInitialAdmin(ctx, pool, cfg.AdminEmail, cfg.AdminPassword); err != nil {
+		log.Fatal(err)
+	}
+
 	redisClient, err := cache.Connect(cfg.RedisURL)
 	if err != nil {
 		log.Fatal(err)

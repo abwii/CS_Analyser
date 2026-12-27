@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"log"
@@ -81,6 +82,19 @@ func NewUpdateUserHandler(pool *pgxpool.Pool) http.HandlerFunc {
 		}
 
 		ctx := r.Context()
+		if input.Role != roleAdmin {
+			last, err := isLastAdmin(ctx, pool, id)
+			if err != nil {
+				log.Printf("failed to count admin users: %v", err)
+				http.Error(w, "failed to update user", http.StatusInternalServerError)
+				return
+			}
+			if last {
+				http.Error(w, "cannot demote the last admin account", http.StatusBadRequest)
+				return
+			}
+		}
+
 		var row pgx.Row
 		if input.Password != "" {
 			hash, err := auth.HashPassword(input.Password)
@@ -118,6 +132,18 @@ func NewUpdateUserHandler(pool *pgxpool.Pool) http.HandlerFunc {
 	}
 }
 
+// isLastAdmin reports whether id is the only account able to sign in.
+func isLastAdmin(ctx context.Context, pool *pgxpool.Pool, id int64) (bool, error) {
+	var last bool
+	err := pool.QueryRow(
+		ctx,
+		`SELECT EXISTS(SELECT 1 FROM admin_users WHERE id = $1 AND role = $2)
+			AND NOT EXISTS(SELECT 1 FROM admin_users WHERE id <> $1 AND role = $2)`,
+		id, roleAdmin,
+	).Scan(&last)
+	return last, err
+}
+
 // NewDeleteUserHandler refuses to delete the last remaining admin account -
 // not a full permission system, just a guard against locking everyone out.
 func NewDeleteUserHandler(pool *pgxpool.Pool) http.HandlerFunc {
@@ -129,13 +155,13 @@ func NewDeleteUserHandler(pool *pgxpool.Pool) http.HandlerFunc {
 		}
 
 		ctx := r.Context()
-		var total int
-		if err := pool.QueryRow(ctx, "SELECT count(*) FROM admin_users").Scan(&total); err != nil {
+		last, err := isLastAdmin(ctx, pool, id)
+		if err != nil {
 			log.Printf("failed to count admin users: %v", err)
 			http.Error(w, "failed to delete user", http.StatusInternalServerError)
 			return
 		}
-		if total <= 1 {
+		if last {
 			http.Error(w, "cannot delete the last admin account", http.StatusBadRequest)
 			return
 		}

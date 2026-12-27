@@ -357,6 +357,8 @@ paths:
           description: Invalid request body.
         "401":
           description: Invalid email or password.
+        "403":
+          description: The account exists but does not have the admin role.
         "429":
           description: Rate limit exceeded.
 
