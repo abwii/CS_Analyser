@@ -1170,6 +1170,10 @@ components:
     PlayerHabits:
       type: object
       properties:
+        report:
+          type: array
+          description: The verdicts in plain sentences, one entry per paragraph.
+          items: { type: string }
         overall:
           type: array
           items: { $ref: "#/components/schemas/HabitVerdict" }
