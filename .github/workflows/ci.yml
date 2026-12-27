@@ -54,7 +54,7 @@ jobs:
 
       - run: go mod download
 
-      - uses: golangci/golangci-lint-action@v7
+      - uses: golangci/golangci-lint-action@v9
         with:
           version: latest
           working-directory: apps/api
