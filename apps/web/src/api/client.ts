@@ -37,7 +37,7 @@ export async function apiSend<T>(path: string, method: string, body: unknown): P
     body: JSON.stringify(body),
   })
   await ensureOk(response, path)
-  return (response.status === 204 ? undefined : await response.json()) as T
+  return (response.status === 202 || response.status === 204 ? undefined : await response.json()) as T
 }
 
 export async function apiUpload<T>(path: string, file: File): Promise<T> {

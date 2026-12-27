@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { fetchDemos, subscribeToDemoEvents, uploadDemo } from '../api/demos'
+import { deleteDemo, fetchDemos, reprocessDemo, subscribeToDemoEvents, uploadDemo } from '../api/demos'
 import { fetchTeams } from '../api/teams'
 import { DemoTeamsCell } from '../components/DemoTeamsCell'
 import { withAuth } from '../hoc/withAuth'
@@ -115,6 +115,32 @@ function DemosPage() {
     }
   }
 
+  async function handleReprocess(demo: Demo) {
+    try {
+      await reprocessDemo(demo.id)
+      setUploadStatus('Demo queued, its stats will update once processed')
+    } catch (err) {
+      setUploadStatus(err instanceof Error ? err.message : 'failed to reprocess demo')
+    }
+  }
+
+  async function handleDelete(demo: Demo) {
+    if (!window.confirm('Delete this demo, its stats and its file? This cannot be undone.')) {
+      return
+    }
+    try {
+      await deleteDemo(demo.id)
+      setUploadStatus('Demo deleted')
+      if (demos.length === 1 && page > 1) {
+        setPage(page - 1)
+      } else {
+        await loadDemos()
+      }
+    } catch (err) {
+      setUploadStatus(err instanceof Error ? err.message : 'failed to delete demo')
+    }
+  }
+
   function handleDrop(event: React.DragEvent<HTMLDivElement>) {
     event.preventDefault()
     setDragActive(false)
@@ -150,11 +176,11 @@ function DemosPage() {
           }`}
         >
           <p className="text-sm font-medium text-slate-700">Drag and drop a demo file here</p>
-          <p className="mt-1 text-xs text-slate-400">or click to browse (.dem)</p>
+          <p className="mt-1 text-xs text-slate-400">or click to browse (.dem, .zst, .zip, .7z)</p>
           <input
             ref={fileInputRef}
             type="file"
-            accept=".dem"
+            accept=".dem,.zst,.zip,.7z"
             className="hidden"
             onChange={(event) => void handleFiles(event.target.files)}
           />
@@ -196,6 +222,7 @@ function DemosPage() {
                       <th className="px-4 py-2 font-medium">Score (T - CT)</th>
                       <th className="px-4 py-2 font-medium">Winner</th>
                       <th className="px-4 py-2 font-medium">Players</th>
+                      <th className="px-4 py-2 font-medium">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -210,6 +237,14 @@ function DemosPage() {
                         </td>
                         <td className="px-4 py-2 text-slate-600">{demo.winner || 'Unknown'}</td>
                         <td className="px-4 py-2 text-slate-600">{demo.playerCount}</td>
+                        <td className="space-x-2 whitespace-nowrap px-4 py-2 text-xs">
+                          <button type="button" onClick={() => void handleReprocess(demo)} className="text-slate-600 underline">
+                            Reprocess
+                          </button>
+                          <button type="button" onClick={() => void handleDelete(demo)} className="text-red-600 underline">
+                            Delete
+                          </button>
+                        </td>
                       </tr>
                     ))}
                   </tbody>

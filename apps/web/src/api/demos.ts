@@ -1,4 +1,4 @@
-import { API_BASE_URL, apiGet, apiSend, apiUpload } from './client'
+import { API_BASE_URL, apiDelete, apiGet, apiSend, apiUpload } from './client'
 import { getToken } from '../lib/auth'
 import { parseSseEvents } from '../lib/sse'
 import type { DemoProcessedEvent, DemoTeamsInput, PaginatedDemos, UploadResult } from '../types'
@@ -11,6 +11,14 @@ export function fetchDemos(page: number, pageSize: number): Promise<PaginatedDem
 
 export function updateDemoTeams(demoId: string, input: DemoTeamsInput): Promise<void> {
   return apiSend<void>(`/admin/demos/${demoId}/teams`, 'PUT', input)
+}
+
+export function reprocessDemo(demoId: string): Promise<void> {
+  return apiSend<void>(`/admin/demos/${demoId}/reprocess`, 'POST', undefined)
+}
+
+export function deleteDemo(demoId: string): Promise<void> {
+  return apiDelete(`/admin/demos/${demoId}`)
 }
 
 export function uploadDemo(file: File): Promise<UploadResult> {
