@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom'
 import { fetchPlayerProfile } from '../api/players'
 import { FaceitRecentMatchesPanel } from '../components/FaceitRecentMatchesPanel'
 import { FaceitStatsPanel } from '../components/FaceitStatsPanel'
+import { HabitsPanel } from '../components/HabitsPanel'
 import { MapCanvas } from '../components/MapCanvas'
 import { MatchHistoryPanel } from '../components/MatchHistoryPanel'
 import { MetricsDashboard } from '../components/MetricsDashboard'
@@ -59,6 +60,8 @@ export function PlayerProfilePage() {
         </header>
 
         <MetricsDashboard metrics={profile.metrics} />
+
+        <HabitsPanel playerId={profile.playerId} />
 
         <MatchHistoryPanel playerId={profile.playerId} />
 
