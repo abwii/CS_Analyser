@@ -216,6 +216,7 @@ fn extract_match_events(game_events: &[GameEvent], round_starts: &[i32]) -> Vec<
 
                 events.push(stats::MatchEvent::Kill(stats::KillEvent {
                     round,
+                    tick: event.tick,
                     attacker_id,
                     attacker_team,
                     victim_id,

@@ -1,8 +1,15 @@
 pub type PlayerId = u64;
 
+const FULL_HEALTH: u32 = 100;
+
+/// A death counts as traded when the killer falls within 5 seconds, at the 64
+/// ticks per second CS2 demos are recorded at.
+const TRADE_WINDOW_TICKS: i32 = 5 * 64;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct KillEvent {
     pub round: u32,
+    pub tick: i32,
     pub attacker_id: Option<PlayerId>,
     pub attacker_team: Option<u8>,
     pub victim_id: PlayerId,
@@ -73,6 +80,8 @@ pub fn compute_player_stats(events: &[MatchEvent]) -> Vec<PlayerStats> {
             _ => None,
         })
         .collect();
+
+    let damages = without_overkill(&damages);
 
     let total_rounds = events
         .iter()
@@ -190,7 +199,27 @@ fn was_traded(round_kills: &[&KillEvent], death: Option<&&KillEvent>) -> bool {
     };
     round_kills
         .iter()
-        .any(|k| k.victim_id == killer_id && k.attacker_team == Some(victim_team))
+        .any(|k| {
+            k.victim_id == killer_id
+                && k.attacker_team == Some(victim_team)
+                && (0..=TRADE_WINDOW_TICKS).contains(&(k.tick - death_event.tick))
+        })
+}
+
+/// Caps each hit to the health the victim had left: the game reports the
+/// weapon's raw damage, so a headshot on a wounded player can exceed 400.
+/// Expects damages in chronological order.
+fn without_overkill(damages: &[DamageEvent]) -> Vec<DamageEvent> {
+    let mut health: std::collections::HashMap<(u32, PlayerId), u32> = std::collections::HashMap::new();
+    damages
+        .iter()
+        .map(|hit| {
+            let left = health.entry((hit.round, hit.victim_id)).or_insert(FULL_HEALTH);
+            let damage = hit.damage.min(*left);
+            *left -= damage;
+            DamageEvent { damage, ..*hit }
+        })
+        .collect()
 }
 
 fn impact_score(kills: &[KillEvent], player_id: PlayerId, total_rounds: u32) -> f64 {
@@ -268,6 +297,7 @@ mod tests {
         let events = vec![
             MatchEvent::Kill(KillEvent {
                 round: 1,
+                tick: 0,
                 attacker_id: Some(p1),
                 attacker_team: Some(TEAM_A),
                 victim_id: p2,
@@ -277,6 +307,7 @@ mod tests {
             MatchEvent::RoundEnd(RoundEndEvent { round: 1 }),
             MatchEvent::Kill(KillEvent {
                 round: 2,
+                tick: 0,
                 attacker_id: Some(p2),
                 attacker_team: Some(TEAM_B),
                 victim_id: p1,
@@ -305,6 +336,7 @@ mod tests {
         let events = vec![
             MatchEvent::Kill(KillEvent {
                 round: 1,
+                tick: 0,
                 attacker_id: Some(p1),
                 attacker_team: Some(TEAM_A),
                 victim_id: p2,
@@ -313,6 +345,7 @@ mod tests {
             }),
             MatchEvent::Kill(KillEvent {
                 round: 1,
+                tick: 0,
                 attacker_id: Some(p3),
                 attacker_team: Some(TEAM_B),
                 victim_id: p1,
@@ -339,6 +372,7 @@ mod tests {
         let events = vec![
             MatchEvent::Kill(KillEvent {
                 round: 1,
+                tick: 0,
                 attacker_id: Some(p1),
                 attacker_team: Some(TEAM_A),
                 victim_id: p2,
@@ -347,6 +381,7 @@ mod tests {
             }),
             MatchEvent::Kill(KillEvent {
                 round: 1,
+                tick: 0,
                 attacker_id: Some(p1),
                 attacker_team: Some(TEAM_A),
                 victim_id: p3,
@@ -404,6 +439,7 @@ mod tests {
         let events = vec![
             MatchEvent::Kill(KillEvent {
                 round: 1,
+                tick: 0,
                 attacker_id: Some(p1),
                 attacker_team: None,
                 victim_id: p2,
@@ -448,6 +484,7 @@ mod tests {
         let kill = |round, attacker_id, attacker_team, victim_id, victim_team| {
             MatchEvent::Kill(KillEvent {
                 round,
+                tick: 0,
                 attacker_id: Some(attacker_id),
                 attacker_team: Some(attacker_team),
                 victim_id,
@@ -475,6 +512,59 @@ mod tests {
         assert_eq!(player.traded_deaths, 1);
         assert_eq!(player.opening_kills, 1);
         assert_eq!(player.opening_deaths, 1);
+    }
+
+    #[test]
+    fn late_revenge_is_not_a_trade() {
+        let kill = |tick, attacker_id, attacker_team, victim_id, victim_team| {
+            MatchEvent::Kill(KillEvent {
+                round: 1,
+                tick,
+                attacker_id: Some(attacker_id),
+                attacker_team: Some(attacker_team),
+                victim_id,
+                victim_team: Some(victim_team),
+                assister_id: None,
+            })
+        };
+        let stats_when_avenged_at = |tick| {
+            let events = [
+                kill(1000, 11, TEAM_B, 1, TEAM_A),
+                kill(tick, 2, TEAM_A, 11, TEAM_B),
+                MatchEvent::RoundEnd(RoundEndEvent { round: 1 }),
+            ];
+            compute_player_stats(&events).into_iter().find(|s| s.player_id == 1).unwrap()
+        };
+
+        let traded = stats_when_avenged_at(1000 + TRADE_WINDOW_TICKS);
+        assert_eq!((traded.traded_deaths, traded.kast), (1, 100.0));
+
+        let too_late = stats_when_avenged_at(1001 + TRADE_WINDOW_TICKS);
+        assert_eq!((too_late.traded_deaths, too_late.kast), (0, 0.0));
+    }
+
+    #[test]
+    fn damage_is_capped_to_the_health_left() {
+        let hit = |round, damage| {
+            MatchEvent::Damage(DamageEvent {
+                round,
+                attacker_id: 1,
+                attacker_team: Some(TEAM_A),
+                victim_id: 11,
+                victim_team: Some(TEAM_B),
+                damage,
+            })
+        };
+        let events = [
+            hit(1, 30),
+            hit(1, 448),
+            MatchEvent::RoundEnd(RoundEndEvent { round: 1 }),
+            hit(2, 60),
+            MatchEvent::RoundEnd(RoundEndEvent { round: 2 }),
+        ];
+
+        let stats = compute_player_stats(&events);
+        assert_eq!(stats.iter().find(|s| s.player_id == 1).unwrap().adr, 80.0);
     }
 
     #[test]
