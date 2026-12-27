@@ -185,6 +185,24 @@ export interface Demo {
   teamCtScore: number
   playerCount: number
   createdAt: string
+  t: DemoSide
+  ct: DemoSide
+}
+
+export interface DemoSide {
+  players: string[]
+  teams: DemoTeam[]
+}
+
+export interface DemoTeam {
+  id: string
+  name: string
+  source: 'manual' | 'roster'
+}
+
+export interface DemoTeamsInput {
+  t: string | null
+  ct: string | null
 }
 
 export interface PaginatedDemos {

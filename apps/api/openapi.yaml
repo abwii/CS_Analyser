@@ -896,6 +896,34 @@ paths:
         "404":
           description: Team not found.
 
+  /admin/demos/{id}/teams:
+    put:
+      tags: [admin]
+      operationId: updateDemoTeams
+      summary: Replace the manual team tags of a demo
+      description: >
+        A null or missing side clears its manual tag. Without one, a team is
+        still detected when at least 3 of its members played on that side.
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DemoTeamsInput"
+      responses:
+        "204":
+          description: Tags replaced.
+        "400":
+          description: Invalid ids, or the same team on both sides.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Token does not have the admin scope.
+        "404":
+          description: Demo or team not found.
+
 components:
   securitySchemes:
     bearerAuth:
@@ -959,6 +987,30 @@ components:
         teamCtScore: { type: integer }
         playerCount: { type: integer }
         createdAt: { type: string, format: date-time }
+        t: { $ref: "#/components/schemas/DemoSide" }
+        ct: { $ref: "#/components/schemas/DemoSide" }
+
+    DemoSide:
+      type: object
+      description: One of the two teams of a demo, keyed by the side it ended the match on.
+      properties:
+        players:
+          type: array
+          items: { type: string }
+        teams:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              name: { type: string }
+              source: { type: string, enum: [manual, roster] }
+
+    DemoTeamsInput:
+      type: object
+      properties:
+        t: { type: string, nullable: true, description: Team id that ended on the T side. }
+        ct: { type: string, nullable: true, description: Team id that ended on the CT side. }
 
     PaginatedDemos:
       type: object
