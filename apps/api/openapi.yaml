@@ -931,6 +931,32 @@ paths:
         "404":
           description: Team not found.
 
+  /admin/teams/{id}/dashboard:
+    get:
+      tags: [admin]
+      operationId: getTeamDashboard
+      summary: Aggregated stats of a team
+      description: >
+        Covers every demo affiliated to the team. Player averages only count
+        matches played with that team.
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+      responses:
+        "200":
+          description: Team dashboard.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamDashboard"
+        "400":
+          description: Invalid team id.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Token does not have the admin scope.
+        "404":
+          description: Team not found.
+
   /admin/demos/{id}/teams:
     put:
       tags: [admin]
@@ -1287,6 +1313,46 @@ components:
           type: array
           items: { type: string }
           description: Numeric SteamID64s, as strings.
+
+    TeamRecord:
+      type: object
+      properties:
+        matches: { type: integer }
+        wins: { type: integer }
+        losses: { type: integer }
+        draws: { type: integer }
+
+    TeamMapRecord:
+      allOf:
+        - $ref: "#/components/schemas/TeamRecord"
+        - type: object
+          properties:
+            mapName: { type: string }
+
+    TeamDashboard:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        record: { $ref: "#/components/schemas/TeamRecord" }
+        averages:
+          type: object
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/Metrics"
+        maps:
+          type: array
+          items: { $ref: "#/components/schemas/TeamMapRecord" }
+        players:
+          type: array
+          items:
+            type: object
+            properties:
+              playerId: { type: string }
+              playerName: { type: string }
+              member: { type: boolean, description: Whether the player is in the team's roster. }
+              matches: { type: integer }
+              metrics: { $ref: "#/components/schemas/Metrics" }
 
     TeamInput:
       type: object

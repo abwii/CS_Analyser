@@ -26,6 +26,31 @@ export interface Team {
   members: string[]
 }
 
+export interface TeamRecord {
+  matches: number
+  wins: number
+  losses: number
+  draws: number
+}
+
+export interface TeamMapRecord extends TeamRecord {
+  mapName: string
+}
+
+export interface TeamPlayerLine extends RadarPlayerData {
+  member: boolean
+  matches: number
+}
+
+export interface TeamDashboard {
+  id: string
+  name: string
+  record: TeamRecord
+  averages: PlayerMetrics | null
+  maps: TeamMapRecord[]
+  players: TeamPlayerLine[]
+}
+
 export interface QueueSize {
   size: number
 }

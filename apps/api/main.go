@@ -26,6 +26,7 @@ import (
 	"github.com/wbach/cs-analyser/apps/api/internal/health"
 	"github.com/wbach/cs-analyser/apps/api/internal/players"
 	"github.com/wbach/cs-analyser/apps/api/internal/steamauth"
+	"github.com/wbach/cs-analyser/apps/api/internal/teams"
 	"github.com/wbach/cs-analyser/apps/api/internal/upload"
 	"github.com/wbach/cs-analyser/apps/api/internal/veto"
 )
@@ -103,6 +104,7 @@ func main() {
 	adminMux.HandleFunc("PUT /admin/teams/{id}", admin.NewUpdateTeamHandler(pool))
 	adminMux.HandleFunc("PUT /admin/teams/{id}/members", admin.NewUpdateTeamMembersHandler(pool))
 	adminMux.HandleFunc("DELETE /admin/teams/{id}", admin.NewDeleteTeamHandler(pool))
+	adminMux.HandleFunc("GET /admin/teams/{id}/dashboard", teams.NewDashboardHandler(pool))
 	adminMux.HandleFunc("PUT /admin/demos/{id}/teams", demos.NewUpdateTeamsHandler(pool))
 
 	mux := http.NewServeMux()

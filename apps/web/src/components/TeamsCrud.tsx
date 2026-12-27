@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { createTeam, deleteTeam, fetchTeams, renameTeam, updateTeamMembers } from '../api/teams'
 import type { Team } from '../types'
 
@@ -159,7 +160,9 @@ export function TeamsCrud() {
             ) : (
               <>
                 <div className="flex flex-col">
-                  <span className="text-sm text-slate-800">{team.name}</span>
+                  <Link to={`/teams/${team.id}`} className="text-sm text-slate-800 underline">
+                    {team.name}
+                  </Link>
                   <span className="text-xs text-slate-400">
                     {team.members.length === 0 ? 'No members' : `${team.members.length} member(s): ${team.members.join(', ')}`}
                   </span>
