@@ -31,6 +31,7 @@ services:
       - "9324:9324"
     volumes:
       - ./docker/elasticmq.conf:/opt/elasticmq.conf
+      - elasticmq_data:/data
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O- http://localhost:9324/?Action=ListQueues || exit 1"]
       interval: 5s
@@ -54,3 +55,4 @@ services:
 volumes:
   postgres_data:
   s3_data:
+  elasticmq_data:

@@ -98,6 +98,7 @@ services:
     restart: unless-stopped
     volumes:
       - ./docker/elasticmq.conf:/opt/elasticmq.conf:ro
+      - elasticmq_data:/data
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O- http://localhost:9324/?Action=ListQueues || exit 1"]
       interval: 5s
@@ -118,5 +119,6 @@ services:
 volumes:
   postgres_data:
   s3_data:
+  elasticmq_data:
   caddy_data:
   caddy_config:
