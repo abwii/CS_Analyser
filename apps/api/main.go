@@ -102,6 +102,7 @@ func main() {
 	adminMux.HandleFunc("PUT /admin/teams/{id}", admin.NewUpdateTeamHandler(pool))
 	adminMux.HandleFunc("PUT /admin/teams/{id}/members", admin.NewUpdateTeamMembersHandler(pool))
 	adminMux.HandleFunc("DELETE /admin/teams/{id}", admin.NewDeleteTeamHandler(pool))
+	adminMux.HandleFunc("PUT /admin/demos/{id}/teams", demos.NewUpdateTeamsHandler(pool))
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("/health", health.NewHandler(pool, redisClient))

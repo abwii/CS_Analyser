@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { fetchDemos, subscribeToDemoEvents, uploadDemo } from '../api/demos'
+import { fetchTeams } from '../api/teams'
+import { DemoTeamsCell } from '../components/DemoTeamsCell'
 import { withAuth } from '../hoc/withAuth'
-import type { Demo, DemoProcessedEvent } from '../types'
+import type { Demo, DemoProcessedEvent, Team } from '../types'
 
 const PAGE_SIZE = 20
 
@@ -43,6 +45,7 @@ function groupByMap(demos: Demo[]): DemoGroup[] {
 
 function DemosPage() {
   const [demos, setDemos] = useState<Demo[]>([])
+  const [teams, setTeams] = useState<Team[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
   const [error, setError] = useState<string | null>(null)
@@ -73,6 +76,12 @@ function DemosPage() {
     setLoading(true)
     loadDemos().finally(() => setLoading(false))
   }, [loadDemos])
+
+  useEffect(() => {
+    fetchTeams()
+      .then(setTeams)
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : 'failed to load teams'))
+  }, [])
 
   // Subscribed once, independent of the current page: a demo finishing
   // processing should refresh whatever page is on screen, in real time,
@@ -183,7 +192,8 @@ function DemosPage() {
                   <thead className="border-b border-slate-100 text-slate-500">
                     <tr>
                       <th className="px-4 py-2 font-medium">Date</th>
-                      <th className="px-4 py-2 font-medium">Score</th>
+                      <th className="px-4 py-2 font-medium">Teams (T vs CT)</th>
+                      <th className="px-4 py-2 font-medium">Score (T - CT)</th>
                       <th className="px-4 py-2 font-medium">Winner</th>
                       <th className="px-4 py-2 font-medium">Players</th>
                     </tr>
@@ -192,6 +202,9 @@ function DemosPage() {
                     {group.demos.map((demo) => (
                       <tr key={demo.id} className="border-b border-slate-100 last:border-0">
                         <td className="px-4 py-2 text-slate-600">{formatDate(demo.createdAt)}</td>
+                        <td className="px-4 py-2 text-slate-600">
+                          <DemoTeamsCell demo={demo} teams={teams} onSaved={() => void loadDemos()} />
+                        </td>
                         <td className="px-4 py-2 text-slate-600">
                           {demo.teamTScore} - {demo.teamCtScore}
                         </td>

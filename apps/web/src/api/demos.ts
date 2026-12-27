@@ -1,12 +1,16 @@
-import { API_BASE_URL, apiGet, apiUpload } from './client'
+import { API_BASE_URL, apiGet, apiSend, apiUpload } from './client'
 import { getToken } from '../lib/auth'
 import { parseSseEvents } from '../lib/sse'
-import type { DemoProcessedEvent, PaginatedDemos, UploadResult } from '../types'
+import type { DemoProcessedEvent, DemoTeamsInput, PaginatedDemos, UploadResult } from '../types'
 
 const reconnectDelayMs = 3000
 
 export function fetchDemos(page: number, pageSize: number): Promise<PaginatedDemos> {
   return apiGet<PaginatedDemos>(`/demos?page=${page}&pageSize=${pageSize}`)
+}
+
+export function updateDemoTeams(demoId: string, input: DemoTeamsInput): Promise<void> {
+  return apiSend<void>(`/admin/demos/${demoId}/teams`, 'PUT', input)
 }
 
 export function uploadDemo(file: File): Promise<UploadResult> {

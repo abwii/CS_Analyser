@@ -16,6 +16,19 @@ import (
 const defaultPageSize = 20
 const maxPageSize = 100
 
+// DemoSide is one of the two teams of a demo, identified by the side it ended
+// the match on.
+type DemoSide struct {
+	Players []string   `json:"players"`
+	Teams   []DemoTeam `json:"teams"`
+}
+
+type DemoTeam struct {
+	ID     string `json:"id"`
+	Name   string `json:"name"`
+	Source string `json:"source"`
+}
+
 type Demo struct {
 	ID          string    `json:"id"`
 	MapName     string    `json:"mapName"`
@@ -24,6 +37,8 @@ type Demo struct {
 	TeamCTScore int       `json:"teamCtScore"`
 	PlayerCount int       `json:"playerCount"`
 	CreatedAt   time.Time `json:"createdAt"`
+	T           DemoSide  `json:"t"`
+	CT          DemoSide  `json:"ct"`
 }
 
 type PaginatedDemos struct {
@@ -61,7 +76,7 @@ func loadDemos(ctx context.Context, pool *pgxpool.Pool, page, pageSize int) (Pag
 	rows, err := pool.Query(
 		ctx,
 		`SELECT id, coalesce(map_name, ''), coalesce(winner, ''), team_t_score, team_ct_score,
-			jsonb_array_length(players), created_at
+			jsonb_array_length(players), created_at, players
 		FROM demos
 		ORDER BY created_at DESC
 		LIMIT $1 OFFSET $2`,
@@ -77,9 +92,12 @@ func loadDemos(ctx context.Context, pool *pgxpool.Pool, page, pageSize int) (Pag
 	for rows.Next() {
 		var id int64
 		var demo Demo
-		if err := rows.Scan(&id, &demo.MapName, &demo.Winner, &demo.TeamTScore, &demo.TeamCTScore, &demo.PlayerCount, &demo.CreatedAt); err != nil {
+		var players []demoPlayer
+		if err := rows.Scan(&id, &demo.MapName, &demo.Winner, &demo.TeamTScore, &demo.TeamCTScore, &demo.PlayerCount, &demo.CreatedAt, &players); err != nil {
 			return PaginatedDemos{}, err
 		}
+		demo.T = DemoSide{Players: playerNames(players, teamNumberT), Teams: []DemoTeam{}}
+		demo.CT = DemoSide{Players: playerNames(players, teamNumberCT), Teams: []DemoTeam{}}
 		demo.ID = strconv.FormatInt(id, 10)
 		list = append(list, demo)
 	}
@@ -87,5 +105,66 @@ func loadDemos(ctx context.Context, pool *pgxpool.Pool, page, pageSize int) (Pag
 		return PaginatedDemos{}, err
 	}
 
+	if err := attachTeams(ctx, pool, list); err != nil {
+		return PaginatedDemos{}, err
+	}
+
 	return PaginatedDemos{Demos: list, Total: total, Page: page, PageSize: pageSize}, nil
+}
+
+type demoPlayer struct {
+	Name       string `json:"name"`
+	TeamNumber int    `json:"team_number"`
+}
+
+func playerNames(players []demoPlayer, teamNumber int) []string {
+	names := []string{}
+	for _, player := range players {
+		if player.TeamNumber == teamNumber {
+			names = append(names, player.Name)
+		}
+	}
+	return names
+}
+
+func attachTeams(ctx context.Context, pool *pgxpool.Pool, list []Demo) error {
+	ids := make([]int64, len(list))
+	byID := make(map[int64]*Demo, len(list))
+	for i := range list {
+		id, err := strconv.ParseInt(list[i].ID, 10, 64)
+		if err != nil {
+			return err
+		}
+		ids[i] = id
+		byID[id] = &list[i]
+	}
+
+	rows, err := pool.Query(
+		ctx,
+		`SELECT a.demo_id, a.team_number, a.source, t.id::text, t.name
+		FROM demo_team_affiliations a
+		JOIN teams t ON t.id = a.team_id
+		WHERE a.demo_id = ANY($1)
+		ORDER BY t.name`,
+		ids,
+	)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var demoID int64
+		var number int
+		var team DemoTeam
+		if err := rows.Scan(&demoID, &number, &team.Source, &team.ID, &team.Name); err != nil {
+			return err
+		}
+		side := &byID[demoID].T
+		if number == teamNumberCT {
+			side = &byID[demoID].CT
+		}
+		side.Teams = append(side.Teams, team)
+	}
+	return rows.Err()
 }
