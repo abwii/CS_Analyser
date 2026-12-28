@@ -31,7 +31,7 @@ export function HabitsPanel({ playerId }: { playerId: string }) {
     <section className="rounded-lg border border-slate-200 bg-white">
       <div className="border-b border-slate-200 px-4 py-3">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Habits</h2>
-        {habits && <p className="text-xs text-slate-400">Over the last {habits.matches.length} matches</p>}
+        {habits && <p className="text-xs text-slate-400">Over the last {habits.matches.length} matches. Click a habit to watch its rounds.</p>}
       </div>
 
       {error && <p className="px-4 py-3 text-sm text-red-600">{error}</p>}
@@ -44,7 +44,7 @@ export function HabitsPanel({ playerId }: { playerId: string }) {
               {paragraph}
             </p>
           ))}
-          {habits.overall.length > 0 && <HabitVerdictList verdicts={habits.overall} />}
+          {habits.overall.length > 0 && <HabitVerdictList verdicts={habits.overall} rounds={habits.rounds} />}
           {habits.matches.length === 0 && <p className="text-sm text-slate-400">No match on record</p>}
           {habits.matches.length > 0 && (
             <button
@@ -62,7 +62,7 @@ export function HabitsPanel({ playerId }: { playerId: string }) {
                   <p className="text-xs text-slate-500">
                     {match.mapName || 'Unknown map'}, {new Date(match.playedAt).toLocaleDateString()}
                   </p>
-                  <HabitVerdictList verdicts={match.verdicts} />
+                  <HabitVerdictList verdicts={match.verdicts} rounds={habits.rounds} />
                 </li>
               ))}
             </ul>

@@ -121,6 +121,8 @@ type Filter struct {
 	DemoID int64
 	// Before is zero for demos of any date.
 	Before time.Time
+	// Latest is how many matches to keep, the last ones, or 0 for all.
+	Latest int
 }
 
 // Dataset is what Load returns.
@@ -153,14 +155,18 @@ func Load(ctx context.Context, pool *pgxpool.Pool, filter Filter) (Dataset, erro
 	}
 	return load(
 		ctx, pool,
-		`SELECT r.t_team_number = a.team_number, `+roundColumns+`
-		FROM demo_team_affiliations a
-		JOIN demos d ON d.id = a.demo_id
+		`SELECT r.t_team_number = d.team_number, `+roundColumns+`
+		FROM (
+			SELECT d.*, a.team_number, dense_rank() OVER (ORDER BY d.played_at DESC, d.id DESC) AS latest
+			FROM demo_team_affiliations a
+			JOIN demos d ON d.id = a.demo_id
+			WHERE a.team_id = $1 AND ($2 = '' OR d.map_name = $2) AND d.match_type = ANY($3) AND can_see_demo(d.id, $4)
+				AND ($5 = 0 OR d.id = $5) AND ($6::timestamptz IS NULL OR d.played_at < $6)
+		) d
 		JOIN demo_rounds r ON r.demo_id = d.id
-		WHERE a.team_id = $1 AND ($2 = '' OR d.map_name = $2) AND d.match_type = ANY($3) AND can_see_demo(d.id, $4)
-			AND r.t_team_number IS NOT NULL AND ($5 = 0 OR d.id = $5) AND ($6::timestamptz IS NULL OR d.played_at < $6)
-		ORDER BY d.played_at, d.id, a.team_number, r.round`,
-		filter.TeamID, filter.MapName, filter.Types, filter.Viewer, filter.DemoID, before,
+		WHERE r.t_team_number IS NOT NULL AND ($7 = 0 OR d.latest <= $7)
+		ORDER BY d.played_at, d.id, d.team_number, r.round`,
+		filter.TeamID, filter.MapName, filter.Types, filter.Viewer, filter.DemoID, before, filter.Latest,
 	)
 }
 
@@ -171,6 +177,24 @@ func LoadDemo(ctx context.Context, pool *pgxpool.Pool, demoID int64) (Dataset, e
 		ctx, pool,
 		`SELECT true, `+roundColumns+` FROM demos d JOIN demo_rounds r ON r.demo_id = d.id WHERE d.id = $1 ORDER BY r.round`,
 		demoID,
+	)
+}
+
+// LoadPlayer returns the rounds of the latest demos of a player, oldest match
+// first, seen from their side.
+func LoadPlayer(ctx context.Context, pool *pgxpool.Pool, steamID int64, matches int, viewer *int64) (Dataset, error) {
+	return load(
+		ctx, pool,
+		`SELECT p.team = 'attack', `+roundColumns+`
+		FROM (
+			SELECT * FROM demos
+			WHERE id IN (SELECT demo_id FROM player_stats WHERE steamid = $1) AND can_see_demo(id, $3)
+			ORDER BY played_at DESC, id DESC LIMIT $2
+		) d
+		JOIN demo_rounds r ON r.demo_id = d.id
+		JOIN demo_player_rounds p ON p.demo_id = d.id AND p.round = r.round AND p.steamid = $1
+		ORDER BY d.played_at, d.id, r.round`,
+		steamID, matches, viewer,
 	)
 }
 

@@ -206,6 +206,8 @@ export interface HabitVerdict {
   value: number
   threshold: number
   unit: string
+  /** Rounds that explain it, by position in the list of the habits. */
+  rounds: number[]
 }
 
 export interface HabitMatch {
@@ -219,6 +221,7 @@ export interface PlayerHabits {
   report: string[]
   overall: HabitVerdict[]
   matches: HabitMatch[]
+  rounds: RoundReference[]
 }
 
 export interface MatchPerformance {
@@ -658,6 +661,62 @@ export interface OpeningExplorer {
   minSample: number
   rounds: ExploredRound[]
   groups: RoundGroup[]
+}
+
+export type TeamMeasureId =
+  | 'openings'
+  | 'advantage'
+  | 'disadvantage'
+  | 'trades'
+  | 'support'
+  | 'after_plant_a'
+  | 'after_plant_b'
+  | 'retake_a'
+  | 'retake_b'
+  | 'clutch_a'
+  | 'clutch_b'
+  | 'clutch_no_bomb'
+  | 'pistols'
+  | 'conversion'
+  | 'against_ecos'
+  | 'own_ecos'
+
+/** How often something went well. Rounds are positions in the list of the report. */
+export interface TeamMeasure {
+  id: TeamMeasureId
+  count: number
+  of: number
+  good: number[]
+  bad: number[]
+  /** What teams get on average, in percent. */
+  usual: number
+  /** Whether the gap with it is too large to be luck. */
+  sure: boolean
+}
+
+/** Rounds won on a map, or with a strat when it has a name. */
+export interface TeamResults {
+  mapName: string
+  stratId: string
+  name: string
+  side: Side
+  won: RoundShare
+  rounds: number[]
+}
+
+export interface Teamwork {
+  id: string
+  name: string
+  matches: number
+  minSample: number
+  rounds: RoundReference[]
+  measures: TeamMeasure[]
+  strengths: TeamMeasureId[]
+  weaknesses: TeamMeasureId[]
+  tradeDelay: RoundTiming
+  distance: RoundTiming
+  maps: TeamResults[]
+  strats: TeamResults[]
 }
 
 /** Something a round has in common with a strat. */

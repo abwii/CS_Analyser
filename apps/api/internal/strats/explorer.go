@@ -145,12 +145,7 @@ func (e *Explorer) explore(data matchdata.Dataset, lib *library, opponents map[s
 		starts[i] = signature.Of(round, round.Side)
 		e.Rounds[i] = ExploredRound{Round: reference, Opening: opening.Of(round, atlas), Opponent: opponents[reference.DemoID]}
 
-		key := roundKey{round.DemoID, round.Number}
-		if said, ok := lib.confirmed[key]; !ok {
-			e.Rounds[i].StratID = lib.guess(atlas, starts[i], round.MapName, round.Side, key, signature.MaxSeconds).StratID
-		} else if said.stratID != None {
-			e.Rounds[i].StratID = said.stratID
-		}
+		e.Rounds[i].StratID = lib.name(atlas, starts[i], round)
 	}
 	e.keepScore()
 	e.findGroups(data, atlas, starts)

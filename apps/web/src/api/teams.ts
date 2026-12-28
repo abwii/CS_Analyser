@@ -1,6 +1,6 @@
 import { apiDelete, apiGet, apiSend } from './client'
 import { getSteamToken } from '../lib/auth'
-import type { JoinedTeam, Team, TeamDashboard, TeamDossier, TeamInvite, TeamMember, TeamRole, TeamScouting } from '../types'
+import type { JoinedTeam, Team, TeamDashboard, TeamDossier, TeamInvite, TeamMember, TeamRole, TeamScouting, Teamwork } from '../types'
 
 export interface TeamInput {
   name: string
@@ -23,6 +23,10 @@ export function fetchTeamScouting(id: string, types: string): Promise<TeamScouti
 
 export function fetchTeamDossier(id: string, mapName: string, types: string): Promise<TeamDossier> {
   return apiGet<TeamDossier>(`/teams/${id}/dossier?map=${encodeURIComponent(mapName)}&types=${types}`)
+}
+
+export function fetchTeamwork(id: string, types: string): Promise<Teamwork> {
+  return apiGet<Teamwork>(`/teams/${id}/teamwork?types=${types}`)
 }
 
 export function createTeam(input: TeamInput): Promise<Team> {

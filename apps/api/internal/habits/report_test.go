@@ -9,6 +9,9 @@ import (
 func TestReportWordsEveryVerdict(t *testing.T) {
 	for _, r := range rules {
 		for _, kind := range []Kind{Good, Bad} {
+			if kind == Good && r.goodLabel == "" {
+				continue
+			}
 			report := strings.Join(Report([]Verdict{{Rule: r.id, Kind: kind, Value: 42}}, make([]Match, 2)), " ")
 			if !strings.Contains(report, "42") || strings.Contains(report, "%!") {
 				t.Errorf("%s/%s is badly worded: %q", r.id, kind, report)

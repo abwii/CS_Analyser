@@ -32,6 +32,7 @@ import (
 	"github.com/wbach/cs-analyser/apps/api/internal/steamauth"
 	"github.com/wbach/cs-analyser/apps/api/internal/strats"
 	"github.com/wbach/cs-analyser/apps/api/internal/teams"
+	"github.com/wbach/cs-analyser/apps/api/internal/teamwork"
 	"github.com/wbach/cs-analyser/apps/api/internal/upload"
 	"github.com/wbach/cs-analyser/apps/api/internal/veto"
 )
@@ -146,6 +147,7 @@ func main() {
 	mux.Handle("GET /teams/{id}/strats/draft", demosRateLimiter.Middleware(guard.ReadTeam(strats.NewDraftHandler(pool))))
 	mux.Handle("POST /teams/{id}/strats/starter", guard.ManageTeam(strats.NewStarterHandler(pool)))
 	mux.Handle("GET /teams/{id}/strats/recognition", demosRateLimiter.Middleware(guard.ReadTeam(strats.NewRecognitionHandler(pool))))
+	mux.Handle("GET /teams/{id}/teamwork", demosRateLimiter.Middleware(guard.ReadTeam(teamwork.NewHandler(pool))))
 	mux.Handle("GET /teams/{id}/openings", demosRateLimiter.Middleware(guard.ReadTeam(strats.NewExplorerHandler(pool))))
 	mux.Handle("POST /teams/{id}/strats/group", guard.ManageTeam(strats.NewGroupHandler(pool)))
 	mux.Handle("GET /teams/{id}/strats/accuracy", demosRateLimiter.Middleware(guard.ReadTeam(strats.NewAccuracyHandler(pool))))

@@ -219,7 +219,7 @@ func (a analysis) pick(rounds []int, keep func(*matchdata.Round) bool) []int {
 }
 
 func (a analysis) won(rounds []int) Share {
-	return share(a.pick(rounds, func(r *matchdata.Round) bool { return r.Won }), len(rounds))
+	return NewShare(a.pick(rounds, func(r *matchdata.Round) bool { return r.Won }), len(rounds))
 }
 
 func (a analysis) sites(rounds []int) []SiteAttack {
@@ -239,8 +239,8 @@ func (a analysis) sites(rounds []int) []SiteAttack {
 		}
 		if len(attacked) > 0 {
 			sites = append(sites, SiteAttack{
-				Site: site, Share: share(attacked, len(rounds)), Won: a.won(attacked),
-				Entry: timing(attacked, entries), Plant: timing(planted, plants),
+				Site: site, Share: NewShare(attacked, len(rounds)), Won: a.won(attacked),
+				Entry: NewTiming(attacked, entries), Plant: NewTiming(planted, plants),
 			})
 		}
 	}
@@ -270,7 +270,7 @@ func setupZone(round *matchdata.Round, steamID int64) string {
 func topZones(held map[string][]int, of int) []ZoneShare {
 	zones := make([]ZoneShare, 0, len(held))
 	for zone, rounds := range held {
-		zones = append(zones, ZoneShare{zone, share(rounds, of)})
+		zones = append(zones, ZoneShare{zone, NewShare(rounds, of)})
 	}
 	sort.Slice(zones, func(i, j int) bool {
 		if a, b := len(zones[i].Share.Rounds), len(zones[j].Share.Rounds); a != b {
@@ -338,7 +338,7 @@ func (a analysis) rotations() []Rotation {
 			}
 		}
 		if len(attacked) > 0 {
-			rotations = append(rotations, Rotation{Site: site, Helped: share(helped, len(attacked)), Delay: timing(helped, delays)})
+			rotations = append(rotations, Rotation{Site: site, Helped: NewShare(helped, len(attacked)), Delay: NewTiming(helped, delays)})
 		}
 	}
 	return rotations
@@ -426,7 +426,7 @@ func (a analysis) habits(side string) []Habit {
 			habits = append(habits, Habit{
 				Side: side, Kind: key.kind, Zone: key.zone, From: mostFrequent(origins)[0],
 				Earliest: tenth(all[from].seconds), Latest: tenth(all[to-1].seconds),
-				Share: share(found, len(rounds)), Players: mostFrequent(players),
+				Share: NewShare(found, len(rounds)), Players: mostFrequent(players),
 			})
 			all = append(append([]throw{}, all[:from]...), all[to:]...)
 		}
@@ -484,9 +484,9 @@ func (a analysis) players() []PlayerProfile {
 	for steamID, t := range tallies {
 		profiles = append(profiles, PlayerProfile{
 			PlayerID: id(steamID), Name: a.Names[steamID], Rounds: len(t.played),
-			AWPT: share(t.awpT, len(t.onT)), AWPCT: share(t.awpCT, len(t.onCT)),
-			OpeningKills: share(t.kills, len(t.played)), OpeningDeaths: share(t.deaths, len(t.played)),
-			LastAlive: share(t.last, len(t.played)), ClutchesWon: share(t.clutches, len(t.last)),
+			AWPT: NewShare(t.awpT, len(t.onT)), AWPCT: NewShare(t.awpCT, len(t.onCT)),
+			OpeningKills: NewShare(t.kills, len(t.played)), OpeningDeaths: NewShare(t.deaths, len(t.played)),
+			LastAlive: NewShare(t.last, len(t.played)), ClutchesWon: NewShare(t.clutches, len(t.last)),
 		})
 	}
 	sort.Slice(profiles, func(i, j int) bool {
@@ -498,7 +498,8 @@ func (a analysis) players() []PlayerProfile {
 	return profiles
 }
 
-func share(rounds []int, of int) Share {
+// NewShare is a share with its percentage, null under the minimum sample.
+func NewShare(rounds []int, of int) Share {
 	s := Share{Rounds: append([]int{}, rounds...), Of: of}
 	if of >= MinSample {
 		percent := int(math.Round(float64(len(rounds)) / float64(of) * 100))
@@ -507,7 +508,8 @@ func share(rounds []int, of int) Share {
 	return s
 }
 
-func timing(rounds []int, seconds []float64) Timing {
+// NewTiming sums up the moments of some rounds, null under the minimum sample.
+func NewTiming(rounds []int, seconds []float64) Timing {
 	t := Timing{Rounds: append([]int{}, rounds...)}
 	if len(seconds) < MinSample {
 		return t
