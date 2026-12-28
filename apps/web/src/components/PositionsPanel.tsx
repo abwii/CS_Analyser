@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { fetchPlayerPositions } from '../api/players'
 import { MapCanvas } from './MapCanvas'
 import { HEATMAP_COLOR_STEPS } from '../lib/heatmap'
-import type { PlayerPositions, Side } from '../types'
+import type { PlayerPositions, RoundPeriod, Side } from '../types'
 
 const SIDES: { value: Side | ''; label: string }[] = [
   { value: '', label: 'Both sides' },
@@ -10,16 +10,25 @@ const SIDES: { value: Side | ''; label: string }[] = [
   { value: 'ct', label: 'CT side' },
 ]
 
+const PERIODS: { label: string; period: RoundPeriod }[] = [
+  { label: 'Whole round', period: {} },
+  { label: '0-15 s', period: { from: 0, to: 15 } },
+  { label: '15-30 s', period: { from: 15, to: 30 } },
+  { label: '30-60 s', period: { from: 30, to: 60 } },
+  { label: 'After 60 s', period: { from: 60 } },
+]
+
 export function PositionsPanel({ playerId }: { playerId: string }) {
   const [mapName, setMapName] = useState('')
   const [side, setSide] = useState<Side | ''>('')
+  const [periodIndex, setPeriodIndex] = useState(0)
   const [positions, setPositions] = useState<PlayerPositions | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [heatmap, setHeatmap] = useState(false)
 
   useEffect(() => {
     let cancelled = false
-    fetchPlayerPositions(playerId, mapName, side)
+    fetchPlayerPositions(playerId, mapName, side, PERIODS[periodIndex].period)
       .then((data) => {
         if (!cancelled) {
           setPositions(data)
@@ -34,7 +43,7 @@ export function PositionsPanel({ playerId }: { playerId: string }) {
     return () => {
       cancelled = true
     }
-  }, [playerId, mapName, side])
+  }, [playerId, mapName, side, periodIndex])
 
   return (
     <section className="space-y-2">
@@ -64,6 +73,18 @@ export function PositionsPanel({ playerId }: { playerId: string }) {
                 </option>
               ))}
             </select>
+            <select
+              aria-label="Time in the round"
+              value={periodIndex}
+              onChange={(event) => setPeriodIndex(Number(event.target.value))}
+              className="rounded border border-slate-300 bg-white px-2 py-1"
+            >
+              {PERIODS.map((option, index) => (
+                <option key={option.label} value={index}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
             <button
               type="button"
               onClick={() => setHeatmap((current) => !current)}
@@ -86,6 +107,10 @@ export function PositionsPanel({ playerId }: { playerId: string }) {
           points={positions.points}
           heatmap={heatmap}
         />
+      )}
+
+      {positions && positions.maps.length > 0 && positions.points.length === 0 && (
+        <p className="text-sm text-slate-400">No sample for these filters. Older demos need to be reprocessed to be filtered by time.</p>
       )}
 
       {heatmap && (

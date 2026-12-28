@@ -11,6 +11,8 @@ pub const TOTAL_ROUNDS_PLAYED: &str = "total_rounds_played";
 pub struct Round {
     pub number: u32,
     pub start_tick: i32,
+    /// End of the freeze time, when players can move.
+    pub live_tick: i32,
     pub end_tick: i32,
     /// Last tick that belongs to the round, delay before the next one included.
     pub last_tick: i32,
@@ -30,6 +32,7 @@ impl Timeline {
     /// this round, and every one after it, was played for nothing.
     pub fn from_events(game_events: &[GameEvent]) -> Self {
         let starts = sorted_ticks(game_events, "round_start");
+        let freeze_ends = sorted_ticks(game_events, "round_freeze_end");
         let match_end = sorted_ticks(game_events, "cs_win_panel_match").last().copied();
 
         let mut ends: Vec<(i64, i32)> = game_events
@@ -49,13 +52,15 @@ impl Timeline {
         let mut rounds: Vec<Round> = Vec::new();
         for (number, end_tick) in kept {
             let start_tick = starts.iter().rev().find(|&&start| start < end_tick).copied().unwrap_or(0);
+            let live_tick =
+                freeze_ends.iter().rev().find(|&&tick| (start_tick..end_tick).contains(&tick)).copied().unwrap_or(start_tick);
             let last_tick = starts
                 .iter()
                 .find(|&&start| start > end_tick)
                 .map(|&next| next - 1)
                 .or(match_end.filter(|&tick| tick >= end_tick))
                 .unwrap_or(i32::MAX);
-            rounds.push(Round { number: number as u32, start_tick, end_tick, last_tick });
+            rounds.push(Round { number: number as u32, start_tick, live_tick, end_tick, last_tick });
         }
         Timeline { rounds }
     }
@@ -146,6 +151,20 @@ mod tests {
         assert_eq!(number_at(110), Some(2));
         assert_eq!(number_at(205), Some(2));
         assert_eq!(number_at(206), None);
+    }
+
+    #[test]
+    fn a_round_goes_live_at_the_end_of_its_freeze_time() {
+        let timeline = Timeline::from_events(&[
+            event("round_start", 0),
+            event("round_freeze_end", 40),
+            round_end(100, 1),
+            event("round_start", 110),
+            round_end(200, 2),
+        ]);
+
+        let live_ticks: Vec<i32> = timeline.rounds.iter().map(|round| round.live_tick).collect();
+        assert_eq!(live_ticks, vec![40, 110]);
     }
 
     #[test]
