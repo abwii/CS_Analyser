@@ -10,6 +10,11 @@ services:
     build:
       context: .
       dockerfile: apps/web/Dockerfile
+      args:
+        VITE_LEGAL_PUBLISHER: ${LEGAL_PUBLISHER:-}
+        VITE_LEGAL_CONTACT_EMAIL: ${LEGAL_CONTACT_EMAIL:?set LEGAL_CONTACT_EMAIL}
+        VITE_LEGAL_HOST: ${LEGAL_HOST:?set LEGAL_HOST}
+        VITE_LEGAL_DATA_COUNTRY: ${LEGAL_DATA_COUNTRY:?set LEGAL_DATA_COUNTRY}
     restart: unless-stopped
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS}
