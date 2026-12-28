@@ -28,6 +28,7 @@ import (
 	"github.com/wbach/cs-analyser/apps/api/internal/health"
 	"github.com/wbach/cs-analyser/apps/api/internal/players"
 	"github.com/wbach/cs-analyser/apps/api/internal/preparation"
+	"github.com/wbach/cs-analyser/apps/api/internal/review"
 	"github.com/wbach/cs-analyser/apps/api/internal/steamauth"
 	"github.com/wbach/cs-analyser/apps/api/internal/teams"
 	"github.com/wbach/cs-analyser/apps/api/internal/upload"
@@ -156,6 +157,11 @@ func main() {
 	mux.Handle("GET /demos/{id}/grenades", guard.ReadDemo(demos.NewGrenadesHandler(pool)))
 	mux.Handle("GET /demos/{id}/replay", guard.ReadDemo(demos.NewReplayHandler(pool, cfg.PublicBaseURL)))
 	mux.Handle("GET /demos/{id}/replay/rounds/{round}", guard.ReadDemo(demos.NewRoundReplayHandler(pool, s3Client)))
+	mux.Handle("GET /demos/{id}/review", guard.ReadDemo(review.NewDemoHandler(pool)))
+	mux.Handle("GET /notes", guard.SignedIn(review.NewListHandler(pool)))
+	mux.Handle("POST /teams/{id}/notes", demosRateLimiter.Middleware(guard.ReadTeam(review.NewCreateHandler(pool))))
+	mux.Handle("PUT /teams/{id}/notes/{noteId}/status", guard.ReadTeam(review.NewStatusHandler(pool)))
+	mux.Handle("DELETE /teams/{id}/notes/{noteId}", guard.ReadTeam(review.NewDeleteHandler(pool)))
 	mux.HandleFunc("GET /maps/{id}/image", admin.NewMapImageHandler(pool, s3Client, cfg.Bucket))
 	mux.Handle("/admin/", auth.RequireAuth(cfg.JWTSecret, auth.ScopeAdmin)(adminMux))
 

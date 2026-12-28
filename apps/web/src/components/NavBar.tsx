@@ -63,6 +63,9 @@ export function NavBar() {
               <Link to="/matches" className="text-slate-600 hover:text-slate-900">
                 Matches
               </Link>
+              <Link to="/review" className="text-slate-600 hover:text-slate-900">
+                Review
+              </Link>
               <Link to="/teams" className="text-slate-600 hover:text-slate-900">
                 Teams
               </Link>
