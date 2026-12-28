@@ -1,5 +1,6 @@
 use crate::demo::DemoData;
 use crate::error::BoxError;
+use crate::grenades::Grenade;
 use crate::spatial::PositionEvent;
 use crate::stats::PlayerStats;
 use crate::summary::RoundSummary;
@@ -17,12 +18,13 @@ pub async fn save_demo(
 ) -> Result<i64, BoxError> {
     let mut tx = pool.begin().await?;
     let demo_id = upsert_demo(&mut tx, bucket, key, data).await?;
-    for table in ["player_stats", "player_positions", "demo_rounds"] {
+    for table in ["player_stats", "player_positions", "demo_rounds", "demo_grenades"] {
         sqlx::query(&format!("DELETE FROM {table} WHERE demo_id = $1")).bind(demo_id).execute(&mut *tx).await?;
     }
     insert_player_stats(&mut tx, demo_id, player_stats).await?;
     insert_positions(&mut tx, demo_id, &data.positions).await?;
     insert_rounds(&mut tx, demo_id, &data.rounds).await?;
+    insert_grenades(&mut tx, demo_id, &data.grenades).await?;
     tx.commit().await?;
     Ok(demo_id)
 }
@@ -132,6 +134,50 @@ async fn insert_rounds(conn: &mut PgConnection, demo_id: i64, rounds: &[RoundSum
         .bind(format!("{:?}", round.defense.buy).to_lowercase())
         .execute(&mut *conn)
         .await?;
+    }
+
+    Ok(())
+}
+
+async fn insert_grenades(conn: &mut PgConnection, demo_id: i64, grenades: &[Grenade]) -> Result<(), BoxError> {
+    for (index, grenade) in grenades.iter().enumerate() {
+        let number = index as i32 + 1;
+        let mut query = sqlx::query(
+            "INSERT INTO demo_grenades (demo_id, number, round, kind, steamid, team, damage,
+                 thrown_seconds, thrown_x, thrown_y, thrown_z, thrown_callout,
+                 landed_seconds, landed_x, landed_y, landed_z, landed_callout)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)",
+        )
+        .bind(demo_id)
+        .bind(number)
+        .bind(grenade.round as i32)
+        .bind(format!("{:?}", grenade.kind).to_lowercase())
+        .bind(grenade.thrower_id as i64)
+        .bind(format!("{:?}", grenade.team).to_lowercase())
+        .bind(grenade.damage as i32);
+        for spot in [&grenade.thrown, &grenade.landed] {
+            let spot = spot.as_ref();
+            query = query
+                .bind(spot.map(|spot| spot.seconds))
+                .bind(spot.map(|spot| spot.position.x))
+                .bind(spot.map(|spot| spot.position.y))
+                .bind(spot.map(|spot| spot.position.z))
+                .bind(spot.and_then(|spot| spot.callout.as_deref()));
+        }
+        query.execute(&mut *conn).await?;
+
+        for blind in &grenade.blinds {
+            sqlx::query(
+                "INSERT INTO demo_grenade_blinds (demo_id, number, steamid, seconds, enemy) VALUES ($1, $2, $3, $4, $5)",
+            )
+            .bind(demo_id)
+            .bind(number)
+            .bind(blind.player_id as i64)
+            .bind(blind.seconds)
+            .bind(blind.enemy)
+            .execute(&mut *conn)
+            .await?;
+        }
     }
 
     Ok(())

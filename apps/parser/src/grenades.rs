@@ -1,0 +1,482 @@
+//! Grenades thrown during a match: from where, to where, and what they did.
+
+use std::collections::{HashMap, VecDeque};
+
+use demoparser2::second_pass::game_events::{EventField, GameEvent};
+
+use crate::demo::{field_f64, field_i64, field_string, field_u64, LAST_PLACE_NAME};
+use crate::rounds::{Round, Timeline};
+use crate::spatial::{PositionEvent, Team, Vec3, TICK_RATE};
+use crate::stats::PlayerId;
+
+/// Events to request from the demo, on top of `player_hurt` and `player_death`.
+pub const GRENADE_EVENTS: [&str; 6] = [
+    "weapon_fire",
+    "smokegrenade_detonate",
+    "flashbang_detonate",
+    "hegrenade_detonate",
+    "inferno_startburn",
+    "player_blind",
+];
+
+/// The slowest smokes bounce for about 12 seconds before they pop. A throw
+/// older than that never landed, like a molotov that burns out in the air.
+const MAX_FLIGHT_TICKS: i32 = 15 * TICK_RATE;
+
+const MAX_BURN_TICKS: i32 = 8 * TICK_RATE;
+
+/// Beyond this distance, in game units, the closest known position says little
+/// about where a grenade landed.
+const MAX_CALLOUT_DISTANCE: f64 = 500.0;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum GrenadeKind {
+    Smoke,
+    Flash,
+    He,
+    /// Incendiary grenades included.
+    Molotov,
+}
+
+/// Where and when a grenade was thrown, or landed.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Spot {
+    /// Seconds since the end of the freeze time.
+    pub seconds: f64,
+    pub position: Vec3,
+    pub callout: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Blind {
+    pub player_id: PlayerId,
+    pub seconds: f64,
+    pub enemy: bool,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Grenade {
+    pub round: u32,
+    pub kind: GrenadeKind,
+    pub thrower_id: PlayerId,
+    pub team: Team,
+    /// None when it fell from the hand of a dying player.
+    pub thrown: Option<Spot>,
+    /// None when it never went off.
+    pub landed: Option<Spot>,
+    /// Health taken from enemies.
+    pub damage: i64,
+    pub blinds: Vec<Blind>,
+}
+
+/// A grenade being put together, with the ticks used to match events.
+struct Tracked {
+    grenade: Grenade,
+    thrown_tick: Option<i32>,
+    landed_tick: Option<i32>,
+    entity_id: Option<i64>,
+}
+
+pub fn extract_grenades(
+    timeline: &Timeline,
+    game_events: &[GameEvent],
+    positions: &[PositionEvent],
+) -> Vec<Grenade> {
+    let mut events: Vec<&GameEvent> = game_events.iter().collect();
+    events.sort_by_key(|event| event.tick);
+
+    let mut tracked: Vec<Tracked> = Vec::new();
+    // Grenades of a kind all take the same time to go off, or close to it, so a
+    // player's first one to land is the first one they threw.
+    let mut in_flight: HashMap<(PlayerId, GrenadeKind), VecDeque<usize>> = HashMap::new();
+    for event in &events {
+        let (kind, is_throw) = match grenade_event(event) {
+            Some(found) => found,
+            None => continue,
+        };
+        let (round, thrower_id, team) = match (
+            timeline.round_at(event.tick),
+            field_u64(&event.fields, "user_steamid"),
+            field_team(&event.fields, "user_team_num"),
+        ) {
+            (Some(round), Some(thrower_id), Some(team)) => (round, thrower_id, team),
+            _ => continue,
+        };
+        // Players empty their pockets once a round is over.
+        if is_throw && event.tick > round.end_tick {
+            continue;
+        }
+        let queue = in_flight.entry((thrower_id, kind)).or_default();
+        let empty = Grenade { round: round.number, kind, thrower_id, team, thrown: None, landed: None, damage: 0, blinds: vec![] };
+
+        if is_throw {
+            let mut spot = match spot(event, round, ["user_X", "user_Y", "user_Z"]) {
+                Some(spot) => spot,
+                None => continue,
+            };
+            spot.callout = field_string(&event.fields, &format!("user_{LAST_PLACE_NAME}")).filter(|name| !name.is_empty());
+            queue.push_back(tracked.len());
+            let grenade = Grenade { thrown: Some(spot), ..empty };
+            tracked.push(Tracked { grenade, thrown_tick: Some(event.tick), landed_tick: None, entity_id: None });
+            continue;
+        }
+
+        let mut spot = match spot(event, round, ["x", "y", "z"]) {
+            Some(spot) => spot,
+            None => continue,
+        };
+        spot.callout = closest_callout(&spot.position, positions);
+        while queue.front().is_some_and(|&index| tracked[index].thrown_tick.is_some_and(|t| event.tick - t > MAX_FLIGHT_TICKS)) {
+            queue.pop_front();
+        }
+        let index = match queue.pop_front() {
+            Some(index) => index,
+            None if event.tick > round.end_tick => continue,
+            None => {
+                tracked.push(Tracked { grenade: empty, thrown_tick: None, landed_tick: None, entity_id: None });
+                tracked.len() - 1
+            }
+        };
+        let landed = &mut tracked[index];
+        // A grenade can go off once the next round has started: its time still
+        // counts from the round it was thrown in.
+        if let (Some(thrown), Some(thrown_tick)) = (&landed.grenade.thrown, landed.thrown_tick) {
+            spot.seconds = thrown.seconds + (event.tick - thrown_tick) as f64 / TICK_RATE as f64;
+        }
+        landed.grenade.landed = Some(spot);
+        landed.landed_tick = Some(event.tick);
+        landed.entity_id = field_i64(&event.fields, "entityid");
+    }
+
+    add_blinds(&mut tracked, &events, timeline);
+    add_damage(&mut tracked, &events, timeline);
+    tracked.into_iter().map(|tracked| tracked.grenade).collect()
+}
+
+/// The kind of grenade an event is about, and whether it is the throw.
+fn grenade_event(event: &GameEvent) -> Option<(GrenadeKind, bool)> {
+    match event.name.as_str() {
+        "smokegrenade_detonate" => Some((GrenadeKind::Smoke, false)),
+        "flashbang_detonate" => Some((GrenadeKind::Flash, false)),
+        "hegrenade_detonate" => Some((GrenadeKind::He, false)),
+        "inferno_startburn" => Some((GrenadeKind::Molotov, false)),
+        "weapon_fire" => match field_string(&event.fields, "weapon")?.as_str() {
+            "weapon_smokegrenade" => Some((GrenadeKind::Smoke, true)),
+            "weapon_flashbang" => Some((GrenadeKind::Flash, true)),
+            "weapon_hegrenade" => Some((GrenadeKind::He, true)),
+            "weapon_molotov" | "weapon_incgrenade" => Some((GrenadeKind::Molotov, true)),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+fn spot(event: &GameEvent, round: &Round, [x, y, z]: [&str; 3]) -> Option<Spot> {
+    Some(Spot {
+        seconds: (event.tick - round.live_tick) as f64 / TICK_RATE as f64,
+        position: Vec3 {
+            x: field_f64(&event.fields, x)?,
+            y: field_f64(&event.fields, y)?,
+            z: field_f64(&event.fields, z)?,
+        },
+        callout: None,
+    })
+}
+
+fn field_team(fields: &[EventField], name: &str) -> Option<Team> {
+    match field_i64(fields, name)? {
+        2 => Some(Team::Attack),
+        3 => Some(Team::Defense),
+        _ => None,
+    }
+}
+
+/// The game only names the area a player stands in. The players of the demo
+/// have been about everywhere, so the closest of them names the spot.
+fn closest_callout(spot: &Vec3, positions: &[PositionEvent]) -> Option<String> {
+    let squared_distance = |p: &PositionEvent| {
+        (p.position.x - spot.x).powi(2) + (p.position.y - spot.y).powi(2) + (p.position.z - spot.z).powi(2)
+    };
+    positions
+        .iter()
+        .filter(|p| p.callout.is_some())
+        .map(|p| (squared_distance(p), p))
+        .filter(|(distance, _)| *distance <= MAX_CALLOUT_DISTANCE.powi(2))
+        .min_by(|(a, _), (b, _)| a.total_cmp(b))
+        .and_then(|(_, p)| p.callout.clone())
+}
+
+fn add_blinds(tracked: &mut [Tracked], events: &[&GameEvent], timeline: &Timeline) {
+    let flashes: HashMap<(i64, i32), usize> = tracked
+        .iter()
+        .enumerate()
+        .filter(|(_, t)| t.grenade.kind == GrenadeKind::Flash)
+        .filter_map(|(index, t)| Some(((t.entity_id?, t.landed_tick?), index)))
+        .collect();
+    // The game also reports the dead, who are only watching.
+    let mut died_in: HashMap<PlayerId, u32> = HashMap::new();
+    for event in events {
+        let round = timeline.round_at(event.tick).map(|round| round.number);
+        if event.name == "player_death" {
+            if let (Some(victim_id), Some(round)) = (field_u64(&event.fields, "user_steamid"), round) {
+                died_in.insert(victim_id, round);
+            }
+        }
+        if event.name != "player_blind" {
+            continue;
+        }
+        let blind = (|| {
+            let index = *flashes.get(&(field_i64(&event.fields, "entityid")?, event.tick))?;
+            let team = field_team(&event.fields, "user_team_num")?;
+            let blind = Blind {
+                player_id: field_u64(&event.fields, "user_steamid")?,
+                seconds: field_f64(&event.fields, "blind_duration")?,
+                enemy: team != tracked[index].grenade.team,
+            };
+            if round.is_some() && died_in.get(&blind.player_id).copied() == round {
+                return None;
+            }
+            Some((index, blind))
+        })();
+        if let Some((index, blind)) = blind {
+            tracked[index].grenade.blinds.push(blind);
+        }
+    }
+}
+
+fn add_damage(tracked: &mut [Tracked], events: &[&GameEvent], timeline: &Timeline) {
+    let mut health: HashMap<(u32, PlayerId), i64> = HashMap::new();
+    for event in events.iter().filter(|event| event.name == "player_hurt") {
+        let fields = &event.fields;
+        let (round, victim_id, left) =
+            match (timeline.round_at(event.tick), field_u64(fields, "user_steamid"), field_i64(fields, "health")) {
+                (Some(round), Some(victim_id), Some(left)) => (round.number, victim_id, left),
+                _ => continue,
+            };
+        // The event gives the raw damage, which may exceed the health left.
+        let before = health.insert((round, victim_id), left).unwrap_or(100);
+
+        let kind = match field_string(fields, "weapon").as_deref() {
+            Some("hegrenade") => GrenadeKind::He,
+            Some("inferno") | Some("molotov") => GrenadeKind::Molotov,
+            _ => continue,
+        };
+        let thrower_id = field_u64(fields, "attacker_steamid");
+        let victim_team = field_team(fields, "user_team_num");
+        let effect_ticks = if kind == GrenadeKind::He { 1 } else { MAX_BURN_TICKS };
+        let source = tracked.iter_mut().rev().find(|t| {
+            t.grenade.kind == kind
+                && Some(t.grenade.thrower_id) == thrower_id
+                && t.landed_tick.is_some_and(|landed| (-1..=effect_ticks).contains(&(event.tick - landed)))
+        });
+        if let Some(source) = source.filter(|t| victim_team.is_some_and(|team| team != t.grenade.team)) {
+            source.grenade.damage += before - left;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use demoparser2::second_pass::variants::Variant;
+
+    const THROWER: PlayerId = 1;
+    const ENEMY: PlayerId = 11;
+
+    fn timeline() -> Timeline {
+        let round = |number, start_tick| Round {
+            number,
+            start_tick,
+            live_tick: start_tick,
+            end_tick: start_tick + 6400,
+            last_tick: start_tick + 9999,
+        };
+        Timeline { rounds: vec![round(1, 0), round(2, 10_000)] }
+    }
+
+    fn event(name: &str, tick: i32, fields: Vec<(&str, Variant)>) -> GameEvent {
+        let fields =
+            fields.into_iter().map(|(name, data)| EventField { name: name.to_string(), data: Some(data) }).collect();
+        GameEvent { name: name.to_string(), fields, tick }
+    }
+
+    fn throw(tick: i32, weapon: &str, x: f32) -> GameEvent {
+        event(
+            "weapon_fire",
+            tick,
+            vec![
+                ("weapon", Variant::String(weapon.to_string())),
+                ("user_steamid", Variant::U64(THROWER)),
+                ("user_team_num", Variant::U32(2)),
+                ("user_X", Variant::F32(x)),
+                ("user_Y", Variant::F32(0.0)),
+                ("user_Z", Variant::F32(0.0)),
+                ("user_last_place_name", Variant::String("TSpawn".to_string())),
+            ],
+        )
+    }
+
+    fn landing(name: &str, tick: i32, x: f32) -> GameEvent {
+        event(
+            name,
+            tick,
+            vec![
+                ("entityid", Variant::I32(tick)),
+                ("user_steamid", Variant::U64(THROWER)),
+                ("user_team_num", Variant::U32(2)),
+                ("x", Variant::F32(x)),
+                ("y", Variant::F32(0.0)),
+                ("z", Variant::F32(0.0)),
+            ],
+        )
+    }
+
+    fn hurt(tick: i32, weapon: &str, victim: PlayerId, victim_team: u32, health_left: i32) -> GameEvent {
+        event(
+            "player_hurt",
+            tick,
+            vec![
+                ("weapon", Variant::String(weapon.to_string())),
+                ("attacker_steamid", Variant::U64(THROWER)),
+                ("user_steamid", Variant::U64(victim)),
+                ("user_team_num", Variant::U32(victim_team)),
+                ("health", Variant::I32(health_left)),
+            ],
+        )
+    }
+
+    fn seen_at(x: f64, callout: &str) -> PositionEvent {
+        PositionEvent {
+            round: 1,
+            live_tick: 0,
+            tick: 0,
+            team: Team::Attack,
+            player_id: THROWER,
+            position: Vec3 { x, y: 0.0, z: 0.0 },
+            callout: Some(callout.to_string()),
+            equipment_value: 0,
+            money: 0,
+        }
+    }
+
+    #[test]
+    fn a_throw_is_matched_with_its_landing() {
+        let events = [
+            throw(640, "weapon_smokegrenade", 10.0),
+            throw(704, "weapon_smokegrenade", 20.0),
+            throw(710, "weapon_incgrenade", 30.0),
+            landing("smokegrenade_detonate", 768, 1000.0),
+            landing("smokegrenade_detonate", 832, 5000.0),
+        ];
+        let positions = [seen_at(0.0, "TSpawn"), seen_at(1100.0, "Middle")];
+
+        let grenades = extract_grenades(&timeline(), &events, &positions);
+
+        assert_eq!(grenades.len(), 3);
+        let (first, second, molotov) = (&grenades[0], &grenades[1], &grenades[2]);
+        let thrown = first.thrown.as_ref().unwrap();
+        assert_eq!((thrown.seconds, thrown.position.x, thrown.callout.as_deref()), (10.0, 10.0, Some("TSpawn")));
+        let landed = first.landed.as_ref().unwrap();
+        assert_eq!((landed.seconds, landed.position.x, landed.callout.as_deref()), (12.0, 1000.0, Some("Middle")));
+        // Nobody has ever been near the second one.
+        assert_eq!(second.landed.as_ref().unwrap().callout, None);
+        assert_eq!((molotov.kind, molotov.landed.as_ref()), (GrenadeKind::Molotov, None));
+    }
+
+    #[test]
+    fn a_throw_that_never_landed_does_not_shift_the_next_ones() {
+        let events = [
+            throw(100, "weapon_molotov", 1.0),
+            throw(5000, "weapon_molotov", 2.0),
+            landing("inferno_startburn", 5090, 3.0),
+        ];
+
+        let grenades = extract_grenades(&timeline(), &events, &[]);
+
+        assert_eq!(grenades.len(), 2);
+        assert_eq!(grenades[0].landed, None);
+        assert!(grenades[1].landed.is_some());
+    }
+
+    #[test]
+    fn a_grenade_dropped_by_a_dying_player_has_no_throw() {
+        let grenades = extract_grenades(&timeline(), &[landing("hegrenade_detonate", 640, 3.0)], &[]);
+        assert_eq!(grenades.len(), 1);
+        assert_eq!(grenades[0].thrown, None);
+    }
+
+    #[test]
+    fn grenades_thrown_once_the_round_is_over_are_ignored() {
+        let events = [
+            throw(6000, "weapon_smokegrenade", 1.0),
+            throw(6500, "weapon_flashbang", 2.0),
+            landing("flashbang_detonate", 6610, 2.0),
+            landing("smokegrenade_detonate", 6000 + 640, 1.0),
+        ];
+
+        let grenades = extract_grenades(&timeline(), &events, &[]);
+
+        assert_eq!(grenades.len(), 1);
+        assert_eq!(grenades[0].kind, GrenadeKind::Smoke);
+        assert_eq!(grenades[0].landed.as_ref().unwrap().seconds, 103.75);
+    }
+
+    #[test]
+    fn blinds_go_to_the_flash_that_caused_them() {
+        let blind = |tick, entity, victim, team| {
+            event(
+                "player_blind",
+                tick,
+                vec![
+                    ("entityid", Variant::I32(entity)),
+                    ("user_steamid", Variant::U64(victim)),
+                    ("user_team_num", Variant::U32(team)),
+                    ("blind_duration", Variant::F32(2.5)),
+                ],
+            )
+        };
+        let events = [
+            throw(100, "weapon_flashbang", 1.0),
+            throw(120, "weapon_flashbang", 1.0),
+            landing("flashbang_detonate", 210, 1.0),
+            landing("flashbang_detonate", 230, 1.0),
+            blind(230, 230, ENEMY, 3),
+            blind(230, 230, 2, 2),
+            // Already dead.
+            event("player_death", 220, vec![("user_steamid", Variant::U64(12))]),
+            blind(230, 230, 12, 3),
+            // Same entity number, reused later on.
+            blind(900, 230, ENEMY, 3),
+        ];
+
+        let grenades = extract_grenades(&timeline(), &events, &[]);
+
+        assert_eq!(grenades[0].blinds, vec![]);
+        assert_eq!(
+            grenades[1].blinds,
+            vec![
+                Blind { player_id: ENEMY, seconds: 2.5, enemy: true },
+                Blind { player_id: 2, seconds: 2.5, enemy: false },
+            ],
+        );
+    }
+
+    #[test]
+    fn damage_is_what_enemies_really_lost() {
+        let events = [
+            throw(100, "weapon_hegrenade", 1.0),
+            throw(150, "weapon_molotov", 1.0),
+            hurt(200, "ak47", ENEMY, 3, 30),
+            landing("hegrenade_detonate", 210, 1.0),
+            hurt(210, "hegrenade", ENEMY, 3, 0),
+            hurt(210, "hegrenade", 2, 2, 60),
+            landing("inferno_startburn", 240, 1.0),
+            hurt(300, "inferno", 12, 3, 92),
+            hurt(310, "inferno", 12, 3, 80),
+        ];
+
+        let grenades = extract_grenades(&timeline(), &events, &[]);
+
+        assert_eq!((grenades[0].damage, grenades[1].damage), (30, 20));
+    }
+}

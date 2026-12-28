@@ -3,6 +3,7 @@ pub mod config;
 pub mod db;
 pub mod demo;
 pub mod error;
+pub mod grenades;
 pub mod queue;
 pub mod rounds;
 pub mod spatial;
