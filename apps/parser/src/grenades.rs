@@ -2,9 +2,9 @@
 
 use std::collections::{HashMap, VecDeque};
 
-use demoparser2::second_pass::game_events::{EventField, GameEvent};
+use demoparser2::second_pass::game_events::GameEvent;
 
-use crate::demo::{field_f64, field_i64, field_string, field_u64, LAST_PLACE_NAME};
+use crate::demo::{field_f64, field_i64, field_string, field_team, field_u64, LAST_PLACE_NAME};
 use crate::rounds::{Round, Timeline};
 use crate::spatial::{PositionEvent, Team, Vec3, TICK_RATE};
 use crate::stats::PlayerId;
@@ -173,7 +173,7 @@ fn grenade_event(event: &GameEvent) -> Option<(GrenadeKind, bool)> {
 
 fn spot(event: &GameEvent, round: &Round, [x, y, z]: [&str; 3]) -> Option<Spot> {
     Some(Spot {
-        seconds: (event.tick - round.live_tick) as f64 / TICK_RATE as f64,
+        seconds: round.seconds_at(event.tick),
         position: Vec3 {
             x: field_f64(&event.fields, x)?,
             y: field_f64(&event.fields, y)?,
@@ -181,14 +181,6 @@ fn spot(event: &GameEvent, round: &Round, [x, y, z]: [&str; 3]) -> Option<Spot> 
         },
         callout: None,
     })
-}
-
-fn field_team(fields: &[EventField], name: &str) -> Option<Team> {
-    match field_i64(fields, name)? {
-        2 => Some(Team::Attack),
-        3 => Some(Team::Defense),
-        _ => None,
-    }
 }
 
 /// The game only names the area a player stands in. The players of the demo
@@ -278,6 +270,7 @@ fn add_damage(tracked: &mut [Tracked], events: &[&GameEvent], timeline: &Timelin
 #[cfg(test)]
 mod tests {
     use super::*;
+    use demoparser2::second_pass::game_events::EventField;
     use demoparser2::second_pass::variants::Variant;
 
     const THROWER: PlayerId = 1;
@@ -356,6 +349,7 @@ mod tests {
             callout: Some(callout.to_string()),
             equipment_value: 0,
             money: 0,
+            inventory: vec![],
         }
     }
 

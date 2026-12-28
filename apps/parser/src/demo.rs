@@ -1,7 +1,9 @@
 use crate::error::BoxError;
 use crate::grenades::{self, Grenade, GRENADE_EVENTS};
+use crate::kills::{self, Kill};
+use crate::loadouts::{self, PlayerRound};
 use crate::rounds::{Timeline, TOTAL_ROUNDS_PLAYED};
-use crate::spatial;
+use crate::spatial::{self, Team};
 use crate::stats;
 use crate::summary;
 use ahash::AHashMap;
@@ -47,6 +49,8 @@ pub struct DemoData {
     pub positions: Vec<spatial::PositionEvent>,
     pub rounds: Vec<summary::RoundSummary>,
     pub grenades: Vec<Grenade>,
+    pub duels: Vec<Kill>,
+    pub player_rounds: Vec<PlayerRound>,
     pub map_name: Option<String>,
 }
 
@@ -65,6 +69,7 @@ const TEAM_ROUNDS_TOTAL: &str = "team_rounds_total";
 pub(crate) const LAST_PLACE_NAME: &str = "last_place_name";
 const EQUIPMENT_VALUE: &str = "current_equip_value";
 const MONEY: &str = "balance";
+const INVENTORY: &str = "inventory";
 const TEAM_NUM_TERRORIST: i64 = 2;
 const TEAM_NUM_CT: i64 = 3;
 
@@ -78,7 +83,7 @@ pub fn extract(demo_bytes: &[u8]) -> Result<DemoData, BoxError> {
         ["X", "Y", "Z", "team_num", LAST_PLACE_NAME].iter().map(|name| name.to_string()).collect();
     let real_event_props = rm_user_friendly_names(&event_prop_friendly_names)?;
     let position_prop_friendly_names: Vec<String> =
-        ["X", "Y", "Z", "team_num", "is_alive", LAST_PLACE_NAME, EQUIPMENT_VALUE, MONEY]
+        ["X", "Y", "Z", "team_num", "is_alive", LAST_PLACE_NAME, EQUIPMENT_VALUE, MONEY, INVENTORY]
             .iter()
             .map(|name| name.to_string())
             .collect();
@@ -115,6 +120,7 @@ pub fn extract(demo_bytes: &[u8]) -> Result<DemoData, BoxError> {
     let output = event_parser.parse_demo(demo_bytes).map_err(|e| format!("{e}"))?;
 
     let timeline = Timeline::from_events(&output.game_events);
+    let duels = kills::extract_kills(&timeline, &output.game_events);
 
     // demoparser2 skips all per-tick entity collection whenever wanted_events is non-empty
     // (second_pass/collect_data.rs: collect_entities returns early in that case), so per-tick
@@ -127,7 +133,7 @@ pub fn extract(demo_bytes: &[u8]) -> Result<DemoData, BoxError> {
         wanted_prop_states: AHashMap::default(),
         wanted_events: vec![],
         parse_ents: true,
-        wanted_ticks: sampled_ticks(&timeline),
+        wanted_ticks: wanted_ticks(&timeline, &output.game_events),
         parse_projectiles: false,
         parse_grenades: false,
         parse_weapons: false,
@@ -176,12 +182,14 @@ pub fn extract(demo_bytes: &[u8]) -> Result<DemoData, BoxError> {
     let final_score = extract_final_score(&output.game_events);
 
     let match_events = extract_match_events(&output.game_events, &timeline);
-    let positions = spatial::sample_positions(extract_positions(&position_output, &timeline));
+    let positions = extract_positions(&position_output, &timeline);
+    let player_rounds = loadouts::summarize_player_rounds(&positions, &duels);
+    let positions = spatial::sample_positions(positions);
     let rounds = summary::summarize_rounds(&timeline, &output.game_events, &positions, &players);
     let grenades = grenades::extract_grenades(&timeline, &output.game_events, &positions);
     let map_name = output.header.as_ref().and_then(|header| header.get("map_name").cloned());
 
-    Ok(DemoData { players, final_score, kills, match_events, positions, rounds, grenades, map_name })
+    Ok(DemoData { players, final_score, kills, match_events, positions, rounds, grenades, duels, player_rounds, map_name })
 }
 
 fn extract_final_score(game_events: &[GameEvent]) -> FinalScore {
@@ -277,6 +285,18 @@ fn sampled_ticks(timeline: &Timeline) -> Vec<i32> {
     ticks
 }
 
+/// Sampled ticks, and those just before each death: what a player carries is
+/// gone once they are dead.
+fn wanted_ticks(timeline: &Timeline, game_events: &[GameEvent]) -> Vec<i32> {
+    let mut ticks = sampled_ticks(timeline);
+    for event in game_events.iter().filter(|event| event.name == "player_death") {
+        ticks.extend([event.tick - 2, event.tick - 1]);
+    }
+    ticks.sort_unstable();
+    ticks.dedup();
+    ticks
+}
+
 fn extract_positions(output: &DemoOutput, timeline: &Timeline) -> Vec<spatial::PositionEvent> {
     let prop_infos = &output.prop_controller.prop_infos;
     let team_num_id = match find_prop_id(prop_infos, "team_num") {
@@ -286,6 +306,7 @@ fn extract_positions(output: &DemoOutput, timeline: &Timeline) -> Vec<spatial::P
     let callout_id = find_prop_id(prop_infos, LAST_PLACE_NAME);
     let equipment_id = find_prop_id(prop_infos, EQUIPMENT_VALUE);
     let money_id = find_prop_id(prop_infos, MONEY);
+    let inventory_id = find_prop_id(prop_infos, INVENTORY);
 
     let mut positions = Vec::new();
 
@@ -299,6 +320,7 @@ fn extract_positions(output: &DemoOutput, timeline: &Timeline) -> Vec<spatial::P
         let callout_column = callout_id.and_then(|id| columns.get(&id));
         let equipment_column = equipment_id.and_then(|id| columns.get(&id));
         let money_column = money_id.and_then(|id| columns.get(&id));
+        let inventory_column = inventory_id.and_then(|id| columns.get(&id));
 
         let row_count = tick_column.and_then(|column| column.data.as_ref()).map(varvec_len).unwrap_or(0);
 
@@ -348,6 +370,7 @@ fn extract_positions(output: &DemoOutput, timeline: &Timeline) -> Vec<spatial::P
                 callout: column_string(callout_column, index).filter(|callout| !callout.is_empty()),
                 equipment_value: column_i64(equipment_column, index).unwrap_or(0),
                 money: column_i64(money_column, index).unwrap_or(0),
+                inventory: column_strings(inventory_column, index),
             });
         }
     }
@@ -411,6 +434,13 @@ fn column_string(column: Option<&PropColumn>, index: usize) -> Option<String> {
     }
 }
 
+fn column_strings(column: Option<&PropColumn>, index: usize) -> Vec<String> {
+    match column.and_then(|column| column.data.as_ref()) {
+        Some(VarVec::StringVec(v)) => v.get(index).cloned().unwrap_or_default(),
+        _ => vec![],
+    }
+}
+
 fn field(fields: &[EventField], name: &str) -> Option<Variant> {
     fields.iter().find(|f| f.name == name).and_then(|f| f.data.clone())
 }
@@ -422,9 +452,17 @@ pub(crate) fn field_string(fields: &[EventField], name: &str) -> Option<String> 
     }
 }
 
-fn field_bool(fields: &[EventField], name: &str) -> Option<bool> {
+pub(crate) fn field_bool(fields: &[EventField], name: &str) -> Option<bool> {
     match field(fields, name)? {
         Variant::Bool(b) => Some(b),
+        _ => None,
+    }
+}
+
+pub(crate) fn field_team(fields: &[EventField], name: &str) -> Option<Team> {
+    match field_i64(fields, name)? {
+        TEAM_NUM_TERRORIST => Some(Team::Attack),
+        TEAM_NUM_CT => Some(Team::Defense),
         _ => None,
     }
 }

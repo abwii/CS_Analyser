@@ -1325,6 +1325,37 @@ paths:
         "404":
           description: Team not found.
 
+  /teams/{id}/dossier:
+    get:
+      tags: [teams]
+      operationId: getTeamDossier
+      summary: How a team plays a map
+      description: >
+        Sites attacked, defensive positions, rotations, repeated grenades and
+        player roles, each with the rounds it comes from. Rounds of demos
+        parsed before kills and equipment were recorded count for less: they
+        have to be reprocessed.
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+        - name: map
+          in: query
+          required: true
+          schema: { type: string, example: de_dust2 }
+        - $ref: "#/components/parameters/MatchTypes"
+      responses:
+        "200":
+          description: Dossier, empty when the team never played the map.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamDossier"
+        "400":
+          description: Invalid team id, or no map.
+        "401":
+          description: Missing or invalid bearer token.
+        "404":
+          description: Team not found.
+
   /demos/{id}:
     put:
       tags: [demos]
@@ -1999,6 +2030,144 @@ components:
         players:
           type: array
           items: { $ref: "#/components/schemas/TeamPlayerLine" }
+
+    RoundReference:
+      type: object
+      description: A round seen from the team.
+      properties:
+        demoId: { type: string }
+        round: { type: integer }
+        playedAt: { type: string, format: date-time }
+        matchType: { $ref: "#/components/schemas/MatchType" }
+        side: { type: string, enum: [t, ct] }
+        buy: { type: string, enum: [pistol, eco, force, full] }
+        enemyBuy: { type: string, enum: [pistol, eco, force, full] }
+        won: { type: boolean }
+        durationSeconds: { type: number }
+
+    RoundShare:
+      type: object
+      description: How often something happened.
+      properties:
+        rounds:
+          type: array
+          items: { type: integer }
+          description: Where it happened, as positions in the list of rounds.
+        of: { type: integer, description: Rounds where it could have happened. }
+        percent: { type: integer, nullable: true, description: Null under the minimum sample. }
+
+    RoundTiming:
+      type: object
+      description: >
+        When something happened, in seconds. Early and late bound the middle
+        half of the rounds. All three are null under the minimum sample.
+      properties:
+        rounds:
+          type: array
+          items: { type: integer }
+        earlySeconds: { type: number, nullable: true }
+        medianSeconds: { type: number, nullable: true }
+        lateSeconds: { type: number, nullable: true }
+
+    ZoneShare:
+      type: object
+      properties:
+        zone: { type: string, example: LongDoors }
+        share: { $ref: "#/components/schemas/RoundShare" }
+
+    DossierPlan:
+      type: object
+      properties:
+        buy: { type: string, enum: [pistol, eco, force, full] }
+        rounds:
+          type: array
+          items: { type: integer }
+        won: { $ref: "#/components/schemas/RoundShare" }
+        sites:
+          type: array
+          description: Empty on the CT side.
+          items:
+            type: object
+            properties:
+              site: { type: string, enum: [A, B] }
+              share: { $ref: "#/components/schemas/RoundShare" }
+              won: { $ref: "#/components/schemas/RoundShare" }
+              entry: { $ref: "#/components/schemas/RoundTiming" }
+              plant: { $ref: "#/components/schemas/RoundTiming" }
+        zones:
+          type: array
+          description: Areas held early in the round. Empty on the T side.
+          items: { $ref: "#/components/schemas/ZoneShare" }
+
+    TeamDossier:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        mapName: { type: string }
+        matches: { type: integer }
+        minSample: { type: integer, description: Rounds under which no percentage nor time is given. }
+        rounds:
+          type: array
+          items: { $ref: "#/components/schemas/RoundReference" }
+        t:
+          type: array
+          items: { $ref: "#/components/schemas/DossierPlan" }
+        ct:
+          type: array
+          items: { $ref: "#/components/schemas/DossierPlan" }
+        setups:
+          type: array
+          description: Where each player starts on CT full buys, most predictable first.
+          items:
+            type: object
+            properties:
+              playerId: { type: string }
+              name: { type: string }
+              rounds:
+                type: array
+                items: { type: integer }
+              zones:
+                type: array
+                items: { $ref: "#/components/schemas/ZoneShare" }
+        rotations:
+          type: array
+          items:
+            type: object
+            properties:
+              site: { type: string, enum: [A, B] }
+              helped: { $ref: "#/components/schemas/RoundShare" }
+              delay: { $ref: "#/components/schemas/RoundTiming" }
+        utility:
+          type: array
+          description: Grenades landing in the same area at the same moment in several rounds.
+          items:
+            type: object
+            properties:
+              side: { type: string, enum: [t, ct] }
+              kind: { type: string, enum: [smoke, flash, he, molotov] }
+              zone: { type: string }
+              from: { type: string }
+              earliestSeconds: { type: number }
+              latestSeconds: { type: number }
+              share: { $ref: "#/components/schemas/RoundShare" }
+              players:
+                type: array
+                items: { type: string }
+        players:
+          type: array
+          items:
+            type: object
+            properties:
+              playerId: { type: string }
+              name: { type: string }
+              rounds: { type: integer }
+              awpT: { $ref: "#/components/schemas/RoundShare" }
+              awpCt: { $ref: "#/components/schemas/RoundShare" }
+              openingKills: { $ref: "#/components/schemas/RoundShare" }
+              openingDeaths: { $ref: "#/components/schemas/RoundShare" }
+              lastAlive: { $ref: "#/components/schemas/RoundShare" }
+              clutchesWon: { $ref: "#/components/schemas/RoundShare" }
 
     TeamInput:
       type: object

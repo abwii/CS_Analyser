@@ -37,6 +37,7 @@ pub struct PositionEvent {
     pub callout: Option<String>,
     pub equipment_value: i64,
     pub money: i64,
+    pub inventory: Vec<String>,
 }
 
 impl PositionEvent {
@@ -177,6 +178,7 @@ mod tests {
             callout: None,
             equipment_value: 0,
             money: 0,
+            inventory: vec![],
         }
     }
 

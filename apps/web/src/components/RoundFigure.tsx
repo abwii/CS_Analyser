@@ -1,0 +1,66 @@
+import { formatClock, formatRounds } from '../lib/rounds'
+import type { RoundShare, RoundTiming } from '../types'
+
+/** Opens the rounds behind a figure, given by their position in the list. */
+export type ShowRounds = (title: string, rounds: number[]) => void
+
+const BUTTON = 'whitespace-nowrap text-left underline decoration-slate-300 underline-offset-2 hover:decoration-slate-900 print:no-underline'
+
+interface ShareFigureProps {
+  share: RoundShare
+  title: string
+  onShow: ShowRounds
+}
+
+/** A percentage with its sample. Under the minimum sample, only the count. */
+export function ShareFigure({ share, title, onShow }: ShareFigureProps) {
+  const count = `${share.rounds.length} of ${share.of}`
+  if (share.rounds.length === 0) {
+    return <span className="whitespace-nowrap text-slate-400">{share.percent === null ? count : `0% (${count})`}</span>
+  }
+  return (
+    <button type="button" onClick={() => onShow(title, share.rounds)} className={BUTTON}>
+      {share.percent === null ? (
+        <span className="text-slate-400" title="Too few rounds to conclude">
+          {count}
+        </span>
+      ) : (
+        <>
+          <span className="font-medium text-slate-900">{share.percent}%</span> <span className="text-slate-500">({count})</span>
+        </>
+      )}
+    </button>
+  )
+}
+
+interface TimingFigureProps {
+  timing: RoundTiming
+  title: string
+  onShow: ShowRounds
+  /** Defaults to the clock of the round. */
+  format?: (seconds: number) => string
+}
+
+/** The usual moment, with the range half of the rounds fall in. */
+export function TimingFigure({ timing, title, onShow, format = formatClock }: TimingFigureProps) {
+  if (timing.rounds.length === 0) {
+    return <span className="text-slate-400">Never</span>
+  }
+  const { earlySeconds: early, medianSeconds: median, lateSeconds: late } = timing
+  return (
+    <button type="button" onClick={() => onShow(title, timing.rounds)} className={BUTTON}>
+      {early === null || median === null || late === null ? (
+        <span className="text-slate-400" title="Too few rounds to conclude">
+          {formatRounds(timing.rounds.length)}
+        </span>
+      ) : (
+        <>
+          <span className="font-medium text-slate-900">{format(median)}</span>{' '}
+          <span className="text-slate-500">
+            ({format(early)} to {format(late)}, {formatRounds(timing.rounds.length)})
+          </span>
+        </>
+      )}
+    </button>
+  )
+}

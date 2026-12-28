@@ -50,7 +50,7 @@ export function NavBar() {
   }
 
   return (
-    <nav className="border-b border-slate-200 bg-white px-4 py-2 text-sm">
+    <nav className="border-b border-slate-200 bg-white px-4 py-2 text-sm print:hidden">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-4">
           <span className="font-semibold text-slate-900">CS Analyser</span>
