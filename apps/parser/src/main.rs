@@ -56,16 +56,7 @@ async fn process(
     let demo_bytes = validation::extract_demo_bytes(raw_bytes)?;
     let data = demo::extract(&demo_bytes)?;
 
-    let demo_id = db::insert_demo(pool, &upload.bucket, &upload.key, &data).await?;
-
     let player_stats = stats::compute_player_stats(&data.match_events);
-    db::insert_player_stats(pool, demo_id, &player_stats).await?;
-
-    if let Err(err) =
-        cache::invalidate_player_profiles(redis_client, player_stats.iter().map(|s| s.player_id)).await
-    {
-        eprintln!("failed to invalidate player profile cache: {err}");
-    }
 
     let mut sampled_positions = spatial::positions_at_interval(
         &data.positions,
@@ -80,7 +71,14 @@ async fn process(
         TICK_RATE,
     ));
 
-    db::insert_positions(pool, demo_id, &sampled_positions).await?;
+    let demo_id =
+        db::save_demo(pool, &upload.bucket, &upload.key, &data, &player_stats, &sampled_positions).await?;
+
+    if let Err(err) =
+        cache::invalidate_player_profiles(redis_client, player_stats.iter().map(|s| s.player_id)).await
+    {
+        eprintln!("failed to invalidate player profile cache: {err}");
+    }
 
     let event = cache::DemoProcessedEvent {
         demo_id: demo_id.to_string(),

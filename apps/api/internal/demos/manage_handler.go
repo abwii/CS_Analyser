@@ -21,7 +21,7 @@ type ObjectDeleter interface {
 }
 
 // NewReprocessHandler parses a stored demo again, for example after a change
-// in the stats computation. The worker updates the existing rows.
+// in the stats computation. The worker replaces the existing rows.
 func NewReprocessHandler(pool *pgxpool.Pool, enqueue EnqueueFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		bucket, key, ok := findDemoFile(w, r, pool, "SELECT s3_bucket, s3_key FROM demos WHERE id = $1")

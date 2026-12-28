@@ -1,4 +1,5 @@
 use crate::error::BoxError;
+use crate::rounds::{Timeline, TOTAL_ROUNDS_PLAYED};
 use crate::spatial;
 use crate::stats;
 use ahash::AHashMap;
@@ -51,17 +52,16 @@ const TEAM_NUM_CT: i64 = 3;
 pub fn extract(demo_bytes: &[u8]) -> Result<DemoData, BoxError> {
     let huffman_lookup_table = create_huffman_lookup_table();
 
-    let real_other_prop = rm_user_friendly_names(&vec![TEAM_ROUNDS_TOTAL.to_string()])?
-        .into_iter()
-        .next()
-        .ok_or("failed to resolve team_rounds_total prop")?;
+    let other_prop_friendly_names = vec![TEAM_ROUNDS_TOTAL.to_string(), TOTAL_ROUNDS_PLAYED.to_string()];
+    let real_other_props = rm_user_friendly_names(&other_prop_friendly_names)?;
 
     let player_prop_friendly_names = vec!["X".to_string(), "Y".to_string(), "Z".to_string(), "team_num".to_string()];
     let real_player_props = rm_user_friendly_names(&player_prop_friendly_names)?;
 
     let mut real_name_to_og_name = AHashMap::default();
-    real_name_to_og_name.insert(real_other_prop.clone(), TEAM_ROUNDS_TOTAL.to_string());
-    for (real_name, friendly_name) in real_player_props.iter().zip(&player_prop_friendly_names) {
+    let player_names = real_player_props.iter().zip(&player_prop_friendly_names);
+    let other_names = real_other_props.iter().zip(&other_prop_friendly_names);
+    for (real_name, friendly_name) in player_names.chain(other_names) {
         real_name_to_og_name.insert(real_name.clone(), friendly_name.clone());
     }
 
@@ -69,13 +69,14 @@ pub fn extract(demo_bytes: &[u8]) -> Result<DemoData, BoxError> {
         real_name_to_og_name: real_name_to_og_name.clone(),
         wanted_players: vec![],
         wanted_player_props: real_player_props.clone(),
-        wanted_other_props: vec![real_other_prop.clone()],
+        wanted_other_props: real_other_props,
         wanted_prop_states: AHashMap::default(),
         wanted_events: vec![
             "player_death".to_string(),
             "player_hurt".to_string(),
             "round_start".to_string(),
             "round_end".to_string(),
+            "cs_win_panel_match".to_string(),
         ],
         parse_ents: true,
         wanted_ticks: vec![],
@@ -100,7 +101,7 @@ pub fn extract(demo_bytes: &[u8]) -> Result<DemoData, BoxError> {
         real_name_to_og_name,
         wanted_players: vec![],
         wanted_player_props: real_player_props,
-        wanted_other_props: vec![real_other_prop],
+        wanted_other_props: vec![],
         wanted_prop_states: AHashMap::default(),
         wanted_events: vec![],
         parse_ents: true,
@@ -132,10 +133,12 @@ pub fn extract(demo_bytes: &[u8]) -> Result<DemoData, BoxError> {
     let mut players: Vec<Player> = players_by_steamid.into_values().collect();
     players.sort_by_key(|p| p.steamid);
 
+    let timeline = Timeline::from_events(&output.game_events);
+
     let mut kills: Vec<KillEvent> = output
         .game_events
         .iter()
-        .filter(|event| event.name == "player_death")
+        .filter(|event| event.name == "player_death" && timeline.round_at(event.tick).is_some())
         .map(|event| KillEvent {
             tick: event.tick,
             attacker_steamid: field_u64(&event.fields, "attacker_steamid"),
@@ -150,31 +153,11 @@ pub fn extract(demo_bytes: &[u8]) -> Result<DemoData, BoxError> {
 
     let final_score = extract_final_score(&output.game_events);
 
-    let round_starts = round_starts_from_events(&output.game_events);
-    let match_events = extract_match_events(&output.game_events, &round_starts);
-    let positions = extract_positions(&position_output, &round_starts);
+    let match_events = extract_match_events(&output.game_events, &timeline);
+    let positions = extract_positions(&position_output, &timeline);
     let map_name = output.header.as_ref().and_then(|header| header.get("map_name").cloned());
 
     Ok(DemoData { players, final_score, kills, match_events, positions, map_name })
-}
-
-fn round_starts_from_events(game_events: &[GameEvent]) -> Vec<i32> {
-    let mut ticks: Vec<i32> = game_events
-        .iter()
-        .filter(|event| event.name == "round_start")
-        .map(|event| event.tick)
-        .collect();
-    ticks.sort_unstable();
-    ticks
-}
-
-fn round_number_for_tick(round_starts: &[i32], tick: i32) -> u32 {
-    let count = round_starts.iter().filter(|&&start| start <= tick).count() as u32;
-    count.max(1)
-}
-
-fn round_start_tick_for_round(round_starts: &[i32], round: u32) -> i64 {
-    round_starts.get((round - 1) as usize).copied().unwrap_or(0) as i64
 }
 
 fn extract_final_score(game_events: &[GameEvent]) -> FinalScore {
@@ -193,7 +176,7 @@ fn extract_final_score(game_events: &[GameEvent]) -> FinalScore {
     }
 }
 
-fn extract_match_events(game_events: &[GameEvent], round_starts: &[i32]) -> Vec<stats::MatchEvent> {
+fn extract_match_events(game_events: &[GameEvent], timeline: &Timeline) -> Vec<stats::MatchEvent> {
     let mut events = Vec::new();
 
     // Opening duels depend on the order of kills within a round, and the
@@ -202,6 +185,10 @@ fn extract_match_events(game_events: &[GameEvent], round_starts: &[i32]) -> Vec<
     game_events.sort_by_key(|event| event.tick);
 
     for event in game_events {
+        let round = match timeline.round_at(event.tick) {
+            Some(round) => round.number,
+            None => continue,
+        };
         match event.name.as_str() {
             "player_death" => {
                 let victim_id = match field_u64(&event.fields, "user_steamid") {
@@ -212,7 +199,6 @@ fn extract_match_events(game_events: &[GameEvent], round_starts: &[i32]) -> Vec<
                 let attacker_id = field_u64(&event.fields, "attacker_steamid");
                 let attacker_team = field_i64(&event.fields, "attacker_team_num").map(|team| team as u8);
                 let assister_id = field_u64(&event.fields, "assister_steamid");
-                let round = round_number_for_tick(round_starts, event.tick);
 
                 events.push(stats::MatchEvent::Kill(stats::KillEvent {
                     round,
@@ -236,7 +222,6 @@ fn extract_match_events(game_events: &[GameEvent], round_starts: &[i32]) -> Vec<
                 let attacker_team = field_i64(&event.fields, "attacker_team_num").map(|team| team as u8);
                 let victim_team = field_i64(&event.fields, "user_team_num").map(|team| team as u8);
                 let damage = field_i64(&event.fields, "dmg_health").unwrap_or(0).max(0) as u32;
-                let round = round_number_for_tick(round_starts, event.tick);
 
                 events.push(stats::MatchEvent::Damage(stats::DamageEvent {
                     round,
@@ -247,10 +232,7 @@ fn extract_match_events(game_events: &[GameEvent], round_starts: &[i32]) -> Vec<
                     damage,
                 }));
             }
-            "round_end" => {
-                let round = round_number_for_tick(round_starts, event.tick);
-                events.push(stats::MatchEvent::RoundEnd(stats::RoundEndEvent { round }));
-            }
+            "round_end" => events.push(stats::MatchEvent::RoundEnd(stats::RoundEndEvent { round })),
             _ => {}
         }
     }
@@ -258,7 +240,7 @@ fn extract_match_events(game_events: &[GameEvent], round_starts: &[i32]) -> Vec<
     events
 }
 
-fn extract_positions(output: &DemoOutput, round_starts: &[i32]) -> Vec<spatial::PositionEvent> {
+fn extract_positions(output: &DemoOutput, timeline: &Timeline) -> Vec<spatial::PositionEvent> {
     let team_num_id = match find_prop_id(&output.prop_controller.prop_infos, "team_num") {
         Some(id) => id,
         None => return vec![],
@@ -303,12 +285,14 @@ fn extract_positions(output: &DemoOutput, round_starts: &[i32]) -> Vec<spatial::
                 _ => continue,
             };
 
-            let round = round_number_for_tick(round_starts, tick);
-            let round_start_tick = round_start_tick_for_round(round_starts, round);
+            let round = match timeline.round_at(tick) {
+                Some(round) => round,
+                None => continue,
+            };
 
             positions.push(spatial::PositionEvent {
-                round,
-                round_start_tick,
+                round: round.number,
+                round_start_tick: round.start_tick as i64,
                 tick: tick as i64,
                 team,
                 player_id: *steamid,
@@ -391,7 +375,7 @@ fn field_u64(fields: &[EventField], name: &str) -> Option<u64> {
     }
 }
 
-fn field_i64(fields: &[EventField], name: &str) -> Option<i64> {
+pub(crate) fn field_i64(fields: &[EventField], name: &str) -> Option<i64> {
     match field(fields, name)? {
         Variant::I32(n) => Some(n as i64),
         Variant::U32(n) => Some(n as i64),
@@ -403,6 +387,7 @@ fn field_i64(fields: &[EventField], name: &str) -> Option<i64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::rounds::Round;
     use demoparser2::second_pass::collect_data::PropType;
 
     fn game_event(name: &str, tick: i32, fields: Vec<EventField>) -> GameEvent {
@@ -413,41 +398,17 @@ mod tests {
         EventField { name: name.to_string(), data: Some(data) }
     }
 
-    #[test]
-    fn round_starts_are_sorted_by_tick() {
-        let events = vec![
-            game_event("round_start", 500, vec![]),
-            game_event("round_start", 100, vec![]),
-            game_event("player_death", 200, vec![]),
-            game_event("round_start", 900, vec![]),
-        ];
-
-        assert_eq!(round_starts_from_events(&events), vec![100, 500, 900]);
-    }
-
-    #[test]
-    fn round_number_for_tick_is_one_indexed() {
-        let round_starts = vec![100, 500, 900];
-
-        assert_eq!(round_number_for_tick(&round_starts, 50), 1);
-        assert_eq!(round_number_for_tick(&round_starts, 100), 1);
-        assert_eq!(round_number_for_tick(&round_starts, 499), 1);
-        assert_eq!(round_number_for_tick(&round_starts, 500), 2);
-        assert_eq!(round_number_for_tick(&round_starts, 950), 3);
-    }
-
-    #[test]
-    fn round_number_for_tick_falls_back_to_one_when_no_round_starts() {
-        assert_eq!(round_number_for_tick(&[], 12345), 1);
-    }
-
-    #[test]
-    fn round_start_tick_for_round_looks_up_by_index() {
-        let round_starts = vec![100, 500, 900];
-
-        assert_eq!(round_start_tick_for_round(&round_starts, 1), 100);
-        assert_eq!(round_start_tick_for_round(&round_starts, 3), 900);
-        assert_eq!(round_start_tick_for_round(&round_starts, 4), 0);
+    /// Rounds starting at the given ticks, the last one never closed.
+    fn timeline(starts: &[i32]) -> Timeline {
+        let rounds = starts
+            .iter()
+            .enumerate()
+            .map(|(index, &start_tick)| {
+                let last_tick = starts.get(index + 1).map_or(i32::MAX, |next| next - 1);
+                Round { number: index as u32 + 1, start_tick, end_tick: last_tick, last_tick }
+            })
+            .collect();
+        Timeline { rounds }
     }
 
     #[test]
@@ -489,7 +450,7 @@ mod tests {
 
     #[test]
     fn extract_match_events_builds_kill_with_round_and_teams() {
-        let round_starts = vec![0];
+        let timeline = timeline(&[0]);
         let events = vec![game_event(
             "player_death",
             64,
@@ -502,7 +463,7 @@ mod tests {
             ],
         )];
 
-        let match_events = extract_match_events(&events, &round_starts);
+        let match_events = extract_match_events(&events, &timeline);
         assert_eq!(match_events.len(), 1);
 
         match &match_events[0] {
@@ -520,7 +481,7 @@ mod tests {
 
     #[test]
     fn extract_match_events_builds_kill_when_steamids_are_encoded_as_strings() {
-        let round_starts = vec![0];
+        let timeline = timeline(&[0]);
         let events = vec![game_event(
             "player_death",
             64,
@@ -533,7 +494,7 @@ mod tests {
             ],
         )];
 
-        let match_events = extract_match_events(&events, &round_starts);
+        let match_events = extract_match_events(&events, &timeline);
         assert_eq!(match_events.len(), 1);
 
         match &match_events[0] {
@@ -554,7 +515,7 @@ mod tests {
             vec![field_entry("user_steamid", Variant::U64(222))],
         )];
 
-        let match_events = extract_match_events(&events, &[0]);
+        let match_events = extract_match_events(&events, &timeline(&[0]));
         assert_eq!(match_events.len(), 1);
         match &match_events[0] {
             stats::MatchEvent::Kill(kill) => {
@@ -570,12 +531,12 @@ mod tests {
     fn extract_match_events_skips_kill_missing_victim_id() {
         let events = vec![game_event("player_death", 64, vec![])];
 
-        assert_eq!(extract_match_events(&events, &[0]).len(), 0);
+        assert_eq!(extract_match_events(&events, &timeline(&[0])).len(), 0);
     }
 
     #[test]
     fn extract_match_events_builds_damage_and_clamps_missing_amount() {
-        let round_starts = vec![0];
+        let timeline = timeline(&[0]);
         let events = vec![game_event(
             "player_hurt",
             64,
@@ -588,7 +549,7 @@ mod tests {
             ],
         )];
 
-        let match_events = extract_match_events(&events, &round_starts);
+        let match_events = extract_match_events(&events, &timeline);
         match &match_events[0] {
             stats::MatchEvent::Damage(damage) => {
                 assert_eq!(damage.round, 1);
@@ -605,7 +566,7 @@ mod tests {
     #[test]
     fn extract_match_events_are_ordered_by_tick() {
         let kill = |tick, victim| game_event("player_death", tick, vec![field_entry("user_steamid", Variant::U64(victim))]);
-        let match_events = extract_match_events(&[kill(200, 2), kill(100, 1)], &[0]);
+        let match_events = extract_match_events(&[kill(200, 2), kill(100, 1)], &timeline(&[0]));
 
         let victims: Vec<u64> = match_events
             .iter()
@@ -619,14 +580,23 @@ mod tests {
 
     #[test]
     fn extract_match_events_builds_round_end() {
-        let round_starts = vec![0, 1000];
+        let timeline = timeline(&[0, 1000]);
         let events = vec![game_event("round_end", 1500, vec![])];
 
-        let match_events = extract_match_events(&events, &round_starts);
+        let match_events = extract_match_events(&events, &timeline);
         match &match_events[0] {
             stats::MatchEvent::RoundEnd(round_end) => assert_eq!(round_end.round, 2),
             _ => panic!("expected a round end event"),
         }
+    }
+
+    #[test]
+    fn extract_match_events_skips_what_happens_outside_a_round() {
+        let kill = |tick| game_event("player_death", tick, vec![field_entry("user_steamid", Variant::U64(1))]);
+
+        let match_events = extract_match_events(&[kill(50), kill(150)], &timeline(&[100]));
+        assert_eq!(match_events.len(), 1);
+        assert!(matches!(&match_events[0], stats::MatchEvent::Kill(kill) if kill.tick == 150));
     }
 
     fn prop_info(id: u32, friendly_name: &str) -> PropInfo {
