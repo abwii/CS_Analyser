@@ -25,10 +25,10 @@ const cacheTTL = 60 * time.Second
 const setupSeconds = 20
 
 type Match struct {
-	DemoID    string    `json:"demoId"`
-	MapName   string    `json:"mapName"`
-	CreatedAt time.Time `json:"createdAt"`
-	Verdicts  []Verdict `json:"verdicts"`
+	DemoID   string    `json:"demoId"`
+	MapName  string    `json:"mapName"`
+	PlayedAt time.Time `json:"playedAt"`
+	Verdicts []Verdict `json:"verdicts"`
 }
 
 type Habits struct {
@@ -75,11 +75,11 @@ func loadHabits(ctx context.Context, pool *pgxpool.Pool, steamID int64) (Habits,
 	rows, err := pool.Query(
 		ctx,
 		`WITH recent AS (
-			SELECT ps.*, d.map_name, d.created_at AS played_at, d.team_t_score + d.team_ct_score AS score_rounds
+			SELECT ps.*, d.map_name, d.played_at, d.team_t_score + d.team_ct_score AS score_rounds
 			FROM player_stats ps
 			JOIN demos d ON d.id = ps.demo_id
 			WHERE ps.steamid = $1
-			ORDER BY d.created_at DESC, d.id DESC
+			ORDER BY d.played_at DESC, d.id DESC
 			LIMIT $2
 		), areas AS (
 			SELECT demo_id, count(*) AS setups
@@ -113,7 +113,7 @@ func loadHabits(ctx context.Context, pool *pgxpool.Pool, steamID int64) (Habits,
 		sample := Sample{Matches: 1}
 		var match Match
 		if err := rows.Scan(
-			&match.DemoID, &match.MapName, &match.CreatedAt,
+			&match.DemoID, &match.MapName, &match.PlayedAt,
 			&sample.Rounds, &sample.KAST, &sample.DPR, &sample.ADR,
 			&sample.Deaths, &sample.TradedDeaths, &sample.OpeningKills, &sample.OpeningDeaths,
 			&sample.SetupRounds, &sample.RepeatedSetups,

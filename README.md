@@ -39,7 +39,7 @@ flowchart LR
 
 ## Fonctionnalités principales
 
-* **Ingestion asynchrone :** upload de démos via l'API, traitement en file de messages SQS par un worker Rust scalable, avec notification temps réel (SSE) du frontend à la fin du traitement. Une démo déjà traitée peut être recalculée ou supprimée depuis la page des démos.
+* **Ingestion asynchrone :** upload de démos via l'API, traitement en file de messages SQS par un worker Rust scalable, avec notification temps réel (SSE) du frontend à la fin du traitement. Plusieurs démos s'envoient à la fois, un doublon est reconnu à l'empreinte de la démo, et la raison d'un échec est affichée. La date et le type du match (officiel, scrim ou matchmaking) sont modifiables et filtrent les stats d'équipe. Une démo déjà traitée peut être recalculée ou supprimée depuis la page des démos.
 * **Moteur statistique :** calcul du rating HLTV 2.0 (KPR, DPR, KAST, Impact, ADR) côté Rust à partir des événements extraits de la démo. Seuls les rounds qui comptent dans le score sont retenus : échauffement, knife et rounds annulés par un restart sont ignorés.
 * **Habitudes de jeu :** verdicts (bonnes et mauvaises habitudes) issus de règles métier à seuils explicites, par match et sur les 20 derniers, avec un rapport rédigé à partir de ces verdicts.
 * **Détail des rounds :** vainqueur, raison de fin, site et moment du plant, équipement et type d'achat de chaque équipe (pistol, eco, force ou full), consultables par l'API.

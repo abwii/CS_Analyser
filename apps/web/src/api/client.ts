@@ -40,8 +40,12 @@ export async function apiSend<T>(path: string, method: string, body: unknown): P
   return (response.status === 202 || response.status === 204 ? undefined : await response.json()) as T
 }
 
-export async function apiUpload<T>(path: string, file: File): Promise<T> {
+export async function apiUpload<T>(path: string, file: File, fields: Record<string, string> = {}): Promise<T> {
   const formData = new FormData()
+  // The API reads the form as it comes: the fields have to precede the file.
+  for (const [name, value] of Object.entries(fields)) {
+    formData.append(name, value)
+  }
   formData.append('file', file)
   const response = await fetch(`${API_BASE_URL}${path}`, {
     method: 'POST',

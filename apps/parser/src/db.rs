@@ -13,11 +13,12 @@ pub async fn save_demo(
     pool: &PgPool,
     bucket: &str,
     key: &str,
+    fingerprint: &str,
     data: &DemoData,
     player_stats: &[PlayerStats],
 ) -> Result<i64, BoxError> {
     let mut tx = pool.begin().await?;
-    let demo_id = upsert_demo(&mut tx, bucket, key, data).await?;
+    let demo_id = upsert_demo(&mut tx, bucket, key, fingerprint, data).await?;
     for table in ["player_stats", "player_positions", "demo_rounds", "demo_grenades"] {
         sqlx::query(&format!("DELETE FROM {table} WHERE demo_id = $1")).bind(demo_id).execute(&mut *tx).await?;
     }
@@ -29,20 +30,32 @@ pub async fn save_demo(
     Ok(demo_id)
 }
 
-async fn upsert_demo(conn: &mut PgConnection, bucket: &str, key: &str, data: &DemoData) -> Result<i64, BoxError> {
+/// The date and type of the match come from the upload. They are left alone
+/// when a demo is parsed again: someone may have corrected them since.
+async fn upsert_demo(
+    conn: &mut PgConnection,
+    bucket: &str,
+    key: &str,
+    fingerprint: &str,
+    data: &DemoData,
+) -> Result<i64, BoxError> {
     let players = serde_json::to_value(&data.players)?;
     let kills = serde_json::to_value(&data.kills)?;
 
     let demo_id = sqlx::query_scalar::<_, i64>(
-        "INSERT INTO demos (s3_bucket, s3_key, team_t_score, team_ct_score, winner, players, kills, map_name)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+        "INSERT INTO demos (s3_bucket, s3_key, team_t_score, team_ct_score, winner, players, kills, map_name, fingerprint,
+             played_at, match_type)
+         SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, coalesce(u.played_at, now()), coalesce(u.match_type, 'official')
+         FROM (SELECT 1) AS one
+         LEFT JOIN demo_uploads u ON u.s3_bucket = $1 AND u.s3_key = $2
          ON CONFLICT (s3_bucket, s3_key) DO UPDATE SET
              team_t_score = EXCLUDED.team_t_score,
              team_ct_score = EXCLUDED.team_ct_score,
              winner = EXCLUDED.winner,
              players = EXCLUDED.players,
              kills = EXCLUDED.kills,
-             map_name = EXCLUDED.map_name
+             map_name = EXCLUDED.map_name,
+             fingerprint = EXCLUDED.fingerprint
          RETURNING id",
     )
     .bind(bucket)
@@ -53,6 +66,7 @@ async fn upsert_demo(conn: &mut PgConnection, bucket: &str, key: &str, data: &De
     .bind(players)
     .bind(kills)
     .bind(&data.map_name)
+    .bind(fingerprint)
     .fetch_one(conn)
     .await?;
 

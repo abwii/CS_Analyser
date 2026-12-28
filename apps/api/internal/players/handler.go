@@ -113,7 +113,7 @@ func findPlayerName(ctx context.Context, pool *pgxpool.Pool, steamID int64) stri
 	var roster []byte
 	err := pool.QueryRow(
 		ctx,
-		"SELECT players FROM demos WHERE players @> $1::jsonb ORDER BY created_at DESC LIMIT 1",
+		"SELECT players FROM demos WHERE players @> $1::jsonb ORDER BY played_at DESC LIMIT 1",
 		filter,
 	).Scan(&roster)
 	if err != nil {

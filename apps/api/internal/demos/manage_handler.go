@@ -28,6 +28,18 @@ func NewReprocessHandler(pool *pgxpool.Pool, enqueue EnqueueFunc) http.HandlerFu
 		if !ok {
 			return
 		}
+		// Demos stored before uploads were tracked get their row here.
+		if _, err := pool.Exec(
+			r.Context(),
+			`INSERT INTO demo_uploads (s3_bucket, s3_key, file_name, played_at, match_type, demo_id)
+			SELECT s3_bucket, s3_key, 'Demo ' || id, played_at, match_type, id FROM demos WHERE s3_bucket = $1 AND s3_key = $2
+			ON CONFLICT (s3_bucket, s3_key) DO UPDATE SET status = 'queued', error = NULL, created_at = now()`,
+			bucket, key,
+		); err != nil {
+			log.Printf("failed to record upload: %v", err)
+			http.Error(w, "failed to enqueue demo", http.StatusInternalServerError)
+			return
+		}
 		if err := enqueue(r.Context(), bucket, key); err != nil {
 			log.Printf("failed to enqueue demo: %v", err)
 			http.Error(w, "failed to enqueue demo", http.StatusInternalServerError)

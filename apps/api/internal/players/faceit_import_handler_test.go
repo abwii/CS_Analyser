@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/aws/aws-sdk-go-v2/feature/s3/manager"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
@@ -34,6 +35,10 @@ func (f *fakeUploader) Upload(_ context.Context, input *s3.PutObjectInput, _ ...
 	f.uploaded = buf
 	return &manager.UploadOutput{}, nil
 }
+
+type noRecorder struct{}
+
+func (noRecorder) Record(context.Context, upload.Upload) error { return nil }
 
 type fakeSQSPublisher struct {
 	err  error
@@ -75,9 +80,9 @@ func TestDownloadAndPublishDemoUploadsAndPublishes(t *testing.T) {
 
 	uploader := &fakeUploader{}
 	sqsClient := &fakeSQSPublisher{}
-	uploadHandler := upload.NewHandler(uploader, sqsClient, "test-bucket", "test-queue")
+	uploadHandler := upload.NewHandler(uploader, sqsClient, noRecorder{}, "test-bucket", "test-queue")
 
-	msg, err := downloadAndPublishDemo(context.Background(), uploadHandler, server.URL, "match-1")
+	msg, err := downloadAndPublishDemo(context.Background(), uploadHandler, server.URL, "match-1", time.Now())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -106,9 +111,9 @@ func TestDownloadAndPublishDemoReturnsErrorOnNonOKStatus(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 
-	uploadHandler := upload.NewHandler(&fakeUploader{}, &fakeSQSPublisher{}, "test-bucket", "test-queue")
+	uploadHandler := upload.NewHandler(&fakeUploader{}, &fakeSQSPublisher{}, noRecorder{}, "test-bucket", "test-queue")
 
-	if _, err := downloadAndPublishDemo(context.Background(), uploadHandler, server.URL, "match-1"); err == nil {
+	if _, err := downloadAndPublishDemo(context.Background(), uploadHandler, server.URL, "match-1", time.Now()); err == nil {
 		t.Fatal("expected an error")
 	}
 }
@@ -121,7 +126,7 @@ func TestNewFaceitImportHandlerReturns404WhenNoDemoAvailable(t *testing.T) {
 	t.Cleanup(faceitServer.Close)
 
 	faceitClient := faceit.NewClientWithBaseURL("test-key", faceitServer.URL)
-	uploadHandler := upload.NewHandler(&fakeUploader{}, &fakeSQSPublisher{}, "test-bucket", "test-queue")
+	uploadHandler := upload.NewHandler(&fakeUploader{}, &fakeSQSPublisher{}, noRecorder{}, "test-bucket", "test-queue")
 
 	handler := NewFaceitImportHandler(faceitClient, uploadHandler)
 

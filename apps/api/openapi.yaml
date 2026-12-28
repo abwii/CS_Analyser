@@ -72,7 +72,8 @@ paths:
       description: >
         Streams a `.dem` file, or a `.zst`, `.zip` or `.7z` archive holding
         one, to S3 and publishes an SQS message so the Rust
-        worker picks it up. Admin-only, rate limited.
+        worker picks it up. A demo already stored is not added twice: see
+        `GET /demos/uploads` for the outcome. Admin-only, rate limited.
       requestBody:
         required: true
         content:
@@ -80,6 +81,13 @@ paths:
             schema:
               type: object
               properties:
+                playedAt:
+                  type: string
+                  format: date-time
+                  description: When the match was played. Must come before the file. Now by default.
+                matchType:
+                  allOf: [{ $ref: "#/components/schemas/MatchType" }]
+                  description: Must come before the file. Official by default.
                 file:
                   type: string
                   format: binary
@@ -92,7 +100,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/UploadMessage"
         "400":
-          description: Missing or invalid multipart body.
+          description: Missing or invalid multipart body, date or match type.
         "401":
           description: Missing or invalid bearer token.
         "403":
@@ -107,8 +115,12 @@ paths:
       tags: [demos]
       operationId: listDemos
       summary: List processed demos
-      description: Admin-only, rate limited.
+      description: Last played first. Admin-only, rate limited.
       parameters:
+        - name: demo
+          in: query
+          description: Returns the page this demo is on, whatever `page` says.
+          schema: { type: integer }
         - $ref: "#/components/parameters/Page"
         - $ref: "#/components/parameters/PageSize"
       responses:
@@ -122,8 +134,30 @@ paths:
           description: Missing or invalid bearer token.
         "403":
           description: Token does not have the admin scope.
+        "404":
+          description: No such demo.
         "429":
           description: Rate limit exceeded.
+
+  /demos/uploads:
+    get:
+      tags: [demos]
+      operationId: listDemoUploads
+      summary: Last 20 files sent, with their progress
+      description: Admin-only.
+      responses:
+        "200":
+          description: Uploads, last sent first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DemoUpload"
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Token does not have the admin scope.
 
   /demos/events:
     get:
@@ -136,8 +170,8 @@ paths:
 
 
         The server emits an `event: demo-processed` frame (payload:
-        `DemoProcessedEvent`, below) each time the Rust worker finishes a
-        demo, and a `: heartbeat` comment every 30s to keep the connection
+        `DemoProcessedEvent`, below) each time the Rust worker is done with a
+        file, whatever the outcome, and a `: heartbeat` comment every 30s to keep the connection
         alive through proxies. The client should reconnect on drop (see
         `apps/web/src/api/demos.ts`'s `subscribeToDemoEvents`, which does so
         with a fixed 3s delay).
@@ -1056,6 +1090,7 @@ paths:
         matches played with that team.
       parameters:
         - $ref: "#/components/parameters/NumericId"
+        - $ref: "#/components/parameters/MatchTypes"
       responses:
         "200":
           description: Team dashboard.
@@ -1083,6 +1118,7 @@ paths:
         won each map.
       parameters:
         - $ref: "#/components/parameters/NumericId"
+        - $ref: "#/components/parameters/MatchTypes"
       responses:
         "200":
           description: Team scouting.
@@ -1100,6 +1136,33 @@ paths:
           description: Team not found.
 
   /admin/demos/{id}:
+    put:
+      tags: [admin]
+      operationId: updateDemoDetails
+      summary: Correct the date and type of a match
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                playedAt: { type: string, format: date-time }
+                matchType: { $ref: "#/components/schemas/MatchType" }
+              required: [playedAt, matchType]
+      responses:
+        "204":
+          description: Demo updated.
+        "400":
+          description: Invalid id, date or match type.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Token does not have the admin scope.
+        "404":
+          description: Demo not found.
     delete:
       tags: [admin]
       operationId: deleteDemo
@@ -1197,6 +1260,15 @@ components:
       schema:
         type: integer
         default: 1
+    MatchTypes:
+      name: types
+      in: query
+      description: Comma-separated match types to keep. All of them by default.
+      schema:
+        type: array
+        items: { $ref: "#/components/schemas/MatchType" }
+      style: form
+      explode: false
     PageSize:
       name: pageSize
       in: query
@@ -1228,9 +1300,30 @@ components:
         teamTScore: { type: integer }
         teamCtScore: { type: integer }
         playerCount: { type: integer }
-        createdAt: { type: string, format: date-time }
+        playedAt: { type: string, format: date-time }
+        matchType: { $ref: "#/components/schemas/MatchType" }
         t: { $ref: "#/components/schemas/DemoSide" }
         ct: { $ref: "#/components/schemas/DemoSide" }
+
+    MatchType:
+      type: string
+      enum: [official, scrim, matchmaking]
+
+    DemoUpload:
+      type: object
+      properties:
+        id: { type: string }
+        fileName: { type: string }
+        status: { type: string, enum: [queued, processing, processed, duplicate, failed] }
+        error:
+          type: string
+          nullable: true
+          description: Why it failed. A queued upload with an error will be tried again.
+        demoId:
+          type: string
+          nullable: true
+          description: The demo made from the file, or the existing one when it is a duplicate.
+        createdAt: { type: string, format: date-time }
 
     DemoSide:
       type: object
@@ -1267,10 +1360,11 @@ components:
     DemoProcessedEvent:
       type: object
       properties:
-        demoId: { type: string }
+        status: { type: string, enum: [processed, duplicate, failed] }
+        demoId: { type: string, nullable: true }
         bucket: { type: string }
         key: { type: string }
-        mapName: { type: string }
+        mapName: { type: string, nullable: true }
         playerCount: { type: integer }
 
     Metrics:
@@ -1434,7 +1528,7 @@ components:
             properties:
               demoId: { type: string }
               mapName: { type: string }
-              createdAt: { type: string, format: date-time }
+              playedAt: { type: string, format: date-time }
               verdicts:
                 type: array
                 items: { $ref: "#/components/schemas/HabitVerdict" }
@@ -1444,7 +1538,7 @@ components:
       properties:
         demoId: { type: string }
         mapName: { type: string }
-        createdAt: { type: string, format: date-time }
+        playedAt: { type: string, format: date-time }
         winner: { type: string }
         teamTScore: { type: integer }
         teamCtScore: { type: integer }

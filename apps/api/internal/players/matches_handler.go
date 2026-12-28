@@ -21,7 +21,7 @@ const maxMatchesPageSize = 50
 type MatchPerformance struct {
 	DemoID      string    `json:"demoId"`
 	MapName     string    `json:"mapName"`
-	CreatedAt   time.Time `json:"createdAt"`
+	PlayedAt    time.Time `json:"playedAt"`
 	Winner      string    `json:"winner,omitempty"`
 	TeamTScore  int       `json:"teamTScore"`
 	TeamCTScore int       `json:"teamCtScore"`
@@ -87,12 +87,12 @@ func loadMatchPerformances(ctx context.Context, pool *pgxpool.Pool, steamID int6
 
 	rows, err := pool.Query(
 		ctx,
-		`SELECT ps.demo_id, d.map_name, d.created_at, d.winner, d.team_t_score, d.team_ct_score,
+		`SELECT ps.demo_id, d.map_name, d.played_at, d.winner, d.team_t_score, d.team_ct_score,
 		        ps.kpr, ps.dpr, ps.kast, ps.impact, ps.adr
 		 FROM player_stats ps
 		 JOIN demos d ON d.id = ps.demo_id
 		 WHERE ps.steamid = $1
-		 ORDER BY d.created_at DESC
+		 ORDER BY d.played_at DESC, d.id DESC
 		 LIMIT $2 OFFSET $3`,
 		steamID,
 		pageSize,
@@ -110,7 +110,7 @@ func loadMatchPerformances(ctx context.Context, pool *pgxpool.Pool, steamID int6
 		var match MatchPerformance
 
 		if err := rows.Scan(
-			&demoID, &mapName, &match.CreatedAt, &winner, &match.TeamTScore, &match.TeamCTScore,
+			&demoID, &mapName, &match.PlayedAt, &winner, &match.TeamTScore, &match.TeamCTScore,
 			&match.Metrics.KPR, &match.Metrics.DPR, &match.Metrics.KAST, &match.Metrics.Impact, &match.Metrics.ADR,
 		); err != nil {
 			return PaginatedMatches{}, err

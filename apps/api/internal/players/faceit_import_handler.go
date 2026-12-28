@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/wbach/cs-analyser/apps/api/internal/faceit"
+	"github.com/wbach/cs-analyser/apps/api/internal/matchtype"
 	"github.com/wbach/cs-analyser/apps/api/internal/upload"
 )
 
@@ -46,7 +47,7 @@ func NewFaceitImportHandler(faceitClient *faceit.Client, uploadHandler *upload.H
 			return
 		}
 
-		msg, err := downloadAndPublishDemo(ctx, uploadHandler, demoURL, matchID)
+		msg, err := downloadAndPublishDemo(ctx, uploadHandler, demoURL, matchID, playedAt(details))
 		if err != nil {
 			log.Printf("failed to import faceit demo for match %s: %v", matchID, err)
 			http.Error(w, "failed to import demo", http.StatusInternalServerError)
@@ -57,6 +58,14 @@ func NewFaceitImportHandler(faceitClient *faceit.Client, uploadHandler *upload.H
 	}
 }
 
+// playedAt falls back to now when FACEIT gives no date.
+func playedAt(details *faceit.MatchDetails) time.Time {
+	if details.StartedAt == 0 {
+		return time.Now()
+	}
+	return time.Unix(details.StartedAt, 0)
+}
+
 func demoURLFromMatch(details *faceit.MatchDetails) (string, error) {
 	if details == nil || len(details.DemoURL) == 0 {
 		return "", ErrNoDemoAvailable
@@ -64,7 +73,7 @@ func demoURLFromMatch(details *faceit.MatchDetails) (string, error) {
 	return details.DemoURL[0], nil
 }
 
-func downloadAndPublishDemo(ctx context.Context, uploadHandler *upload.Handler, demoURL, matchID string) (upload.Message, error) {
+func downloadAndPublishDemo(ctx context.Context, uploadHandler *upload.Handler, demoURL, matchID string, playedAt time.Time) (upload.Message, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, demoURL, nil)
 	if err != nil {
 		return upload.Message{}, fmt.Errorf("building demo download request: %w", err)
@@ -85,5 +94,10 @@ func downloadAndPublishDemo(ctx context.Context, uploadHandler *upload.Handler, 
 		return upload.Message{}, fmt.Errorf("generating object key: %w", err)
 	}
 
-	return uploadHandler.PublishForParsing(ctx, key, resp.Body)
+	return uploadHandler.PublishForParsing(ctx, upload.Upload{
+		Key:       key,
+		FileName:  fmt.Sprintf("FACEIT match %s", matchID),
+		PlayedAt:  playedAt,
+		MatchType: matchtype.Matchmaking,
+	}, resp.Body)
 }

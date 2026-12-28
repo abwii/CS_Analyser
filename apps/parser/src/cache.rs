@@ -13,7 +13,9 @@ pub fn player_profile_key(steamid: u64) -> String {
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DemoProcessedEvent {
-    pub demo_id: String,
+    /// Final state of the upload, as stored in `demo_uploads`.
+    pub status: &'static str,
+    pub demo_id: Option<String>,
     pub bucket: String,
     pub key: String,
     pub map_name: Option<String>,
@@ -60,7 +62,8 @@ mod tests {
     #[test]
     fn demo_processed_event_serializes_as_camel_case() {
         let event = DemoProcessedEvent {
-            demo_id: "42".to_string(),
+            status: "processed",
+            demo_id: Some("42".to_string()),
             bucket: "cs-analyser-demos".to_string(),
             key: "uploads/match.dem".to_string(),
             map_name: Some("de_mirage".to_string()),
@@ -71,7 +74,7 @@ mod tests {
 
         assert_eq!(
             json,
-            r#"{"demoId":"42","bucket":"cs-analyser-demos","key":"uploads/match.dem","mapName":"de_mirage","playerCount":10}"#
+            r#"{"status":"processed","demoId":"42","bucket":"cs-analyser-demos","key":"uploads/match.dem","mapName":"de_mirage","playerCount":10}"#
         );
     }
 }

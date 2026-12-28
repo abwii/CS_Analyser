@@ -76,7 +76,7 @@ func insertPositions(t *testing.T, pool *pgxpool.Pool, key, mapName string, tCoo
 	_, err := pool.Exec(
 		context.Background(),
 		`WITH demo AS (
-			INSERT INTO demos (s3_bucket, s3_key, team_t_score, team_ct_score, players, kills, map_name, created_at)
+			INSERT INTO demos (s3_bucket, s3_key, team_t_score, team_ct_score, players, kills, map_name, played_at)
 			VALUES ('bucket', $1, 13, 7, '[]', '[]', $2, clock_timestamp()) RETURNING id
 		), stats AS (
 			INSERT INTO player_stats (demo_id, steamid, kpr, dpr, kast, impact, adr) SELECT id, 1, 0, 0, 0, 0, 0 FROM demo

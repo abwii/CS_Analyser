@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/aws/aws-sdk-go-v2/feature/s3/manager"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
@@ -47,12 +48,21 @@ func (f *fakeSQSPublisher) SendMessage(_ context.Context, input *sqs.SendMessage
 	return &sqs.SendMessageOutput{}, nil
 }
 
+type fakeRecorder struct {
+	recorded []Upload
+}
+
+func (f *fakeRecorder) Record(_ context.Context, upload Upload) error {
+	f.recorded = append(f.recorded, upload)
+	return nil
+}
+
 func TestPublishForParsingUploadsAndPublishes(t *testing.T) {
 	uploader := &fakeUploader{}
 	sqsClient := &fakeSQSPublisher{}
-	handler := NewHandler(uploader, sqsClient, "test-bucket", "test-queue")
+	handler := NewHandler(uploader, sqsClient, &fakeRecorder{}, "test-bucket", "test-queue")
 
-	msg, err := handler.PublishForParsing(context.Background(), "uploads/abc.dem", bytes.NewReader([]byte("demo bytes")))
+	msg, err := handler.PublishForParsing(context.Background(), Upload{Key: "uploads/abc.dem"}, bytes.NewReader([]byte("demo bytes")))
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -78,9 +88,9 @@ func TestPublishForParsingUploadsAndPublishes(t *testing.T) {
 func TestPublishForParsingReturnsErrorOnS3Failure(t *testing.T) {
 	uploader := &fakeUploader{err: errors.New("s3 down")}
 	sqsClient := &fakeSQSPublisher{}
-	handler := NewHandler(uploader, sqsClient, "test-bucket", "test-queue")
+	handler := NewHandler(uploader, sqsClient, &fakeRecorder{}, "test-bucket", "test-queue")
 
-	_, err := handler.PublishForParsing(context.Background(), "uploads/abc.dem", bytes.NewReader(nil))
+	_, err := handler.PublishForParsing(context.Background(), Upload{Key: "uploads/abc.dem"}, bytes.NewReader(nil))
 	if err == nil {
 		t.Fatal("expected an error")
 	}
@@ -92,18 +102,23 @@ func TestPublishForParsingReturnsErrorOnS3Failure(t *testing.T) {
 func TestPublishForParsingReturnsErrorOnSQSFailure(t *testing.T) {
 	uploader := &fakeUploader{}
 	sqsClient := &fakeSQSPublisher{err: errors.New("sqs down")}
-	handler := NewHandler(uploader, sqsClient, "test-bucket", "test-queue")
+	handler := NewHandler(uploader, sqsClient, &fakeRecorder{}, "test-bucket", "test-queue")
 
-	_, err := handler.PublishForParsing(context.Background(), "uploads/abc.dem", bytes.NewReader(nil))
+	_, err := handler.PublishForParsing(context.Background(), Upload{Key: "uploads/abc.dem"}, bytes.NewReader(nil))
 	if err == nil {
 		t.Fatal("expected an error")
 	}
 }
 
-func multipartUploadRequest(t *testing.T, fieldName, fileName string, content []byte) *http.Request {
+func multipartUploadRequest(t *testing.T, fieldName, fileName string, content []byte, fields ...string) *http.Request {
 	t.Helper()
 	var buf bytes.Buffer
 	writer := multipart.NewWriter(&buf)
+	for i := 0; i < len(fields); i += 2 {
+		if err := writer.WriteField(fields[i], fields[i+1]); err != nil {
+			t.Fatal(err)
+		}
+	}
 	part, err := writer.CreateFormFile(fieldName, fileName)
 	if err != nil {
 		t.Fatalf("failed to create form file: %v", err)
@@ -123,7 +138,7 @@ func multipartUploadRequest(t *testing.T, fieldName, fileName string, content []
 func TestServeHTTPUploadsFileAndReturnsMessage(t *testing.T) {
 	uploader := &fakeUploader{}
 	sqsClient := &fakeSQSPublisher{}
-	handler := NewHandler(uploader, sqsClient, "test-bucket", "test-queue")
+	handler := NewHandler(uploader, sqsClient, &fakeRecorder{}, "test-bucket", "test-queue")
 
 	req := multipartUploadRequest(t, "file", "match.dem", []byte("demo bytes"))
 	recorder := httptest.NewRecorder()
@@ -149,7 +164,7 @@ func TestServeHTTPUploadsFileAndReturnsMessage(t *testing.T) {
 func TestServeHTTPRejectsMissingFileField(t *testing.T) {
 	uploader := &fakeUploader{}
 	sqsClient := &fakeSQSPublisher{}
-	handler := NewHandler(uploader, sqsClient, "test-bucket", "test-queue")
+	handler := NewHandler(uploader, sqsClient, &fakeRecorder{}, "test-bucket", "test-queue")
 
 	req := multipartUploadRequest(t, "not-file", "match.dem", []byte("demo bytes"))
 	recorder := httptest.NewRecorder()
@@ -162,7 +177,7 @@ func TestServeHTTPRejectsMissingFileField(t *testing.T) {
 }
 
 func TestServeHTTPRejectsNonPostMethod(t *testing.T) {
-	handler := NewHandler(&fakeUploader{}, &fakeSQSPublisher{}, "test-bucket", "test-queue")
+	handler := NewHandler(&fakeUploader{}, &fakeSQSPublisher{}, &fakeRecorder{}, "test-bucket", "test-queue")
 
 	req := httptest.NewRequest(http.MethodGet, "/upload", nil)
 	recorder := httptest.NewRecorder()
@@ -184,5 +199,31 @@ func TestGenerateKeyPreservesExtension(t *testing.T) {
 	}
 	if key[len(key)-4:] != ".dem" {
 		t.Fatalf("expected key to preserve .dem extension, got %s", key)
+	}
+}
+
+func TestServeHTTPRecordsTheMatchDetails(t *testing.T) {
+	recorder := &fakeRecorder{}
+	handler := NewHandler(&fakeUploader{}, &fakeSQSPublisher{}, recorder, "test-bucket", "test-queue")
+	send := func(fields ...string) int {
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, multipartUploadRequest(t, "file", "match.dem", []byte("demo"), fields...))
+		return response.Code
+	}
+
+	if code := send("playedAt", "2026-01-11T19:00:00Z", "matchType", "scrim"); code != http.StatusOK {
+		t.Fatalf("expected 200, got %d", code)
+	}
+	saved := recorder.recorded[0]
+	if saved.FileName != "match.dem" || saved.MatchType != "scrim" || saved.PlayedAt.Format(time.DateOnly) != "2026-01-11" ||
+		saved.Bucket != "test-bucket" || saved.Key == "" {
+		t.Errorf("unexpected upload: %+v", saved)
+	}
+
+	if code := send(); code != http.StatusOK || recorder.recorded[1].MatchType != "official" || recorder.recorded[1].PlayedAt.IsZero() {
+		t.Errorf("unexpected defaults: %d %+v", code, recorder.recorded[1])
+	}
+	if send("playedAt", "yesterday") != http.StatusBadRequest || send("matchType", "friendly") != http.StatusBadRequest {
+		t.Error("expected invalid details to be refused")
 	}
 }

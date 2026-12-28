@@ -85,7 +85,7 @@ func TestLoadHabits(t *testing.T) {
 		}
 	}
 
-	exec(`INSERT INTO demos (id, s3_bucket, s3_key, team_t_score, team_ct_score, players, kills, map_name, created_at) VALUES
+	exec(`INSERT INTO demos (id, s3_bucket, s3_key, team_t_score, team_ct_score, players, kills, map_name, played_at) VALUES
 		(1, 'b', 'old', 13, 7, '[]', '[]', 'de_nuke', now() - interval '1 day'),
 		(2, 'b', 'new', 13, 7, '[]', '[]', 'de_mirage', now())`)
 	// The older demo was parsed before the habit counters existed.

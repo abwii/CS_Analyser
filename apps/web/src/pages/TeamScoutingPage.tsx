@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { fetchPlayerHabits } from '../api/players'
 import { fetchTeams, fetchTeamScouting } from '../api/teams'
 import { HabitVerdictList } from '../components/HabitVerdictList'
+import { MatchTypeFilter } from '../components/MatchTypeFilter'
 import { withAuth } from '../hoc/withAuth'
 import type { HabitVerdict, MapScouting, Team, TeamScouting } from '../types'
 
@@ -32,6 +33,7 @@ function formatWins(map: MapScouting | undefined): string {
 function TeamScoutingPage() {
   const { teamId } = useParams<{ teamId: string }>()
   const [scouting, setScouting] = useState<TeamScouting | null>(null)
+  const [types, setTypes] = useState('')
   const [habits, setHabits] = useState<Record<string, HabitVerdict[]>>({})
   const [teams, setTeams] = useState<Team[]>([])
   const [ownTeamId, setOwnTeamId] = useState('')
@@ -49,7 +51,6 @@ function TeamScoutingPage() {
       }
     }
 
-    setOwnTeamId('')
     fetchTeams()
       .then((data) => {
         if (!cancelled) {
@@ -58,7 +59,7 @@ function TeamScoutingPage() {
       })
       .catch(fail)
 
-    fetchTeamScouting(teamId)
+    fetchTeamScouting(teamId, types)
       .then(async (data) => {
         if (cancelled) {
           return
@@ -76,7 +77,7 @@ function TeamScoutingPage() {
     return () => {
       cancelled = true
     }
-  }, [teamId])
+  }, [teamId, types])
 
   useEffect(() => {
     setOwnScouting(null)
@@ -84,7 +85,7 @@ function TeamScoutingPage() {
       return
     }
     let cancelled = false
-    fetchTeamScouting(ownTeamId)
+    fetchTeamScouting(ownTeamId, types)
       .then((data) => {
         if (!cancelled) {
           setOwnScouting(data)
@@ -98,7 +99,7 @@ function TeamScoutingPage() {
     return () => {
       cancelled = true
     }
-  }, [ownTeamId])
+  }, [ownTeamId, types])
 
   if (error) {
     return <div className="p-8 text-sm text-red-600">{error}</div>
@@ -111,7 +112,10 @@ function TeamScoutingPage() {
     <div className="min-h-screen bg-slate-50 p-8">
       <div className="mx-auto max-w-4xl space-y-6">
         <header>
-          <h1 className="text-xl font-semibold text-slate-900">Preparing for {scouting.name}</h1>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h1 className="text-xl font-semibold text-slate-900">Preparing for {scouting.name}</h1>
+            <MatchTypeFilter value={types} onChange={setTypes} />
+          </div>
           <p className="text-sm text-slate-500">
             Based on {scouting.matches} matches on the active map pool.{' '}
             <Link to={`/teams/${scouting.id}`} className="underline">
