@@ -1,4 +1,4 @@
-import type { Recognition, Side, Strat, StratAccuracy, StratBook, StratInput } from '../types'
+import type { OpeningExplorer, Recognition, Side, Strat, StratAccuracy, StratBook, StratInput } from '../types'
 import { apiDelete, apiGet, apiSend } from './client'
 
 export function fetchStratBook(teamId: string): Promise<StratBook> {
@@ -38,4 +38,13 @@ export function fetchStratAccuracy(teamId: string): Promise<StratAccuracy> {
 /** Says what a round was: a strat of the book, "none", or empty to take it back. */
 export function confirmStrat(teamId: string, input: { demoId: string; round: number; stratId: string }): Promise<void> {
   return apiSend<void>(`/teams/${teamId}/round-strats`, 'PUT', input)
+}
+
+export function fetchOpenings(teamId: string, mapName: string, types: string): Promise<OpeningExplorer> {
+  return apiGet<OpeningExplorer>(`/teams/${teamId}/openings?${new URLSearchParams({ map: mapName, types })}`)
+}
+
+/** Adds a strat to the book from rounds that look alike. It is written from the first one. */
+export function saveGroup(teamId: string, input: { name: string; side: Side; rounds: { demoId: string; round: number }[] }): Promise<{ id: string }> {
+  return apiSend<{ id: string }>(`/teams/${teamId}/strats/group`, 'POST', input)
 }

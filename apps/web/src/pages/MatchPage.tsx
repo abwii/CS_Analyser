@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { Fragment, useCallback, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { deleteMatch, fetchMatch, saveInstructions, updateMatch } from '../api/matches'
@@ -140,9 +140,14 @@ function MatchPage() {
     dossier: dossierMaps.length > 0 && (
       <div className="flex flex-wrap gap-3">
         {dossierMaps.map((map) => (
-          <Link key={map} to={`/teams/${match.opponentId}/dossier/${map}`} className={LINK}>
-            {match.opponentName} on {formatMapName(map)}
-          </Link>
+          <Fragment key={map}>
+            <Link to={`/teams/${match.opponentId}/dossier/${map}`} className={LINK}>
+              {match.opponentName} on {formatMapName(map)}
+            </Link>
+            <Link to={`/teams/${match.opponentId}/openings/${map}`} className={LINK}>
+              Their openings on {formatMapName(map)}
+            </Link>
+          </Fragment>
         ))}
         <Link to={`/teams/${match.teamId}/strats?map=${dossierMaps[0]}`} className={LINK}>
           Our strat book

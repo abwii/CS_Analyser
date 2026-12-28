@@ -20,6 +20,11 @@ function StratCard({ strat, names, actions }: { strat: Strat; names: Record<stri
       </summary>
       <div className="space-y-3 border-t border-slate-100 px-4 py-3">
         {strat.description && <p className="text-slate-700">{strat.description}</p>}
+        {strat.counter && (
+          <p className="text-slate-700">
+            <span className="font-medium text-slate-900">To beat it:</span> {strat.counter}
+          </p>
+        )}
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {strat.roles.map((role, index) => (
             <section key={index} className="rounded border border-slate-200 p-3 text-xs text-slate-600">
@@ -129,6 +134,9 @@ function StratBookPage() {
                 ))}
               </select>
             </label>
+            <Link to={`/teams/${teamId}/openings/${mapName}`} className="text-sm text-slate-600 underline">
+              Openings
+            </Link>
             {!team.ownerTeamId && strats.length > 0 && (
               <Link to={`/teams/${teamId}/strats/sheet?map=${mapName}`} className="text-sm text-slate-600 underline">
                 Sheet of each player

@@ -613,6 +613,8 @@ export interface StratInput {
   buy: Buy | ''
   name: string
   description: string
+  /** How to beat it, for a strat of an opponent. */
+  counter: string
   roles: StratRole[]
   source: { demoId: string; round: number } | null
 }
@@ -620,6 +622,42 @@ export interface StratInput {
 export interface Strat extends StratInput {
   id: string
   updatedAt: string
+}
+
+/** How a team opened a round: where it started, what it took, and the site it went for. */
+export interface ExploredRound extends RoundReference {
+  /** A part of the map for the T side, players on A, in the middle and on B for the CT side. */
+  start: string
+  space: string
+  finish: string
+  rotated: boolean
+  /** Empty when it is not one of the teams of the viewer. */
+  opponent: string
+  ownScore: number
+  enemyScore: number
+  after: '' | 'won' | 'lost'
+  stratId: string
+}
+
+/** Rounds that look alike, as positions in the list of the explorer. */
+export interface RoundGroup {
+  side: Side
+  buy: Buy
+  rounds: number[]
+  typical: number
+  name: string
+  /** Strat of the book most of them are, if any. */
+  stratId: string
+}
+
+export interface OpeningExplorer {
+  id: string
+  name: string
+  mapName: string
+  matches: number
+  minSample: number
+  rounds: ExploredRound[]
+  groups: RoundGroup[]
 }
 
 /** Something a round has in common with a strat. */

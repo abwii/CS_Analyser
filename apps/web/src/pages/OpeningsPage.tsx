@@ -1,0 +1,294 @@
+import { useCallback, useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { fetchOpenings, fetchStratBook, saveGroup } from '../api/strats'
+import { fetchTeamDashboard, fetchTeams } from '../api/teams'
+import { MatchTypeFilter } from '../components/MatchTypeFilter'
+import { OpeningTree } from '../components/OpeningTree'
+import { RoundGroups } from '../components/RoundGroups'
+import { ShareFigure } from '../components/RoundFigure'
+import type { ShowRounds } from '../components/RoundFigure'
+import { RoundsDialog } from '../components/RoundsDialog'
+import { withAuth } from '../hoc/withAuth'
+import { buildTree, endings, filterRounds, shareOf, stratsPlayed } from '../lib/openings'
+import type { RoundFilters } from '../lib/openings'
+import { BUY_LABELS, SIDE_LABELS, formatMapName, formatRounds } from '../lib/rounds'
+import { canManage } from '../lib/teamRoles'
+import type { OpeningExplorer, RoundGroup, Side, StratBook, TeamMapRecord } from '../types'
+
+const SELECT = 'rounded border border-slate-300 bg-white px-2 py-1 text-sm text-slate-900'
+const LATEST = [3, 5, 10]
+
+/** Each step of the tree, and when to watch it. */
+const STEPS: Record<Side, { note: string; moments: number[] }> = {
+  t: { note: 'Where most players are after 15 seconds, the place they hold before the attack, then the site they get to.', moments: [10, 20, 30] },
+  ct: { note: 'Who holds what after 15 seconds, where the first duel is, then the site under attack.', moments: [10, 10, 30] },
+}
+
+function Section({ title, note, children }: { title: string; note: string; children: ReactNode }) {
+  return (
+    <section className="rounded-lg border border-slate-200 bg-white">
+      <header className="px-4 py-3">
+        <h2 className="text-sm font-semibold text-slate-900">{title}</h2>
+        <p className="text-xs text-slate-500">{note}</p>
+      </header>
+      {children}
+    </section>
+  )
+}
+
+function OpeningsPage() {
+  const { teamId = '', mapName = '' } = useParams<{ teamId: string; mapName: string }>()
+  const navigate = useNavigate()
+  const [types, setTypes] = useState('')
+  const [filters, setFilters] = useState<RoundFilters>({ side: 't', buy: 'full', opponent: '', matches: 0, score: '', after: '' })
+  const [loaded, setLoaded] = useState<{ explorer: OpeningExplorer; book: StratBook } | null>(null)
+  const [maps, setMaps] = useState<TeamMapRecord[]>([])
+  const [manages, setManages] = useState(false)
+  const [shown, setShown] = useState<{ title: string; rounds: number[]; seconds?: number } | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  const fail = (err: unknown) => setError(err instanceof Error ? err.message : 'failed to load the openings')
+  const load = useCallback(
+    () => Promise.all([fetchOpenings(teamId, mapName, types), fetchStratBook(teamId)]).then(([explorer, book]) => ({ explorer, book })),
+    [teamId, mapName, types],
+  )
+
+  useEffect(() => {
+    let cancelled = false
+    load().then(
+      (data) => {
+        if (!cancelled) {
+          setLoaded(data)
+          setError(null)
+        }
+      },
+      (err: unknown) => !cancelled && fail(err),
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [load])
+
+  useEffect(() => {
+    let cancelled = false
+    Promise.all([fetchTeams(), fetchTeamDashboard(teamId, '')]).then(
+      ([teams, dashboard]) => {
+        if (!cancelled) {
+          setManages(teams.some((team) => team.id === teamId && canManage(team.role)))
+          setMaps(dashboard.maps.filter((record) => record.mapName !== ''))
+        }
+      },
+      (err: unknown) => !cancelled && fail(err),
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [teamId])
+
+  if (!loaded) {
+    return <div className={`p-8 text-sm ${error ? 'text-red-600' : 'text-slate-400'}`}>{error ?? 'Loading the openings'}</div>
+  }
+
+  const { explorer, book } = loaded
+  const map = formatMapName(explorer.mapName)
+  const positions = filterRounds(explorer.rounds, filters)
+  const tree = buildTree(explorer.rounds, positions)
+  const groups = explorer.groups.filter((group) => group.side === filters.side && (!filters.buy || group.buy === filters.buy))
+  const played = explorer.rounds.filter((round) => round.side === filters.side && (!filters.buy || round.buy === filters.buy)).length
+  const opponents = [...new Set(explorer.rounds.map((round) => round.opponent).filter(Boolean))].sort()
+  const strats = stratsPlayed(explorer.rounds, positions).flatMap(({ stratId, rounds }) => {
+    const strat = book.strats.find((candidate) => candidate.id === stratId)
+    return strat ? [{ strat, rounds }] : []
+  })
+  const show: ShowRounds = (title, rounds, seconds) => setShown({ title, rounds, seconds })
+  const change = (next: Partial<RoundFilters>) => setFilters((current) => ({ ...current, ...next }))
+  const shownStrats = shown ? stratsPlayed(explorer.rounds, shown.rounds) : []
+
+  async function nameGroup(group: RoundGroup, name: string) {
+    const ordered = [group.typical, ...group.rounds.filter((position) => position !== group.typical)]
+    try {
+      await saveGroup(teamId, {
+        name,
+        side: group.side,
+        rounds: ordered.map((position) => ({ demoId: explorer.rounds[position].demoId, round: explorer.rounds[position].round })),
+      })
+      setLoaded(await load())
+      setError(null)
+    } catch (err) {
+      fail(err)
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-50 p-4 sm:p-8">
+      <div className="mx-auto max-w-5xl space-y-4">
+        <header className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h1 className="text-xl font-semibold text-slate-900">
+              Openings of {explorer.name} on {map}
+            </h1>
+            <p className="text-sm text-slate-500">
+              {formatRounds(explorer.rounds.length)} over {explorer.matches} {explorer.matches === 1 ? 'match' : 'matches'}. No percentage under{' '}
+              {explorer.minSample} rounds.{' '}
+              <Link to={`/teams/${teamId}/dossier/${mapName}`} className="underline">
+                Dossier
+              </Link>{' '}
+              <Link to={`/teams/${teamId}/strats?map=${mapName}`} className="ml-2 underline">
+                Strat book
+              </Link>
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <select aria-label="Map" value={mapName} onChange={(event) => navigate(`/teams/${teamId}/openings/${event.target.value}`)} className={SELECT}>
+              {!maps.some((record) => record.mapName === mapName) && <option value={mapName}>{map}</option>}
+              {maps.map((record) => (
+                <option key={record.mapName} value={record.mapName}>
+                  {formatMapName(record.mapName)} ({record.matches})
+                </option>
+              ))}
+            </select>
+            <MatchTypeFilter value={types} onChange={setTypes} />
+          </div>
+        </header>
+
+        {error && <p className="text-sm text-red-600">{error}</p>}
+
+        {explorer.rounds.length === 0 ? (
+          <p className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+            No round of {explorer.name} on {map} yet. Upload a demo of theirs from the{' '}
+            <Link to="/demos" className="underline">
+              demos page
+            </Link>
+            , or reprocess the demos added before rounds were recorded.
+          </p>
+        ) : (
+          <>
+            <div className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3">
+              <div className="flex overflow-hidden rounded border border-slate-300" role="group" aria-label="Side">
+                {(['t', 'ct'] as Side[]).map((side) => (
+                  <button
+                    key={side}
+                    type="button"
+                    aria-pressed={filters.side === side}
+                    onClick={() => change({ side })}
+                    className={`px-3 py-1 text-sm ${filters.side === side ? 'bg-slate-900 text-white' : 'bg-white text-slate-600'}`}
+                  >
+                    {SIDE_LABELS[side]}
+                  </button>
+                ))}
+              </div>
+              <select aria-label="Buy" value={filters.buy} onChange={(event) => change({ buy: event.target.value })} className={SELECT}>
+                <option value="">Any buy</option>
+                {Object.entries(BUY_LABELS).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              {opponents.length > 0 && (
+                <select aria-label="Opponent" value={filters.opponent} onChange={(event) => change({ opponent: event.target.value })} className={SELECT}>
+                  <option value="">Against anyone</option>
+                  {opponents.map((name) => (
+                    <option key={name} value={name}>
+                      Against {name}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <select aria-label="Period" value={filters.matches} onChange={(event) => change({ matches: Number(event.target.value) })} className={SELECT}>
+                <option value={0}>All matches</option>
+                {LATEST.filter((count) => count < explorer.matches).map((count) => (
+                  <option key={count} value={count}>
+                    Last {count} matches
+                  </option>
+                ))}
+              </select>
+              <select aria-label="Score" value={filters.score} onChange={(event) => change({ score: event.target.value as RoundFilters['score'] })} className={SELECT}>
+                <option value="">Any score</option>
+                <option value="ahead">Ahead</option>
+                <option value="level">Level</option>
+                <option value="behind">Behind</option>
+              </select>
+              <select aria-label="Round before" value={filters.after} onChange={(event) => change({ after: event.target.value as RoundFilters['after'] })} className={SELECT}>
+                <option value="">After any round</option>
+                <option value="won">After a round won</option>
+                <option value="lost">After a round lost</option>
+              </select>
+            </div>
+
+            <Section title={`What they do in ${formatRounds(positions.length)}`} note={`${STEPS[filters.side].note} Click a figure to watch its rounds.`}>
+              {positions.length === 0 ? (
+                <p className="px-4 pb-3 text-sm text-slate-500">No round with these filters. Widen them to see more.</p>
+              ) : (
+                <div className="px-4 pb-3">
+                  <p className="flex flex-wrap gap-x-6 gap-y-1 border-b border-slate-100 pb-3 text-sm text-slate-600">
+                    <span>{filters.side === 't' ? 'Site they get to:' : 'Site attacked:'}</span>
+                    {endings(explorer.rounds, positions).map((ending) => (
+                      <span key={ending.key}>
+                        <span className="font-medium text-slate-900">{ending.label}</span>{' '}
+                        <ShareFigure
+                          share={shareOf(ending.rounds, positions.length, explorer.minSample)}
+                          title={`${SIDE_LABELS[filters.side]}, ${ending.label}`}
+                          seconds={STEPS[filters.side].moments[2]}
+                          onShow={show}
+                        />
+                      </span>
+                    ))}
+                  </p>
+                  <OpeningTree branches={tree} rounds={explorer.rounds} minSample={explorer.minSample} moments={STEPS[filters.side].moments} onShow={show} />
+                </div>
+              )}
+            </Section>
+
+            <Section title="What they repeat" note="Starts that look alike over the first minute, whoever holds each role. The other filters do not apply here.">
+              <RoundGroups
+                key={`${filters.side}-${filters.buy}-${explorer.mapName}`}
+                groups={groups}
+                rounds={explorer.rounds}
+                of={played}
+                minSample={explorer.minSample}
+                strats={book.strats}
+                onShow={show}
+                onName={manages ? nameGroup : undefined}
+              />
+            </Section>
+
+            {strats.length > 0 && (
+              <Section title="How to beat them" note="Strats of the book recognised in these rounds.">
+                <ul className="space-y-2 px-4 pb-4 text-sm text-slate-600">
+                  {strats.map(({ strat, rounds }) => (
+                    <li key={strat.id}>
+                      <span className="font-medium text-slate-900">{strat.name}</span> ({formatRounds(rounds)}): {strat.counter || 'nothing written yet. '}
+                      {!strat.counter && manages && (
+                        <Link to={`/teams/${teamId}/strats/${strat.id}`} className="underline">
+                          Write the answer
+                        </Link>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </Section>
+            )}
+          </>
+        )}
+      </div>
+      {shown && (
+        <RoundsDialog
+          title={shown.title}
+          rounds={shown.rounds.map((position) => explorer.rounds[position])}
+          seconds={shown.seconds}
+          onClose={() => setShown(null)}
+          note={shownStrats.flatMap(({ stratId, rounds }) => {
+            const strat = book.strats.find((candidate) => candidate.id === stratId)
+            return strat ? [`${strat.name} in ${formatRounds(rounds)}.${strat.counter ? ` To beat it: ${strat.counter}` : ''}`] : []
+          })}
+        />
+      )}
+    </div>
+  )
+}
+
+const ProtectedOpeningsPage = withAuth(OpeningsPage)
+
+export default ProtectedOpeningsPage

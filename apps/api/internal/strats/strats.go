@@ -57,7 +57,9 @@ type Strat struct {
 	Buy         string `json:"buy"`
 	Name        string `json:"name"`
 	Description string `json:"description"`
-	Roles       []Role `json:"roles"`
+	// Counter is how to beat it, for a strat of an opponent.
+	Counter string `json:"counter"`
+	Roles   []Role `json:"roles"`
 	// Source is the round the strat was written from, if any.
 	Source    *Source   `json:"source"`
 	UpdatedAt time.Time `json:"updatedAt"`
@@ -101,7 +103,7 @@ type Book struct {
 }
 
 func (s *Strat) validate() error {
-	s.Name, s.Description = strings.TrimSpace(s.Name), strings.TrimSpace(s.Description)
+	s.Name, s.Description, s.Counter = strings.TrimSpace(s.Name), strings.TrimSpace(s.Description), strings.TrimSpace(s.Counter)
 	switch {
 	case s.MapName == "" || len(s.MapName) > maxZoneLength:
 		return errors.New("choose a map")
@@ -113,7 +115,7 @@ func (s *Strat) validate() error {
 		return errors.New("unknown type of buy")
 	case s.Name == "" || utf8.RuneCountInString(s.Name) > maxNameLength:
 		return errors.New("a name takes 1 to 80 characters")
-	case utf8.RuneCountInString(s.Description) > maxTextLength:
+	case utf8.RuneCountInString(s.Description) > maxTextLength || utf8.RuneCountInString(s.Counter) > maxTextLength:
 		return errors.New("a description takes at most 500 characters")
 	case len(s.Roles) > maxRoles:
 		return errors.New("a strat is played by at most 5 players")
@@ -183,7 +185,7 @@ func NewBookHandler(pool *pgxpool.Pool) http.HandlerFunc {
 		// The source is only shown to who can still see the demo.
 		rows, err := pool.Query(
 			r.Context(),
-			`SELECT id::text, map_name, side, type, coalesce(buy, ''), name, description, roles, updated_at,
+			`SELECT id::text, map_name, side, type, coalesce(buy, ''), name, description, counter, roles, updated_at,
 				CASE WHEN can_see_demo(source_demo_id, $2) THEN source_demo_id::text END, source_round
 			FROM strats WHERE team_id = $1 ORDER BY map_name, side DESC, type, name, id`,
 			pathID(r, "id"), access.FromContext(r.Context()).DemoFilter(),
@@ -195,7 +197,7 @@ func NewBookHandler(pool *pgxpool.Pool) http.HandlerFunc {
 				round  *int
 			)
 			_, err = pgx.ForEachRow(rows, []any{
-				&strat.ID, &strat.MapName, &strat.Side, &strat.Type, &strat.Buy, &strat.Name, &strat.Description, &strat.Roles, &strat.UpdatedAt,
+				&strat.ID, &strat.MapName, &strat.Side, &strat.Type, &strat.Buy, &strat.Name, &strat.Description, &strat.Counter, &strat.Roles, &strat.UpdatedAt,
 				&demoID, &round,
 			}, func() error {
 				loaded := strat
@@ -268,8 +270,8 @@ func readStrat(w http.ResponseWriter, r *http.Request) (strat Strat, ok bool) {
 	return strat, true
 }
 
-const insertStrat = `INSERT INTO strats (team_id, map_name, side, type, buy, name, description, roles, source_demo_id, source_round)
-	SELECT $1::bigint, $2::text, $3::text, $4::text, nullif($5::text, ''), $6::text, $7::text, $8::jsonb, source.demo_id, source.round
+const insertStrat = `INSERT INTO strats (team_id, map_name, side, type, buy, name, description, roles, source_demo_id, source_round, counter)
+	SELECT $1::bigint, $2::text, $3::text, $4::text, nullif($5::text, ''), $6::text, $7::text, $8::jsonb, source.demo_id, source.round, $12::text
 	FROM (SELECT 1) AS one
 	LEFT JOIN demo_rounds source ON source.demo_id = $9 AND source.round = $10 AND can_see_demo(source.demo_id, $11)
 	RETURNING id::text`
@@ -296,7 +298,7 @@ func NewCreateHandler(pool *pgxpool.Pool) http.HandlerFunc {
 		if err := pool.QueryRow(
 			r.Context(), insertStrat,
 			pathID(r, "id"), strat.MapName, strat.Side, strat.Type, strat.Buy, strat.Name, strat.Description, strat.Roles,
-			demoID, round, access.FromContext(r.Context()).DemoFilter(),
+			demoID, round, access.FromContext(r.Context()).DemoFilter(), strat.Counter,
 		).Scan(&stratID); err != nil {
 			fail(w, "failed to save the strat", err)
 			return
@@ -314,9 +316,10 @@ func NewUpdateHandler(pool *pgxpool.Pool) http.HandlerFunc {
 		}
 		tag, err := pool.Exec(
 			r.Context(),
-			`UPDATE strats SET map_name = $3, side = $4, type = $5, buy = nullif($6::text, ''), name = $7, description = $8, roles = $9, updated_at = now()
+			`UPDATE strats SET map_name = $3, side = $4, type = $5, buy = nullif($6::text, ''), name = $7, description = $8, roles = $9, counter = $10, updated_at = now()
 			WHERE id = $1 AND team_id = $2`,
 			pathID(r, "stratId"), pathID(r, "id"), strat.MapName, strat.Side, strat.Type, strat.Buy, strat.Name, strat.Description, strat.Roles,
+			strat.Counter,
 		)
 		finish(w, tag.RowsAffected(), err)
 	}

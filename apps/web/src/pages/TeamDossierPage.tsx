@@ -128,6 +128,9 @@ function TeamDossierPage() {
               {dossier.minSample} rounds.{' '}
               <Link to={`/teams/${teamId}/scouting`} className="underline print:hidden">
                 Back to the preparation
+              </Link>{' '}
+              <Link to={`/teams/${teamId}/openings/${mapName}`} className="ml-2 underline print:hidden">
+                Openings step by step
               </Link>
             </p>
           </div>

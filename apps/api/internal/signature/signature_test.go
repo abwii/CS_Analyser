@@ -116,3 +116,36 @@ func TestReasons(t *testing.T) {
 		t.Errorf("the smoke comes later: %+v", got)
 	}
 }
+
+func TestGroups(t *testing.T) {
+	rounds := []*matchdata.Round{
+		play(10, "Ramp", "Ramp", "Ramp", "Main", "Main"),
+		play(10, "Long", "Long", "Long", "Long", "Long"),
+		play(12, "Main", "Main", "Ramp", "Ramp", "Ramp"),
+		play(10, "Ramp", "Ramp", "Main", "Main", "Main"),
+		play(10, "BombsiteB", "BombsiteB", "BombsiteB", "BombsiteB", "BombsiteB"),
+	}
+	starts := []Signature{}
+	for _, round := range rounds {
+		starts = append(starts, Of(round, matchdata.T))
+	}
+	atlas := NewAtlas(rounds)
+	if got, want := atlas.Groups(starts), []Group{{Members: []int{0, 2, 3}, Typical: 0}}; !reflect.DeepEqual(got, want) {
+		t.Errorf("expected the three rounds through Ramp, got %+v", got)
+	}
+	if got := atlas.Groups(nil); len(got) != 0 {
+		t.Errorf("unexpected groups: %+v", got)
+	}
+}
+
+func TestArea(t *testing.T) {
+	atlas := NewAtlas([]*matchdata.Round{play(10, "Ramp", "Main", "Long", "BombsiteA", "BombsiteB")})
+	for zone, want := range map[string]string{"Ramp": AreaA, "BombsiteB": AreaB, "Long": AreaB, "TSpawn": "", "Nowhere": ""} {
+		if got := atlas.Area(zone); got != want {
+			t.Errorf("%s: expected %q, got %q", zone, want, got)
+		}
+	}
+	if got := NewAtlas([]*matchdata.Round{play(10, "Ramp")}).Area("Ramp"); got != "" {
+		t.Errorf("nothing can be told without the sites, got %q", got)
+	}
+}
