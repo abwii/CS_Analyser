@@ -12,6 +12,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/wbach/cs-analyser/apps/api/internal/access"
 )
 
 const maxPositions = 2000
@@ -55,6 +57,8 @@ type positionFilter struct {
 	team    string
 	// from and to bound the seconds since the end of the freeze time.
 	from, to *float64
+	// viewer is the second argument of can_see_demo.
+	viewer *int64
 }
 
 func parsePositionFilter(query url.Values) (positionFilter, error) {
@@ -95,6 +99,7 @@ func NewPositionsHandler(pool *pgxpool.Pool, publicBaseURL string) http.HandlerF
 			return
 		}
 
+		filter.viewer = access.PlayerDemoFilter(r.Context())
 		positions, err := loadPlayerPositions(r.Context(), pool, steamID, filter, publicBaseURL)
 		if err != nil {
 			log.Printf("failed to load player positions: %v", err)
@@ -106,7 +111,7 @@ func NewPositionsHandler(pool *pgxpool.Pool, publicBaseURL string) http.HandlerF
 }
 
 func loadPlayerPositions(ctx context.Context, pool *pgxpool.Pool, steamID int64, filter positionFilter, publicBaseURL string) (Positions, error) {
-	maps, err := loadPlayedMaps(ctx, pool, steamID)
+	maps, err := loadPlayedMaps(ctx, pool, steamID, filter.viewer)
 	if err != nil {
 		return Positions{}, err
 	}
@@ -144,17 +149,17 @@ func loadPlayerPositions(ctx context.Context, pool *pgxpool.Pool, steamID int64,
 	return Positions{Maps: maps, Map: mapInfo, Points: points}, nil
 }
 
-func loadPlayedMaps(ctx context.Context, pool *pgxpool.Pool, steamID int64) ([]string, error) {
+func loadPlayedMaps(ctx context.Context, pool *pgxpool.Pool, steamID int64, viewer *int64) ([]string, error) {
 	rows, err := pool.Query(
 		ctx,
 		`SELECT d.map_name
 		FROM demos d
 		JOIN player_stats ps ON ps.demo_id = d.id
-		WHERE ps.steamid = $1 AND d.map_name IS NOT NULL
+		WHERE ps.steamid = $1 AND d.map_name IS NOT NULL AND can_see_demo(d.id, $2)
 			AND EXISTS (SELECT 1 FROM player_positions pp WHERE pp.demo_id = d.id AND pp.steamid = $1)
 		GROUP BY d.map_name
 		ORDER BY max(d.played_at) DESC, d.map_name`,
-		steamID,
+		steamID, viewer,
 	)
 	if err != nil {
 		return nil, err
@@ -173,10 +178,10 @@ func loadPoints(ctx context.Context, pool *pgxpool.Pool, steamID int64, filter p
 		FROM player_positions pp
 		JOIN demos d ON d.id = pp.demo_id
 		WHERE pp.steamid = $1 AND d.map_name = $2 AND ($3 = '' OR pp.team = $3)
-			AND ($4::float8 IS NULL OR pp.round_seconds >= $4) AND ($5::float8 IS NULL OR pp.round_seconds < $5)
+			AND ($4::float8 IS NULL OR pp.round_seconds >= $4) AND ($5::float8 IS NULL OR pp.round_seconds < $5) AND can_see_demo(d.id, $7)
 		ORDER BY pp.id DESC
 		LIMIT $6`,
-		steamID, filter.mapName, filter.team, filter.from, filter.to, maxPositions,
+		steamID, filter.mapName, filter.team, filter.from, filter.to, maxPositions, filter.viewer,
 	)
 	if err != nil {
 		return nil, err

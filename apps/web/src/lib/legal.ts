@@ -45,9 +45,9 @@ function frenchSections({ publisher, contactEmail, host, dataCountry }: LegalInf
     {
       title: 'Données traitées',
       items: [
-        "Joueurs présents dans une démo : SteamID, pseudo, équipe, éliminations, positions en jeu et statistiques calculées. Ces données viennent des fichiers de démo ajoutés par un administrateur, pas des joueurs eux-mêmes. Le fichier d'origine est conservé et peut contenir d'autres éléments enregistrés par le jeu, comme le chat.",
-        'Équipes : nom et SteamID des membres, saisis par un administrateur.',
-        "Connexion avec Steam (facultative) : votre SteamID, enregistré dans votre navigateur. Votre pseudo et votre avatar publics sont demandés à Steam et gardés une heure au plus sur le serveur. Votre mot de passe Steam ne nous est jamais transmis.",
+        "Joueurs présents dans une démo : SteamID, pseudo, équipe, éliminations, positions en jeu et statistiques calculées. Ces données viennent des fichiers de démo ajoutés par une équipe ou un administrateur, pas des joueurs eux-mêmes. Le fichier d'origine est conservé et peut contenir d'autres éléments enregistrés par le jeu, comme le chat.",
+        "Équipes : nom, SteamID des joueurs et rôle des membres, saisis par l'équipe ou un administrateur. Une équipe peut aussi enregistrer les adversaires qu'elle prépare, avec le SteamID de leurs joueurs.",
+        "Connexion avec Steam (facultative) : votre SteamID, enregistré dans votre navigateur, les équipes que vous rejoignez et votre choix de profil public ou privé. Votre pseudo et votre avatar publics sont demandés à Steam et gardés une heure au plus sur le serveur. Votre mot de passe Steam ne nous est jamais transmis.",
         'Administrateurs : adresse e-mail et mot de passe haché.',
         "Vetos : noms d'équipe saisis et choix de cartes.",
         "Adresse IP : gardée quelques minutes en mémoire pour limiter les abus. Elle peut aussi figurer dans les journaux d'erreurs techniques. Les visites ne sont pas enregistrées.",
@@ -64,7 +64,7 @@ function frenchSections({ publisher, contactEmail, host, dataCountry }: LegalInf
     {
       title: 'Qui voit ces données',
       items: [
-        "Le profil d'un joueur (pseudo, statistiques, habitudes, positions) est public pour toute personne qui connaît son SteamID. Les démos et les pages d'équipe sont réservées aux administrateurs.",
+        "Le profil d'un joueur (pseudo, statistiques, habitudes, positions) est privé par défaut. Seuls le voient le joueur lui-même, les membres des équipes qui ont ajouté une démo où il joue, à partir de leurs démos uniquement, et les administrateurs. Le joueur peut le rendre public depuis son profil. Les démos, les adversaires et les pages d'une équipe sont réservés à ses membres et aux administrateurs.",
         `Les données sont stockées chez l'hébergeur, dans ce pays : ${dataCountry || missing}.`,
         "Steam reçoit le SteamID des personnes connectées, et l'adresse IP de leur navigateur quand il charge leur avatar. FACEIT reçoit le SteamID du profil consulté. Ces sociétés peuvent traiter ces données hors de l'Union européenne, selon leurs propres politiques.",
       ],
@@ -73,7 +73,7 @@ function frenchSections({ publisher, contactEmail, host, dataCountry }: LegalInf
       title: 'Durées de conservation',
       items: [
         "Démos et statistiques : jusqu'à leur suppression par un administrateur, ou à la suite d'une demande acceptée.",
-        "Équipes et comptes administrateurs : jusqu'à leur suppression.",
+        "Équipes, choix de profil et comptes administrateurs : jusqu'à leur suppression. Liens d'invitation : 7 jours.",
         'Vetos : un peu plus de 24 heures au maximum.',
         "Données supprimées : elles peuvent rester dans les sauvegardes jusqu'au remplacement de celles-ci.",
       ],
@@ -112,9 +112,9 @@ function englishSections({ publisher, contactEmail, host, dataCountry }: LegalIn
     {
       title: 'Data we process',
       items: [
-        'Players who appear in a demo: SteamID, nickname, side, kills, in-game positions and computed statistics. This comes from demo files added by an administrator, not from the players themselves. The original file is kept and may hold other things recorded by the game, such as chat.',
-        'Teams: name and SteamID of the members, entered by an administrator.',
-        'Steam sign-in (optional): your SteamID, stored in your browser. Your public nickname and avatar are requested from Steam and kept on the server for up to one hour. We never receive your Steam password.',
+        'Players who appear in a demo: SteamID, nickname, side, kills, in-game positions and computed statistics. This comes from demo files added by a team or an administrator, not from the players themselves. The original file is kept and may hold other things recorded by the game, such as chat.',
+        'Teams: name, SteamID of the players and role of the members, entered by the team or an administrator. A team may also record the opponents it prepares for, with the SteamID of their players.',
+        'Steam sign-in (optional): your SteamID, stored in your browser, the teams you join and whether your profile is public or private. Your public nickname and avatar are requested from Steam and kept on the server for up to one hour. We never receive your Steam password.',
         'Administrators: email address and hashed password.',
         'Vetoes: the team names entered and the map choices.',
         'IP address: kept in memory for a few minutes to limit abuse. It may also appear in technical error logs. Visits are not logged.',
@@ -131,7 +131,7 @@ function englishSections({ publisher, contactEmail, host, dataCountry }: LegalIn
     {
       title: 'Who can see it',
       items: [
-        "A player's profile (nickname, statistics, habits, positions) is public to anyone who knows their SteamID. Demos and team pages are restricted to administrators.",
+        "A player's profile (nickname, statistics, habits, positions) is private by default. It can only be seen by the player, by the members of teams that added a demo the player appears in, from their own demos only, and by administrators. Players can make it public from their profile. The demos, opponents and pages of a team are restricted to its members and to administrators.",
         `Data is stored with the hosting provider, in this country: ${dataCountry || missing}.`,
         'Steam receives the SteamID of people who sign in, and the IP address of their browser when it loads their avatar. FACEIT receives the SteamID of the profile being viewed. These companies may process this data outside the European Union under their own policies.',
       ],
@@ -140,7 +140,7 @@ function englishSections({ publisher, contactEmail, host, dataCountry }: LegalIn
       title: 'How long it is kept',
       items: [
         'Demos and statistics: until an administrator deletes them, or following an accepted request.',
-        'Teams and administrator accounts: until they are deleted.',
+        'Teams, profile choices and administrator accounts: until they are deleted. Invitation links: 7 days.',
         'Vetoes: a little over 24 hours at most.',
         'Deleted data may remain in backups until those are replaced.',
       ],

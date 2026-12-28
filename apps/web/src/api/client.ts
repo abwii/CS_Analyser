@@ -1,9 +1,8 @@
-import { getToken } from '../lib/auth'
+import { getSessionToken } from '../lib/auth'
 
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? ''
 
-function authHeaders(): HeadersInit {
-  const token = getToken()
+function authHeaders(token = getSessionToken()): HeadersInit {
   return token ? { Authorization: `Bearer ${token}` } : {}
 }
 
@@ -19,19 +18,19 @@ async function ensureOk(response: Response, path: string): Promise<void> {
   throw new Error(body || `request to ${path} failed with status ${response.status}`)
 }
 
-export async function apiGet<T>(path: string): Promise<T> {
+export async function apiGet<T>(path: string, token?: string | null): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, {
-    headers: authHeaders(),
+    headers: authHeaders(token),
   })
   await ensureOk(response, path)
   return response.json() as Promise<T>
 }
 
-export async function apiSend<T>(path: string, method: string, body: unknown): Promise<T> {
+export async function apiSend<T>(path: string, method: string, body: unknown, token?: string | null): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, {
     method,
     headers: {
-      ...authHeaders(),
+      ...authHeaders(token),
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(body),

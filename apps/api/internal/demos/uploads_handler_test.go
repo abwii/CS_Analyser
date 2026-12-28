@@ -28,7 +28,7 @@ func TestUploadsListsTheLatestFilesFirst(t *testing.T) {
 	}
 
 	recorder := httptest.NewRecorder()
-	NewUploadsHandler(pool)(recorder, httptest.NewRequest(http.MethodGet, "/demos/uploads", nil))
+	NewUploadsHandler(pool)(recorder, asAdmin(httptest.NewRequest(http.MethodGet, "/demos/uploads", nil)))
 	var uploads []Upload
 	if err := json.Unmarshal(recorder.Body.Bytes(), &uploads); err != nil {
 		t.Fatal(err)
@@ -115,7 +115,7 @@ func TestListCanStartFromOneDemo(t *testing.T) {
 
 	for i, want := range []int{1, 3, 2} {
 		recorder := httptest.NewRecorder()
-		NewListHandler(pool)(recorder, httptest.NewRequest(http.MethodGet, "/demos?pageSize=1&demo="+ids[i], nil))
+		NewListHandler(pool)(recorder, asAdmin(httptest.NewRequest(http.MethodGet, "/demos?pageSize=1&demo="+ids[i], nil)))
 		var result PaginatedDemos
 		if err := json.Unmarshal(recorder.Body.Bytes(), &result); err != nil {
 			t.Fatal(err)

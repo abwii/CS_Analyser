@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/wbach/cs-analyser/apps/api/internal/access"
 	"github.com/wbach/cs-analyser/apps/api/internal/pagination"
 )
 
@@ -42,6 +43,9 @@ type Demo struct {
 	MatchType   string    `json:"matchType"`
 	T           DemoSide  `json:"t"`
 	CT          DemoSide  `json:"ct"`
+	// SharedWith holds the ids of the viewer's teams that can see the demo.
+	SharedWith []string `json:"sharedWith"`
+	CanManage  bool     `json:"canManage"`
 }
 
 type PaginatedDemos struct {
@@ -51,8 +55,10 @@ type PaginatedDemos struct {
 	PageSize int    `json:"pageSize"`
 }
 
+// NewListHandler lists the demos the viewer can see.
 func NewListHandler(pool *pgxpool.Pool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		viewer := access.FromContext(r.Context())
 		page := pagination.ParsePositiveInt(r.URL.Query().Get("page"), 1)
 		pageSize := pagination.Clamp(pagination.ParsePositiveInt(r.URL.Query().Get("pageSize"), defaultPageSize), maxPageSize)
 
@@ -62,7 +68,7 @@ func NewListHandler(pool *pgxpool.Pool) http.HandlerFunc {
 				http.Error(w, "invalid demo id", http.StatusBadRequest)
 				return
 			}
-			page, err = findDemoPage(r.Context(), pool, demoID, pageSize)
+			page, err = findDemoPage(r.Context(), pool, viewer, demoID, pageSize)
 			if errors.Is(err, pgx.ErrNoRows) {
 				http.Error(w, "demo not found", http.StatusNotFound)
 				return
@@ -74,7 +80,7 @@ func NewListHandler(pool *pgxpool.Pool) http.HandlerFunc {
 			}
 		}
 
-		result, err := loadDemos(r.Context(), pool, page, pageSize)
+		result, err := loadDemos(r.Context(), pool, viewer, page, pageSize)
 		if err != nil {
 			log.Printf("failed to load demos: %v", err)
 			http.Error(w, "failed to load demos", http.StatusInternalServerError)
@@ -88,20 +94,23 @@ func NewListHandler(pool *pgxpool.Pool) http.HandlerFunc {
 	}
 }
 
-func findDemoPage(ctx context.Context, pool *pgxpool.Pool, demoID int64, pageSize int) (page int, err error) {
+func findDemoPage(ctx context.Context, pool *pgxpool.Pool, viewer access.Viewer, demoID int64, pageSize int) (page int, err error) {
 	err = pool.QueryRow(
 		ctx,
-		`SELECT (SELECT count(*) FROM demos before WHERE (before.played_at, before.id) > (d.played_at, d.id)) / $2 + 1
+		`SELECT (
+			SELECT count(*) FROM demos before
+			WHERE (before.played_at, before.id) > (d.played_at, d.id) AND can_see_demo(before.id, $3)
+		) / $2 + 1
 		FROM demos d
-		WHERE d.id = $1`,
-		demoID, pageSize,
+		WHERE d.id = $1 AND can_see_demo(d.id, $3)`,
+		demoID, pageSize, viewer.DemoFilter(),
 	).Scan(&page)
 	return page, err
 }
 
-func loadDemos(ctx context.Context, pool *pgxpool.Pool, page, pageSize int) (PaginatedDemos, error) {
+func loadDemos(ctx context.Context, pool *pgxpool.Pool, viewer access.Viewer, page, pageSize int) (PaginatedDemos, error) {
 	var total int
-	if err := pool.QueryRow(ctx, "SELECT count(*) FROM demos").Scan(&total); err != nil {
+	if err := pool.QueryRow(ctx, "SELECT count(*) FROM demos WHERE can_see_demo(id, $1)", viewer.DemoFilter()).Scan(&total); err != nil {
 		return PaginatedDemos{}, err
 	}
 
@@ -110,10 +119,12 @@ func loadDemos(ctx context.Context, pool *pgxpool.Pool, page, pageSize int) (Pag
 		`SELECT id, coalesce(map_name, ''), coalesce(winner, ''), team_t_score, team_ct_score,
 			jsonb_array_length(players), played_at, match_type, players
 		FROM demos
+		WHERE can_see_demo(id, $3)
 		ORDER BY played_at DESC, id DESC
 		LIMIT $1 OFFSET $2`,
 		pageSize,
 		pagination.Offset(page, pageSize),
+		viewer.DemoFilter(),
 	)
 	if err != nil {
 		return PaginatedDemos{}, err
@@ -131,13 +142,15 @@ func loadDemos(ctx context.Context, pool *pgxpool.Pool, page, pageSize int) (Pag
 		demo.T = DemoSide{Players: playerNames(players, teamNumberT), Teams: []DemoTeam{}}
 		demo.CT = DemoSide{Players: playerNames(players, teamNumberCT), Teams: []DemoTeam{}}
 		demo.ID = strconv.FormatInt(id, 10)
+		demo.SharedWith = []string{}
+		demo.CanManage = viewer.Admin
 		list = append(list, demo)
 	}
 	if err := rows.Err(); err != nil {
 		return PaginatedDemos{}, err
 	}
 
-	if err := attachTeams(ctx, pool, list); err != nil {
+	if err := attachTeams(ctx, pool, viewer, list); err != nil {
 		return PaginatedDemos{}, err
 	}
 
@@ -159,7 +172,7 @@ func playerNames(players []demoPlayer, teamNumber int) []string {
 	return names
 }
 
-func attachTeams(ctx context.Context, pool *pgxpool.Pool, list []Demo) error {
+func attachTeams(ctx context.Context, pool *pgxpool.Pool, viewer access.Viewer, list []Demo) error {
 	ids := make([]int64, len(list))
 	byID := make(map[int64]*Demo, len(list))
 	for i := range list {
@@ -176,9 +189,12 @@ func attachTeams(ctx context.Context, pool *pgxpool.Pool, list []Demo) error {
 		`SELECT a.demo_id, a.team_number, a.source, t.id::text, t.name
 		FROM demo_team_affiliations a
 		JOIN teams t ON t.id = a.team_id
-		WHERE a.demo_id = ANY($1)
+		WHERE a.demo_id = ANY($1) AND ($2 OR EXISTS (
+			SELECT 1 FROM team_members own
+			WHERE own.team_id = coalesce(t.owner_team_id, t.id) AND own.steamid = $3 AND own.role IS NOT NULL
+		))
 		ORDER BY t.name`,
-		ids,
+		ids, viewer.Admin, viewer.SteamID,
 	)
 	if err != nil {
 		return err
@@ -198,5 +214,33 @@ func attachTeams(ctx context.Context, pool *pgxpool.Pool, list []Demo) error {
 		}
 		side.Teams = append(side.Teams, team)
 	}
-	return rows.Err()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+
+	shares, err := pool.Query(
+		ctx,
+		`SELECT da.demo_id, da.team_id::text, coalesce(own.role IN ('captain', 'coach'), false)
+		FROM demo_access da
+		LEFT JOIN team_members own ON own.team_id = da.team_id AND own.steamid = $3
+		WHERE da.demo_id = ANY($1) AND ($2 OR own.role IS NOT NULL)
+		ORDER BY da.team_id`,
+		ids, viewer.Admin, viewer.SteamID,
+	)
+	if err != nil {
+		return err
+	}
+	defer shares.Close()
+	for shares.Next() {
+		var demoID int64
+		var teamID string
+		var manages bool
+		if err := shares.Scan(&demoID, &teamID, &manages); err != nil {
+			return err
+		}
+		demo := byID[demoID]
+		demo.SharedWith = append(demo.SharedWith, teamID)
+		demo.CanManage = demo.CanManage || manages
+	}
+	return shares.Err()
 }

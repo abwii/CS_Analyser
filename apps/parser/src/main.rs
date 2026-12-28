@@ -121,6 +121,7 @@ async fn parse_and_save(
     };
 
     if let Some(demo_id) = uploads::find_duplicate(pool, upload, &fingerprint).await? {
+        uploads::share(pool, &upload.bucket, &upload.key, demo_id).await?;
         return Ok(Status::Duplicate { demo_id }.into());
     }
 

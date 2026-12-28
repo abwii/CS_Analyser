@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 
+	"github.com/wbach/cs-analyser/apps/api/internal/access"
 	"github.com/wbach/cs-analyser/apps/api/internal/cache"
 )
 
@@ -40,7 +41,8 @@ func NewProfileHandler(pool *pgxpool.Pool, redisClient *redis.Client) http.Handl
 		}
 
 		ctx := r.Context()
-		key := profileCacheKey(steamID)
+		filter := access.PlayerDemoFilter(ctx)
+		key := profileCacheKey(steamID) + cacheScope(filter)
 
 		if cached, hit, err := cache.GetJSON[Profile](ctx, redisClient, key); err != nil {
 			log.Printf("failed to read player profile cache: %v", err)
@@ -49,7 +51,7 @@ func NewProfileHandler(pool *pgxpool.Pool, redisClient *redis.Client) http.Handl
 			return
 		}
 
-		profile, found, err := loadProfile(ctx, pool, steamID)
+		profile, found, err := loadProfile(ctx, pool, steamID, filter)
 		if err != nil {
 			log.Printf("failed to load player profile: %v", err)
 			http.Error(w, "failed to load player profile", http.StatusInternalServerError)
@@ -72,6 +74,15 @@ func profileCacheKey(steamID int64) string {
 	return fmt.Sprintf("player-profile:%d", steamID)
 }
 
+// cacheScope keeps the numbers of someone who only sees part of a player's
+// demos apart from the full ones.
+func cacheScope(filter *int64) string {
+	if filter == nil {
+		return ""
+	}
+	return fmt.Sprintf(":seen-by:%d", *filter)
+}
+
 func writeJSON(w http.ResponseWriter, payload interface{}) {
 	w.Header().Set("Content-Type", "application/json")
 	if err := json.NewEncoder(w).Encode(payload); err != nil {
@@ -79,23 +90,20 @@ func writeJSON(w http.ResponseWriter, payload interface{}) {
 	}
 }
 
-func loadProfile(ctx context.Context, pool *pgxpool.Pool, steamID int64) (Profile, bool, error) {
-	var total int
-	if err := pool.QueryRow(ctx, "SELECT count(*) FROM player_stats WHERE steamid = $1", steamID).Scan(&total); err != nil {
-		return Profile{}, false, err
-	}
-	if total == 0 {
-		return Profile{}, false, nil
-	}
-
+func loadProfile(ctx context.Context, pool *pgxpool.Pool, steamID int64, filter *int64) (Profile, bool, error) {
+	var matches int
 	var metrics Metrics
-	row := pool.QueryRow(
+	if err := pool.QueryRow(
 		ctx,
-		"SELECT avg(kpr), avg(dpr), avg(kast), avg(impact), avg(adr) FROM player_stats WHERE steamid = $1",
-		steamID,
-	)
-	if err := row.Scan(&metrics.KPR, &metrics.DPR, &metrics.KAST, &metrics.Impact, &metrics.ADR); err != nil {
+		`SELECT count(*), coalesce(avg(kpr), 0), coalesce(avg(dpr), 0), coalesce(avg(kast), 0), coalesce(avg(impact), 0), coalesce(avg(adr), 0)
+		FROM player_stats
+		WHERE steamid = $1 AND can_see_demo(demo_id, $2)`,
+		steamID, filter,
+	).Scan(&matches, &metrics.KPR, &metrics.DPR, &metrics.KAST, &metrics.Impact, &metrics.ADR); err != nil {
 		return Profile{}, false, err
+	}
+	if matches == 0 {
+		return Profile{}, false, nil
 	}
 
 	profile := Profile{

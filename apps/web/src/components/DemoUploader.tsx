@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { fetchDemoUploads, uploadDemo } from '../api/demos'
+import { isAdmin } from '../lib/auth'
 import { guessMatchDate } from '../lib/matchDate'
 import { MATCH_TYPE_LABELS, MATCH_TYPES } from '../lib/matchTypes'
-import type { DemoUpload, MatchType } from '../types'
+import type { DemoUpload, MatchType, Team } from '../types'
 
 interface OutgoingFile {
   id: number
   file: File
+  teamId: string
   matchType: MatchType
   state: 'waiting' | 'sending' | 'failed'
   error?: string
@@ -29,14 +31,17 @@ const UPLOAD_LABELS: Record<DemoUpload['status'], string> = {
 let nextId = 0
 
 interface DemoUploaderProps {
+  /** Teams that demos can be added to. */
+  teams: Team[]
   /** Changes when the server reports progress on an upload. */
   refreshKey: number
   onShowDemo: (demoId: string) => void
 }
 
 /** Sends demos one after the other, then follows each until it is processed. */
-export function DemoUploader({ refreshKey, onShowDemo }: DemoUploaderProps) {
+export function DemoUploader({ teams, refreshKey, onShowDemo }: DemoUploaderProps) {
   const [matchType, setMatchType] = useState<MatchType>('official')
+  const [chosenTeamId, setChosenTeamId] = useState<string | null>(null)
   const [outgoing, setOutgoing] = useState<OutgoingFile[]>([])
   const [uploads, setUploads] = useState<DemoUpload[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -74,7 +79,7 @@ export function DemoUploader({ refreshKey, onShowDemo }: DemoUploaderProps) {
     const update = (changes: Partial<OutgoingFile>) =>
       setOutgoing((items) => items.map((item) => (item.id === next.id ? { ...item, ...changes } : item)))
     update({ state: 'sending' })
-    uploadDemo(next.file, guessMatchDate(next.file), next.matchType)
+    uploadDemo(next.file, guessMatchDate(next.file), next.matchType, next.teamId)
       .then(() => {
         setOutgoing((items) => items.filter((item) => item.id !== next.id))
         setSentCount((count) => count + 1)
@@ -93,13 +98,35 @@ export function DemoUploader({ refreshKey, onShowDemo }: DemoUploaderProps) {
     return () => window.removeEventListener('beforeunload', warn)
   }, [pending])
 
+  const teamId = chosenTeamId ?? teams[0]?.id ?? ''
+
   function addFiles(files: FileList | null) {
-    const added = Array.from(files ?? []).map((file) => ({ id: nextId++, file, matchType, state: 'waiting' as const }))
+    const added = Array.from(files ?? []).map((file) => ({ id: nextId++, file, teamId, matchType, state: 'waiting' as const }))
     setOutgoing((items) => [...items.filter((item) => item.state !== 'failed'), ...added])
+  }
+
+  if (teams.length === 0 && !isAdmin()) {
+    return null
   }
 
   return (
     <section className="space-y-3">
+      <label className="mr-4 text-sm text-slate-600">
+        For
+        <select
+          value={teamId}
+          onChange={(event) => setChosenTeamId(event.target.value)}
+          className="ml-2 rounded border border-slate-300 bg-white px-2 py-1 text-sm"
+        >
+          {teams.map((team) => (
+            <option key={team.id} value={team.id}>
+              {team.name}
+            </option>
+          ))}
+          {isAdmin() && <option value="">Administrators only</option>}
+        </select>
+      </label>
+
       <label className="text-sm text-slate-600">
         These demos are
         <select

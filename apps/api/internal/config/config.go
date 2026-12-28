@@ -25,6 +25,7 @@ type Config struct {
 	TrustProxy       bool
 	AdminEmail       string
 	AdminPassword    string
+	OpenTeamCreation bool
 }
 
 func Load() (Config, error) {
@@ -47,6 +48,7 @@ func Load() (Config, error) {
 		TrustProxy:       os.Getenv("TRUST_PROXY") == "true",
 		AdminEmail:       os.Getenv("ADMIN_EMAIL"),
 		AdminPassword:    os.Getenv("ADMIN_PASSWORD"),
+		OpenTeamCreation: os.Getenv("OPEN_TEAM_CREATION") == "true",
 	}
 
 	if cfg.Region == "" {

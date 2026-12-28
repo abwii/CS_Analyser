@@ -54,7 +54,9 @@ function TeamScoutingPage() {
     fetchTeams()
       .then((data) => {
         if (!cancelled) {
-          setTeams(data.filter((team) => team.id !== teamId))
+          setTeams(data.filter((team) => team.id !== teamId && !team.ownerTeamId))
+          // An opponent is prepared by the team that follows it.
+          setOwnTeamId(data.find((team) => team.id === teamId)?.ownerTeamId ?? '')
         }
       })
       .catch(fail)

@@ -24,6 +24,42 @@ export interface Team {
   id: string
   name: string
   members: string[]
+  /** Team that follows this one as an opponent. */
+  ownerTeamId: string | null
+  /** What the signed-in person can do with it. */
+  role: TeamRole
+}
+
+export type TeamRole = 'captain' | 'coach' | 'player'
+
+export interface TeamMember {
+  playerId: string
+  name: string
+  /** Null for someone who is only in the roster. */
+  role: TeamRole | null
+}
+
+export interface TeamInvite {
+  token: string
+  expiresAt: string
+}
+
+export interface JoinedTeam {
+  id: string
+  name: string
+  role: TeamRole
+}
+
+export interface Account {
+  admin: boolean
+  playerId: string | null
+  profilePublic: boolean
+  canCreateTeams: boolean
+}
+
+export interface PlayerSearchResult {
+  playerId: string
+  name: string
 }
 
 export interface TeamRecord {
@@ -267,6 +303,8 @@ export type MatchType = 'official' | 'scrim' | 'matchmaking'
 export interface DemoDetailsInput {
   playedAt: string
   matchType: MatchType
+  /** Administrators only. */
+  sharedWith?: string[]
 }
 
 export interface DemoUpload {
@@ -287,6 +325,9 @@ export interface Demo {
   playerCount: number
   playedAt: string
   matchType: MatchType
+  /** Ids of the viewer's teams that can see the demo. */
+  sharedWith: string[]
+  canManage: boolean
   t: DemoSide
   ct: DemoSide
 }

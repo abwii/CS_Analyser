@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { getSteamId, setSteamToken } from '../lib/auth'
+import { takeReturnPath } from '../lib/returnPath'
 
 export function SteamCallbackPage() {
   const [searchParams] = useSearchParams()
@@ -21,7 +22,7 @@ export function SteamCallbackPage() {
       return
     }
 
-    navigate(`/players/${steamId}`, { replace: true })
+    navigate(takeReturnPath() ?? `/players/${steamId}`, { replace: true })
   }, [searchParams, navigate])
 
   if (error) {

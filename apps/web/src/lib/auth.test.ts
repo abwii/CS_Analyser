@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
   clearToken,
+  getSessionToken,
   getSteamId,
   getToken,
   getVetoTeam,
@@ -120,5 +121,27 @@ describe('getVetoTeam', () => {
   it('returns null for a missing or malformed token', () => {
     expect(getVetoTeam('')).toBeNull()
     expect(getVetoTeam(fakeJwt({}))).toBeNull()
+  })
+})
+
+describe('getSessionToken', () => {
+  const past = Math.floor(Date.now() / 1000) - 3600
+
+  it('prefers the administrator over Steam', () => {
+    setSteamToken(fakeJwt({ steamId: '1' }))
+    expect(getSessionToken()).toBe(fakeJwt({ steamId: '1' }))
+    setToken(fakeJwt({ sub: 'admin' }))
+    expect(getSessionToken()).toBe(fakeJwt({ sub: 'admin' }))
+  })
+
+  it('falls back to Steam once the administrator session has expired', () => {
+    setSteamToken(fakeJwt({ steamId: '1' }))
+    setToken(fakeJwt({ sub: 'admin', exp: past }))
+    expect(getSessionToken()).toBe(fakeJwt({ steamId: '1' }))
+  })
+
+  it('is null when both have expired', () => {
+    setSteamToken(fakeJwt({ steamId: '1', exp: past }))
+    expect(getSessionToken()).toBeNull()
   })
 })

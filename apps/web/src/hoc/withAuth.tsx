@@ -1,11 +1,10 @@
 import type { ComponentType } from 'react'
 import { Navigate } from 'react-router-dom'
-import { getToken, isTokenValid } from '../lib/auth'
+import { getSessionToken, isAdmin } from '../lib/auth'
 
-export function withAuth<P extends object>(Component: ComponentType<P>): ComponentType<P> {
+export function withAuth<P extends object>(Component: ComponentType<P>, adminOnly = false): ComponentType<P> {
   return function ProtectedComponent(props: P) {
-    const token = getToken()
-    if (!isTokenValid(token)) {
+    if (adminOnly ? !isAdmin() : !getSessionToken()) {
       return <Navigate to="/login" replace />
     }
     return <Component {...props} />

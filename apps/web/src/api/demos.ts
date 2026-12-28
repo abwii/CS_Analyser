@@ -1,5 +1,5 @@
 import { API_BASE_URL, apiDelete, apiGet, apiSend, apiUpload } from './client'
-import { getToken } from '../lib/auth'
+import { getSessionToken } from '../lib/auth'
 import { parseSseEvents } from '../lib/sse'
 import type { DemoDetailsInput, DemoProcessedEvent, DemoTeamsInput, DemoUpload, MatchType, PaginatedDemos, UploadResult } from '../types'
 
@@ -15,23 +15,23 @@ export async function fetchDemoPage(demoId: string, pageSize: number): Promise<n
 }
 
 export function updateDemoTeams(demoId: string, input: DemoTeamsInput): Promise<void> {
-  return apiSend<void>(`/admin/demos/${demoId}/teams`, 'PUT', input)
+  return apiSend<void>(`/demos/${demoId}/teams`, 'PUT', input)
 }
 
 export function reprocessDemo(demoId: string): Promise<void> {
-  return apiSend<void>(`/admin/demos/${demoId}/reprocess`, 'POST', undefined)
+  return apiSend<void>(`/demos/${demoId}/reprocess`, 'POST', undefined)
 }
 
 export function deleteDemo(demoId: string): Promise<void> {
-  return apiDelete(`/admin/demos/${demoId}`)
+  return apiDelete(`/demos/${demoId}`)
 }
 
 export function updateDemoDetails(demoId: string, input: DemoDetailsInput): Promise<void> {
-  return apiSend<void>(`/admin/demos/${demoId}`, 'PUT', input)
+  return apiSend<void>(`/demos/${demoId}`, 'PUT', input)
 }
 
-export function uploadDemo(file: File, playedAt: Date, matchType: MatchType): Promise<UploadResult> {
-  return apiUpload<UploadResult>('/upload', file, { playedAt: playedAt.toISOString(), matchType })
+export function uploadDemo(file: File, playedAt: Date, matchType: MatchType, teamId: string): Promise<UploadResult> {
+  return apiUpload<UploadResult>('/upload', file, { playedAt: playedAt.toISOString(), matchType, teamId })
 }
 
 export function fetchDemoUploads(): Promise<DemoUpload[]> {
@@ -50,7 +50,7 @@ export function subscribeToDemoEvents(onEvent: (event: DemoProcessedEvent) => vo
   async function connect() {
     while (!controller.signal.aborted) {
       try {
-        const token = getToken()
+        const token = getSessionToken()
         const response = await fetch(`${API_BASE_URL}/demos/events`, {
           headers: token ? { Authorization: `Bearer ${token}` } : {},
           signal: controller.signal,

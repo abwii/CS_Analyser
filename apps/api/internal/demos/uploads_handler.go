@@ -8,6 +8,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/wbach/cs-analyser/apps/api/internal/access"
 )
 
 const recentUploads = 20
@@ -25,16 +27,22 @@ type Upload struct {
 	CreatedAt time.Time `json:"createdAt"`
 }
 
-// NewUploadsHandler lists the last files sent, with their progress.
+// NewUploadsHandler lists the last files sent for the teams the viewer manages,
+// with their progress.
 func NewUploadsHandler(pool *pgxpool.Pool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		viewer := access.FromContext(r.Context())
 		rows, err := pool.Query(
 			r.Context(),
 			`SELECT id::text, file_name, status, error, demo_id::text, created_at
-			FROM demo_uploads
+			FROM demo_uploads u
+			WHERE $2 OR EXISTS (
+				SELECT 1 FROM team_members own
+				WHERE own.team_id = u.team_id AND own.steamid = $3 AND own.role IN ('captain', 'coach')
+			)
 			ORDER BY created_at DESC, id DESC
 			LIMIT $1`,
-			recentUploads,
+			recentUploads, viewer.Admin, viewer.SteamID,
 		)
 		uploads := []Upload{}
 		if err == nil {

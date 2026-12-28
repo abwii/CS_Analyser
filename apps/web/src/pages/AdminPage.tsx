@@ -1,10 +1,9 @@
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { clearToken } from '../lib/auth'
 import { withAuth } from '../hoc/withAuth'
 import { UsersTable } from '../components/UsersTable'
 import { QueueSizeIndicator } from '../components/QueueSizeIndicator'
 import { MapsCrud } from '../components/MapsCrud'
-import { TeamsCrud } from '../components/TeamsCrud'
 
 function AdminPage() {
   const navigate = useNavigate()
@@ -42,13 +41,22 @@ function AdminPage() {
 
         <section className="space-y-3">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Teams</h2>
-          <TeamsCrud />
+          <p className="text-sm text-slate-600">
+            <Link to="/teams" className="underline">
+              Manage every team
+            </Link>
+            , and choose who sees each demo from the{' '}
+            <Link to="/demos" className="underline">
+              demos page
+            </Link>
+            .
+          </p>
         </section>
       </div>
     </div>
   )
 }
 
-const ProtectedAdminPage = withAuth(AdminPage)
+const ProtectedAdminPage = withAuth(AdminPage, true)
 
 export default ProtectedAdminPage

@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 
+	"github.com/wbach/cs-analyser/apps/api/internal/access"
 	"github.com/wbach/cs-analyser/apps/api/internal/cache"
 )
 
@@ -47,13 +48,17 @@ func NewHandler(pool *pgxpool.Pool, redisClient *redis.Client) http.HandlerFunc 
 		}
 
 		ctx := r.Context()
+		filter := access.PlayerDemoFilter(ctx)
 		key := "player-habits:" + strconv.FormatInt(steamID, 10)
+		if filter != nil {
+			key += ":seen-by:" + strconv.FormatInt(*filter, 10)
+		}
 		result, hit, err := cache.GetJSON[Habits](ctx, redisClient, key)
 		if err != nil {
 			log.Printf("failed to read player habits cache: %v", err)
 		}
 		if !hit {
-			result, err = loadHabits(ctx, pool, steamID)
+			result, err = loadHabits(ctx, pool, steamID, filter)
 			if err != nil {
 				log.Printf("failed to load player habits: %v", err)
 				http.Error(w, "failed to load player habits", http.StatusInternalServerError)
@@ -71,14 +76,14 @@ func NewHandler(pool *pgxpool.Pool, redisClient *redis.Client) http.HandlerFunc 
 	}
 }
 
-func loadHabits(ctx context.Context, pool *pgxpool.Pool, steamID int64) (Habits, error) {
+func loadHabits(ctx context.Context, pool *pgxpool.Pool, steamID int64, filter *int64) (Habits, error) {
 	rows, err := pool.Query(
 		ctx,
 		`WITH recent AS (
 			SELECT ps.*, d.map_name, d.played_at, d.team_t_score + d.team_ct_score AS score_rounds
 			FROM player_stats ps
 			JOIN demos d ON d.id = ps.demo_id
-			WHERE ps.steamid = $1
+			WHERE ps.steamid = $1 AND can_see_demo(d.id, $4)
 			ORDER BY d.played_at DESC, d.id DESC
 			LIMIT $2
 		), areas AS (
@@ -100,7 +105,7 @@ func loadHabits(ctx context.Context, pool *pgxpool.Pool, steamID int64) (Habits,
 		FROM recent r
 		LEFT JOIN setups s ON s.demo_id = r.demo_id
 		ORDER BY r.played_at DESC, r.demo_id DESC`,
-		steamID, maxMatches, setupSeconds,
+		steamID, maxMatches, setupSeconds, filter,
 	)
 	if err != nil {
 		return Habits{}, err

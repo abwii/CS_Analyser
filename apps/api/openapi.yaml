@@ -37,7 +37,9 @@ tags:
   - name: veto
     description: Map veto/pick sessions
   - name: admin
-    description: Admin-only management of users, maps and teams
+    description: Admin-only management of users and maps
+  - name: teams
+    description: Team spaces, their members and the opponents they follow
 
 paths:
   /health:
@@ -73,7 +75,7 @@ paths:
         Streams a `.dem` file, or a `.zst`, `.zip` or `.7z` archive holding
         one, to S3 and publishes an SQS message so the Rust
         worker picks it up. A demo already stored is not added twice: see
-        `GET /demos/uploads` for the outcome. Admin-only, rate limited.
+        `GET /demos/uploads` for the outcome. Rate limited.
       requestBody:
         required: true
         content:
@@ -81,6 +83,11 @@ paths:
             schema:
               type: object
               properties:
+                teamId:
+                  type: string
+                  description: >
+                    Team that will see the demo, in which the sender is captain or coach. Must come before
+                    the file. Only administrators can leave it out.
                 playedAt:
                   type: string
                   format: date-time
@@ -104,7 +111,7 @@ paths:
         "401":
           description: Missing or invalid bearer token.
         "403":
-          description: Token does not have the admin scope.
+          description: Needs the captain or coach role in the team.
         "429":
           description: Rate limit exceeded.
         "500":
@@ -132,8 +139,6 @@ paths:
                 $ref: "#/components/schemas/PaginatedDemos"
         "401":
           description: Missing or invalid bearer token.
-        "403":
-          description: Token does not have the admin scope.
         "404":
           description: No such demo.
         "429":
@@ -156,8 +161,6 @@ paths:
                   $ref: "#/components/schemas/DemoUpload"
         "401":
           description: Missing or invalid bearer token.
-        "403":
-          description: Token does not have the admin scope.
 
   /demos/events:
     get:
@@ -187,8 +190,6 @@ paths:
                 $ref: "#/components/schemas/DemoProcessedEvent"
         "401":
           description: Missing or invalid bearer token.
-        "403":
-          description: Token does not have the admin scope.
         "500":
           description: Server does not support streaming (should not happen in practice).
 
@@ -215,8 +216,6 @@ paths:
           description: Path id is not a valid demo id.
         "401":
           description: Missing or invalid bearer token.
-        "403":
-          description: Token does not have the admin scope.
 
   /demos/{id}/grenades:
     get:
@@ -245,8 +244,78 @@ paths:
           description: Invalid demo id or round.
         "401":
           description: Missing or invalid bearer token.
+
+  /account:
+    get:
+      tags: [auth]
+      operationId: getAccount
+      summary: Who is signed in
+      responses:
+        "200":
+          description: The account behind the token.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  admin: { type: boolean }
+                  playerId: { type: string, nullable: true, description: Null for an administrator. }
+                  profilePublic: { type: boolean }
+                  canCreateTeams: { type: boolean }
+        "401":
+          description: Missing or invalid bearer token.
+    put:
+      tags: [auth]
+      operationId: updateAccount
+      summary: Open or close one's own player profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                profilePublic: { type: boolean }
+              required: [profilePublic]
+      responses:
+        "204":
+          description: Choice saved.
+        "400":
+          description: Invalid request body.
+        "401":
+          description: Missing or invalid bearer token.
         "403":
-          description: Token does not have the admin scope.
+          description: Not signed in with Steam.
+
+  /players:
+    get:
+      tags: [players]
+      operationId: searchPlayers
+      summary: Find a player by nickname
+      description: Among the players whose profile the viewer can open. Rate limited.
+      parameters:
+        - name: search
+          in: query
+          required: true
+          schema: { type: string, minLength: 2 }
+      responses:
+        "200":
+          description: At most 10 players, nicknames starting with the text first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    playerId: { type: string }
+                    name: { type: string }
+        "400":
+          description: Text too short.
+        "401":
+          description: Missing or invalid bearer token.
+        "429":
+          description: Rate limit exceeded.
 
   /players/{id}/profile:
     get:
@@ -258,6 +327,8 @@ paths:
       parameters:
         - $ref: "#/components/parameters/SteamId"
       responses:
+        "403":
+          description: The profile is private.
         "200":
           description: Player profile.
           content:
@@ -296,6 +367,8 @@ paths:
           description: Keeps samples before this many seconds after the end of the freeze time.
           schema: { type: integer, minimum: 0 }
       responses:
+        "403":
+          description: The profile is private.
         "200":
           description: Positions on the map. Points is empty when there is no sample.
           content:
@@ -321,6 +394,8 @@ paths:
             default: 10
             maximum: 50
       responses:
+        "403":
+          description: The profile is private.
         "200":
           description: Paginated match performances.
           content:
@@ -343,6 +418,8 @@ paths:
       parameters:
         - $ref: "#/components/parameters/SteamId"
       responses:
+        "403":
+          description: The profile is private.
         "200":
           description: Habits, empty when the player has no recorded match.
           content:
@@ -364,6 +441,8 @@ paths:
       parameters:
         - $ref: "#/components/parameters/SteamId"
       responses:
+        "403":
+          description: The profile is private.
         "200":
           description: FACEIT stats, or an "unavailable" placeholder.
           content:
@@ -386,6 +465,8 @@ paths:
       parameters:
         - $ref: "#/components/parameters/SteamId"
       responses:
+        "403":
+          description: The profile is private.
         "200":
           description: Recent FACEIT matches, or an "unavailable" placeholder.
           content:
@@ -401,7 +482,7 @@ paths:
       operationId: importFaceitMatch
       summary: Import a FACEIT match's demo into the processing pipeline
       description: >
-        Admin-only. Downloads the demo FACEIT exposes for this match (if
+        Downloads the demo FACEIT exposes for this match (if
         any) and feeds it into the same S3 + SQS pipeline as a manual
         upload, so the Rust worker processes it identically.
       parameters:
@@ -411,6 +492,13 @@ paths:
           required: true
           schema:
             type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                teamId: { type: string, description: Same as in `POST /upload`. }
       responses:
         "200":
           description: Demo downloaded and queued for parsing.
@@ -423,7 +511,7 @@ paths:
         "401":
           description: Missing or invalid bearer token.
         "403":
-          description: Token does not have the admin scope.
+          description: Needs the captain or coach role in the team.
         "404":
           description: FACEIT does not expose a downloadable demo for this match.
         "500":
@@ -955,14 +1043,14 @@ paths:
         "404":
           description: Map not found.
 
-  /admin/teams:
+  /teams:
     get:
-      tags: [admin]
+      tags: [teams]
       operationId: listTeams
-      summary: List teams
+      summary: List the viewer's teams and the opponents they follow
       responses:
         "200":
-          description: All teams.
+          description: Every team for an administrator.
           content:
             application/json:
               schema:
@@ -971,18 +1059,24 @@ paths:
                   $ref: "#/components/schemas/Team"
         "401":
           description: Missing or invalid bearer token.
-        "403":
-          description: Token does not have the admin scope.
     post:
-      tags: [admin]
+      tags: [teams]
       operationId: createTeam
-      summary: Create a team
+      summary: Create a team, or an opponent followed by one
+      description: >
+        The person who creates a team becomes its captain. Only an
+        administrator can create one unless OPEN_TEAM_CREATION is set. Adding
+        an opponent needs the captain or coach role in the team that follows it.
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/TeamInput"
+              allOf:
+                - $ref: "#/components/schemas/TeamInput"
+                - type: object
+                  properties:
+                    ownerTeamId: { type: string, description: Team that follows the new one as an opponent. }
       responses:
         "201":
           description: Team created.
@@ -995,13 +1089,16 @@ paths:
         "401":
           description: Missing or invalid bearer token.
         "403":
-          description: Token does not have the admin scope.
+          description: Not allowed to create this team.
+        "409":
+          description: Name already taken.
 
-  /admin/teams/{id}:
+  /teams/{id}:
     put:
-      tags: [admin]
-      operationId: renameTeam
-      summary: Rename a team
+      tags: [teams]
+      operationId: updateTeam
+      summary: Rename a team and replace its roster
+      description: Members who can open the team stay in it even when the new roster leaves them out.
       parameters:
         - $ref: "#/components/parameters/NumericId"
       requestBody:
@@ -1011,27 +1108,22 @@ paths:
             schema:
               $ref: "#/components/schemas/TeamInput"
       responses:
-        "200":
-          description: Team renamed.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  id: { type: string }
-                  name: { type: string }
+        "204":
+          description: Team updated.
         "400":
-          description: Invalid id, or missing name.
+          description: Invalid id or member, or missing name.
         "401":
           description: Missing or invalid bearer token.
         "403":
-          description: Token does not have the admin scope.
+          description: Needs the captain or coach role in the team.
         "404":
           description: Team not found.
+        "409":
+          description: Name already taken.
     delete:
-      tags: [admin]
+      tags: [teams]
       operationId: deleteTeam
-      summary: Delete a team
+      summary: Delete a team and the opponents it follows
       parameters:
         - $ref: "#/components/parameters/NumericId"
       responses:
@@ -1042,15 +1134,87 @@ paths:
         "401":
           description: Missing or invalid bearer token.
         "403":
-          description: Token does not have the admin scope.
+          description: Needs the captain or coach role in the team.
         "404":
           description: Team not found.
 
-  /admin/teams/{id}/members:
+  /teams/{id}/members:
+    get:
+      tags: [teams]
+      operationId: listTeamMembers
+      summary: List who plays in a team and who can open it
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+      responses:
+        "200":
+          description: Members, people with access first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TeamMember"
+        "401":
+          description: Missing or invalid bearer token.
+        "404":
+          description: Team not found.
+
+  /teams/{id}/members/{playerId}:
+    parameters:
+      - $ref: "#/components/parameters/NumericId"
+      - name: playerId
+        in: path
+        required: true
+        schema:
+          type: string
     put:
-      tags: [admin]
-      operationId: replaceTeamMembers
-      summary: Replace a team's roster
+      tags: [teams]
+      operationId: setMemberRole
+      summary: Change the role of a member who joined the team
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TeamRoleInput"
+      responses:
+        "204":
+          description: Role changed.
+        "400":
+          description: Invalid id or role.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Needs the captain or coach role in the team.
+        "404":
+          description: Team not found, or the player did not join it.
+        "409":
+          description: The team would have no captain left.
+    delete:
+      tags: [teams]
+      operationId: removeMember
+      summary: Leave a team, or remove someone's access to it
+      description: The player stays in the roster, without access.
+      responses:
+        "204":
+          description: Access removed.
+        "400":
+          description: Invalid id.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Needs the captain or coach role in the team.
+        "404":
+          description: Team not found, or the player did not join it.
+        "409":
+          description: The team would have no captain left.
+
+  /teams/{id}/invites:
+    post:
+      tags: [teams]
+      operationId: createInvite
+      summary: Create an invitation link
+      description: The token works for a week, for as many people as needed. Only a captain can invite a captain.
       parameters:
         - $ref: "#/components/parameters/NumericId"
       requestBody:
@@ -1058,31 +1222,61 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/TeamMembersInput"
+              $ref: "#/components/schemas/TeamRoleInput"
       responses:
         "200":
-          description: Roster replaced.
+          description: Token to put in the link. It cannot be read again.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: { type: string }
+                  expiresAt: { type: string, format: date-time }
+        "400":
+          description: Invalid role, or the team is an opponent.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Needs the captain or coach role in the team.
+        "404":
+          description: Team not found.
+
+  /invites/{token}:
+    post:
+      tags: [teams]
+      operationId: acceptInvite
+      summary: Join a team with an invitation
+      description: Needs a Steam login. Rate limited.
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Team joined, or already joined.
           content:
             application/json:
               schema:
                 type: object
                 properties:
                   id: { type: string }
-                  members:
-                    type: array
-                    items: { type: string }
-        "400":
-          description: Invalid id, or members contains a non-numeric SteamID.
+                  name: { type: string }
+                  role: { $ref: "#/components/schemas/TeamRole" }
         "401":
           description: Missing or invalid bearer token.
         "403":
-          description: Token does not have the admin scope.
+          description: Not signed in with Steam.
         "404":
-          description: Team not found.
+          description: Unknown or expired invitation.
+        "429":
+          description: Rate limit exceeded.
 
-  /admin/teams/{id}/dashboard:
+  /teams/{id}/dashboard:
     get:
-      tags: [admin]
+      tags: [teams]
       operationId: getTeamDashboard
       summary: Aggregated stats of a team
       description: >
@@ -1102,14 +1296,12 @@ paths:
           description: Invalid team id.
         "401":
           description: Missing or invalid bearer token.
-        "403":
-          description: Token does not have the admin scope.
         "404":
           description: Team not found.
 
-  /admin/teams/{id}/scouting:
+  /teams/{id}/scouting:
     get:
-      tags: [admin]
+      tags: [teams]
       operationId: getTeamScouting
       summary: Likely map picks of a team
       description: >
@@ -1130,14 +1322,12 @@ paths:
           description: Invalid team id.
         "401":
           description: Missing or invalid bearer token.
-        "403":
-          description: Token does not have the admin scope.
         "404":
           description: Team not found.
 
-  /admin/demos/{id}:
+  /demos/{id}:
     put:
-      tags: [admin]
+      tags: [demos]
       operationId: updateDemoDetails
       summary: Correct the date and type of a match
       parameters:
@@ -1151,6 +1341,10 @@ paths:
               properties:
                 playedAt: { type: string, format: date-time }
                 matchType: { $ref: "#/components/schemas/MatchType" }
+                sharedWith:
+                  type: array
+                  items: { type: string }
+                  description: Teams that can see the demo, replacing the current ones. Administrators only.
               required: [playedAt, matchType]
       responses:
         "204":
@@ -1160,13 +1354,14 @@ paths:
         "401":
           description: Missing or invalid bearer token.
         "403":
-          description: Token does not have the admin scope.
+          description: Needs the captain or coach role in the team.
         "404":
           description: Demo not found.
     delete:
-      tags: [admin]
+      tags: [demos]
       operationId: deleteDemo
       summary: Delete a demo, its stats and its file
+      description: When another team can also see it, it is only taken away from the viewer's teams.
       parameters:
         - $ref: "#/components/parameters/NumericId"
       responses:
@@ -1177,13 +1372,13 @@ paths:
         "401":
           description: Missing or invalid bearer token.
         "403":
-          description: Token does not have the admin scope.
+          description: Needs the captain or coach role in the team.
         "404":
           description: Demo not found.
 
-  /admin/demos/{id}/reprocess:
+  /demos/{id}/reprocess:
     post:
-      tags: [admin]
+      tags: [demos]
       operationId: reprocessDemo
       summary: Parse a stored demo again
       description: Replaces the stats, for example after a change in how they are computed.
@@ -1197,13 +1392,13 @@ paths:
         "401":
           description: Missing or invalid bearer token.
         "403":
-          description: Token does not have the admin scope.
+          description: Needs the captain or coach role in the team.
         "404":
           description: Demo not found.
 
-  /admin/demos/{id}/teams:
+  /demos/{id}/teams:
     put:
-      tags: [admin]
+      tags: [demos]
       operationId: updateDemoTeams
       summary: Replace the manual team tags of a demo
       description: >
@@ -1225,7 +1420,7 @@ paths:
         "401":
           description: Missing or invalid bearer token.
         "403":
-          description: Token does not have the admin scope.
+          description: Needs the captain or coach role in the team.
         "404":
           description: Demo or team not found.
 
@@ -1237,8 +1432,10 @@ components:
       bearerFormat: JWT
       description: >
         A JWT issued by `POST /auth/login` (admin scope), the Steam OpenID
-        callback (steam scope) or `POST /veto/sessions` (veto scope, used
-        only by `GET /veto/ws`). Admin-only routes require the admin scope.
+        callback (player scope) or `POST /veto/sessions` (veto scope, used
+        only by `GET /veto/ws`). Administrators see everything. Someone
+        signed in with Steam sees the demos and opponents of the teams they
+        joined, and gets a 404 for the rest.
 
   parameters:
     SteamId:
@@ -1302,6 +1499,11 @@ components:
         playerCount: { type: integer }
         playedAt: { type: string, format: date-time }
         matchType: { $ref: "#/components/schemas/MatchType" }
+        sharedWith:
+          type: array
+          items: { type: string }
+          description: Ids of the viewer's teams that can see the demo.
+        canManage: { type: boolean }
         t: { $ref: "#/components/schemas/DemoSide" }
         ct: { $ref: "#/components/schemas/DemoSide" }
 
@@ -1711,6 +1913,30 @@ components:
           type: array
           items: { type: string }
           description: Numeric SteamID64s, as strings.
+        ownerTeamId: { type: string, nullable: true, description: Team that follows this one as an opponent. }
+        role: { $ref: "#/components/schemas/TeamRole" }
+
+    TeamRole:
+      type: string
+      enum: [captain, coach, player]
+      description: Captains and coaches manage the team, players read.
+
+    TeamRoleInput:
+      type: object
+      properties:
+        role: { $ref: "#/components/schemas/TeamRole" }
+      required: [role]
+
+    TeamMember:
+      type: object
+      properties:
+        playerId: { type: string }
+        name: { type: string, description: Last one seen in a demo. }
+        role:
+          type: string
+          nullable: true
+          enum: [captain, coach, player, null]
+          description: Null for someone who is only in the roster, without access.
 
     TeamRecord:
       type: object
@@ -1782,11 +2008,3 @@ components:
           type: array
           items: { type: string }
       required: [name]
-
-    TeamMembersInput:
-      type: object
-      properties:
-        members:
-          type: array
-          items: { type: string }
-      required: [members]
