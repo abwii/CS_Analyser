@@ -1,4 +1,4 @@
-import type { Side, Strat, StratBook, StratInput } from '../types'
+import type { Recognition, Side, Strat, StratAccuracy, StratBook, StratInput } from '../types'
 import { apiDelete, apiGet, apiSend } from './client'
 
 export function fetchStratBook(teamId: string): Promise<StratBook> {
@@ -25,4 +25,17 @@ export function deleteStrat(teamId: string, strat: Strat): Promise<void> {
 /** Adds the classic plans of a map that the book does not have yet. */
 export function addClassicStrats(teamId: string, mapName: string): Promise<{ added: number }> {
   return apiSend<{ added: number }>(`/teams/${teamId}/strats/starter`, 'POST', { mapName })
+}
+
+export function fetchRecognition(teamId: string, demoId: string): Promise<Recognition> {
+  return apiGet<Recognition>(`/teams/${teamId}/strats/recognition?demo=${demoId}`)
+}
+
+export function fetchStratAccuracy(teamId: string): Promise<StratAccuracy> {
+  return apiGet<StratAccuracy>(`/teams/${teamId}/strats/accuracy`)
+}
+
+/** Says what a round was: a strat of the book, "none", or empty to take it back. */
+export function confirmStrat(teamId: string, input: { demoId: string; round: number; stratId: string }): Promise<void> {
+  return apiSend<void>(`/teams/${teamId}/round-strats`, 'PUT', input)
 }
