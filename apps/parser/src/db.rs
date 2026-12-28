@@ -1,6 +1,8 @@
 use crate::demo::DemoData;
 use crate::error::BoxError;
 use crate::grenades::Grenade;
+use crate::kills::{Fighter, Kill};
+use crate::loadouts::PlayerRound;
 use crate::spatial::PositionEvent;
 use crate::stats::PlayerStats;
 use crate::summary::RoundSummary;
@@ -20,13 +22,15 @@ pub async fn save_demo(
 ) -> Result<i64, BoxError> {
     let mut tx = pool.begin().await?;
     let demo_id = upsert_demo(&mut tx, bucket, key, fingerprint, data).await?;
-    for table in ["player_stats", "player_positions", "demo_rounds", "demo_grenades"] {
+    for table in ["player_stats", "player_positions", "demo_rounds", "demo_grenades", "demo_kills", "demo_player_rounds"] {
         sqlx::query(&format!("DELETE FROM {table} WHERE demo_id = $1")).bind(demo_id).execute(&mut *tx).await?;
     }
     insert_player_stats(&mut tx, demo_id, player_stats).await?;
     insert_positions(&mut tx, demo_id, &data.positions).await?;
     insert_rounds(&mut tx, demo_id, &data.rounds).await?;
     insert_grenades(&mut tx, demo_id, &data.grenades).await?;
+    insert_kills(&mut tx, demo_id, &data.duels).await?;
+    insert_player_rounds(&mut tx, demo_id, &data.player_rounds).await?;
     uploads::share(&mut *tx, bucket, key, demo_id).await?;
     tx.commit().await?;
     Ok(demo_id)
@@ -194,6 +198,59 @@ async fn insert_grenades(conn: &mut PgConnection, demo_id: i64, grenades: &[Gren
             .execute(&mut *conn)
             .await?;
         }
+    }
+
+    Ok(())
+}
+
+async fn insert_kills(conn: &mut PgConnection, demo_id: i64, kills: &[Kill]) -> Result<(), BoxError> {
+    for (index, kill) in kills.iter().enumerate() {
+        let mut query = sqlx::query(
+            "INSERT INTO demo_kills (demo_id, number, round, seconds, weapon, headshot, assister_steamid, flash_assist,
+                 attacker_steamid, attacker_team, attacker_x, attacker_y, attacker_z, attacker_callout,
+                 victim_steamid, victim_team, victim_x, victim_y, victim_z, victim_callout)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)",
+        )
+        .bind(demo_id)
+        .bind(index as i32 + 1)
+        .bind(kill.round as i32)
+        .bind(kill.seconds)
+        .bind(&kill.weapon)
+        .bind(kill.headshot)
+        .bind(kill.assister_id.map(|id| id as i64))
+        .bind(kill.flash_assist);
+        for fighter in [kill.attacker.as_ref(), Some(&kill.victim)] {
+            let position = fighter.and_then(|fighter: &Fighter| fighter.position);
+            query = query
+                .bind(fighter.map(|fighter| fighter.player_id as i64))
+                .bind(fighter.map(|fighter| format!("{:?}", fighter.team).to_lowercase()))
+                .bind(position.map(|position| position.x))
+                .bind(position.map(|position| position.y))
+                .bind(position.map(|position| position.z))
+                .bind(fighter.and_then(|fighter| fighter.callout.as_deref()));
+        }
+        query.execute(&mut *conn).await?;
+    }
+
+    Ok(())
+}
+
+async fn insert_player_rounds(conn: &mut PgConnection, demo_id: i64, rounds: &[PlayerRound]) -> Result<(), BoxError> {
+    for round in rounds {
+        sqlx::query(
+            "INSERT INTO demo_player_rounds (demo_id, round, steamid, team, equipment, money, primary_weapon, unused_utility)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+        )
+        .bind(demo_id)
+        .bind(round.round as i32)
+        .bind(round.player_id as i64)
+        .bind(format!("{:?}", round.team).to_lowercase())
+        .bind(round.equipment as i32)
+        .bind(round.money as i32)
+        .bind(&round.primary_weapon)
+        .bind(round.unused_utility.map(|value| value as i32))
+        .execute(&mut *conn)
+        .await?;
     }
 
     Ok(())

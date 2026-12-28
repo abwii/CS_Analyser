@@ -10,6 +10,7 @@ import { JoinTeamPage } from './pages/JoinTeamPage'
 import TeamPage from './pages/TeamPage'
 import TeamsPage from './pages/TeamsPage'
 import TeamScoutingPage from './pages/TeamScoutingPage'
+import TeamDossierPage from './pages/TeamDossierPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import DemosPage from './pages/DemosPage'
 import { SteamCallbackPage } from './pages/SteamCallbackPage'
@@ -33,6 +34,7 @@ function App() {
         <Route path="/join/:token" element={<JoinTeamPage />} />
         <Route path="/teams/:teamId" element={<TeamPage />} />
         <Route path="/teams/:teamId/scouting" element={<TeamScoutingPage />} />
+        <Route path="/teams/:teamId/dossier/:mapName" element={<TeamDossierPage />} />
         <Route path="/players/:playerId" element={<PlayerProfilePage />} />
         <Route path="/compare/:playerAId/:playerBId" element={<ComparisonPage />} />
         <Route path="/legal" element={<LegalPage />} />

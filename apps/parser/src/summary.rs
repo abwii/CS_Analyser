@@ -11,7 +11,7 @@ use crate::stats::PlayerId;
 
 /// Players can still buy this long after the freeze time, and teams with money
 /// often do.
-const BUY_TIME_TICKS: i64 = 20 * TICK_RATE as i64;
+pub const BUY_TIME_TICKS: i64 = 20 * TICK_RATE as i64;
 
 /// Average a team owns per player when a pistol round goes live, equipment and
 /// money together: $800 to spend and the free pistol, plus some margin for
@@ -88,7 +88,7 @@ pub fn summarize_rounds(
                 .collect();
             RoundSummary {
                 number: round.number,
-                duration_seconds: seconds_into(round, round.end_tick),
+                duration_seconds: round.seconds_at(round.end_tick),
                 winner: end_field("winner").and_then(|winner| match winner.as_str() {
                     "T" => Some(Team::Attack),
                     "CT" => Some(Team::Defense),
@@ -102,10 +102,6 @@ pub fn summarize_rounds(
             }
         })
         .collect()
-}
-
-fn seconds_into(round: &Round, tick: i32) -> f64 {
-    (tick - round.live_tick) as f64 / TICK_RATE as f64
 }
 
 fn find_bomb(round: &Round, game_events: &[GameEvent]) -> Option<Bomb> {
@@ -122,8 +118,8 @@ fn find_bomb(round: &Round, game_events: &[GameEvent]) -> Option<Bomb> {
     });
     Some(Bomb {
         site,
-        planted_seconds: seconds_into(round, planted.tick),
-        defused_seconds: find("bomb_defused").map(|defused| seconds_into(round, defused.tick)),
+        planted_seconds: round.seconds_at(planted.tick),
+        defused_seconds: find("bomb_defused").map(|defused| round.seconds_at(defused.tick)),
     })
 }
 
@@ -194,6 +190,7 @@ mod tests {
                 callout: None,
                 equipment_value,
                 money,
+                inventory: vec![],
             })
             .collect()
     }

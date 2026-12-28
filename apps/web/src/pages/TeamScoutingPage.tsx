@@ -141,7 +141,7 @@ function TeamScoutingPage() {
             <div>
               <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Maps</h2>
               <p className="text-xs text-slate-400">
-                Demos do not record vetoes: picks are estimated from how often each map was played and won
+                Demos do not record vetoes: picks are estimated from how often each map was played and won. Open a map for its dossier
               </p>
             </div>
             <label className="text-sm text-slate-600">
@@ -173,7 +173,15 @@ function TeamScoutingPage() {
             <tbody className="text-slate-600">
               {scouting.maps.map((map) => (
                 <tr key={map.mapName} className="border-b border-slate-100 last:border-0">
-                  <td className="px-4 py-2 text-slate-800">{map.mapName}</td>
+                  <td className="px-4 py-2 text-slate-800">
+                    {map.matches > 0 ? (
+                      <Link to={`/teams/${scouting.id}/dossier/${map.mapName}`} className="underline">
+                        {map.mapName}
+                      </Link>
+                    ) : (
+                      map.mapName
+                    )}
+                  </td>
                   <td className="px-4 py-2">{map.pickProbability.toFixed(0)}%</td>
                   <td className="px-4 py-2">{formatWins(map)}</td>
                   {ownScouting && (

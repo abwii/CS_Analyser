@@ -369,3 +369,89 @@ export interface DemoProcessedEvent {
   playerCount: number
 }
 
+export type Buy = 'pistol' | 'eco' | 'force' | 'full'
+
+export type GrenadeKind = 'smoke' | 'flash' | 'he' | 'molotov'
+
+/** A round a figure comes from, seen from the team. */
+export interface RoundReference {
+  demoId: string
+  round: number
+  playedAt: string
+  matchType: MatchType
+  side: Side
+  buy: Buy
+  enemyBuy: Buy
+  won: boolean
+  durationSeconds: number
+}
+
+/** How often something happened. Rounds are positions in the list of the dossier. */
+export interface RoundShare {
+  rounds: number[]
+  of: number
+  /** Null when there are too few rounds to conclude. */
+  percent: number | null
+}
+
+/** When something happened, null when there are too few rounds to conclude. */
+export interface RoundTiming {
+  rounds: number[]
+  earlySeconds: number | null
+  medianSeconds: number | null
+  lateSeconds: number | null
+}
+
+export interface ZoneShare {
+  zone: string
+  share: RoundShare
+}
+
+export interface DossierPlan {
+  buy: Buy
+  rounds: number[]
+  won: RoundShare
+  /** Empty on the CT side. */
+  sites: { site: 'A' | 'B'; share: RoundShare; won: RoundShare; entry: RoundTiming; plant: RoundTiming }[]
+  /** Empty on the T side. */
+  zones: ZoneShare[]
+}
+
+export interface DossierHabit {
+  side: Side
+  kind: GrenadeKind
+  zone: string
+  from: string
+  earliestSeconds: number
+  latestSeconds: number
+  share: RoundShare
+  players: string[]
+}
+
+export interface DossierPlayer {
+  playerId: string
+  name: string
+  rounds: number
+  awpT: RoundShare
+  awpCt: RoundShare
+  openingKills: RoundShare
+  openingDeaths: RoundShare
+  lastAlive: RoundShare
+  clutchesWon: RoundShare
+}
+
+/** How a team plays a map. */
+export interface TeamDossier {
+  id: string
+  name: string
+  mapName: string
+  matches: number
+  minSample: number
+  rounds: RoundReference[]
+  t: DossierPlan[]
+  ct: DossierPlan[]
+  setups: { playerId: string; name: string; rounds: number[]; zones: ZoneShare[] }[]
+  rotations: { site: 'A' | 'B'; helped: RoundShare; delay: RoundTiming }[]
+  utility: DossierHabit[]
+  players: DossierPlayer[]
+}

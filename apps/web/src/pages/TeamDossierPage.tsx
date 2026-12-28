@@ -1,0 +1,321 @@
+import { useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { fetchTeamDashboard, fetchTeamDossier } from '../api/teams'
+import { MatchTypeFilter } from '../components/MatchTypeFilter'
+import { ShareFigure, TimingFigure } from '../components/RoundFigure'
+import type { ShowRounds } from '../components/RoundFigure'
+import { RoundsDialog } from '../components/RoundsDialog'
+import { withAuth } from '../hoc/withAuth'
+import { BUY_LABELS, GRENADE_LABELS, SIDE_LABELS, formatCallout, formatClock, formatMapName, formatRounds } from '../lib/rounds'
+import type { DossierHabit, TeamDossier, TeamMapRecord } from '../types'
+
+const CELL = 'px-3 py-1.5 align-top print:px-1.5 print:py-0.5'
+const HEAD = `${CELL} font-medium`
+const SETUP_ZONES = 3
+
+function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+  return (
+    <section className="overflow-x-auto rounded-lg border border-slate-200 bg-white print:break-inside-avoid print:overflow-visible">
+      <h2 className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-slate-500 print:px-1.5 print:pt-1 print:text-[9px]">{title}</h2>
+      {note && <p className="px-3 pb-1 text-xs text-slate-400 print:px-1.5 print:text-[8px]">{note}</p>}
+      {children}
+    </section>
+  )
+}
+
+function Table({ columns, children }: { columns: string[]; children: ReactNode }) {
+  return (
+    <table className="w-full text-left text-sm text-slate-600 print:text-[9px]">
+      <thead className="border-b border-slate-200 text-slate-500">
+        <tr>
+          {columns.map((column) => (
+            <th key={column} className={HEAD}>
+              {column}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-slate-100">{children}</tbody>
+    </table>
+  )
+}
+
+function Empty({ children }: { children: ReactNode }) {
+  return <p className="px-3 py-2 text-sm text-slate-400 print:text-[9px]">{children}</p>
+}
+
+/** Seconds around the entry of the attackers, such as +8s. */
+function formatDelay(seconds: number): string {
+  return `${seconds > 0 ? '+' : ''}${Math.round(seconds)}s`
+}
+
+function UtilityTable({ habits, onShow }: { habits: DossierHabit[]; onShow: ShowRounds }) {
+  if (habits.length === 0) {
+    return <Empty>No grenade seen three times at the same place and moment</Empty>
+  }
+  return (
+    <Table columns={['Grenade', 'Lands on', 'From', 'Thrown at', 'Rounds']}>
+      {habits.map((habit) => {
+        const title = `${GRENADE_LABELS[habit.kind]} on ${formatCallout(habit.zone)}`
+        return (
+          <tr key={`${habit.kind}-${habit.zone}-${habit.earliestSeconds}`} title={habit.players.join(', ')}>
+            <td className={`${CELL} text-slate-900`}>{GRENADE_LABELS[habit.kind]}</td>
+            <td className={`${CELL} text-slate-900`}>{formatCallout(habit.zone)}</td>
+            <td className={CELL}>{habit.from ? formatCallout(habit.from) : 'Unknown'}</td>
+            <td className={`${CELL} whitespace-nowrap`}>
+              {formatClock(habit.earliestSeconds)} to {formatClock(habit.latestSeconds)}
+            </td>
+            <td className={CELL}>
+              <ShareFigure share={habit.share} title={title} onShow={onShow} />
+            </td>
+          </tr>
+        )
+      })}
+    </Table>
+  )
+}
+
+function TeamDossierPage() {
+  const { teamId = '', mapName = '' } = useParams<{ teamId: string; mapName: string }>()
+  const navigate = useNavigate()
+  const [types, setTypes] = useState('')
+  const [maps, setMaps] = useState<TeamMapRecord[]>([])
+  const [dossier, setDossier] = useState<TeamDossier | null>(null)
+  const [shown, setShown] = useState<{ title: string; rounds: number[] } | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    Promise.all([fetchTeamDossier(teamId, mapName, types), fetchTeamDashboard(teamId, types)])
+      .then(([data, dashboard]) => {
+        if (!cancelled) {
+          setDossier(data)
+          setMaps(dashboard.maps)
+          setError(null)
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : 'failed to load the dossier')
+        }
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [teamId, mapName, types])
+
+  if (error) {
+    return <div className="p-8 text-sm text-red-600">{error}</div>
+  }
+  if (!dossier) {
+    return <div className="p-8 text-sm text-slate-400">Loading dossier</div>
+  }
+
+  const show: ShowRounds = (title, rounds) => setShown({ title, rounds })
+  const map = formatMapName(dossier.mapName)
+
+  return (
+    <div className="min-h-screen bg-slate-50 p-8 print:min-h-0 print:bg-white print:p-0">
+      <div className="mx-auto max-w-6xl space-y-4 print:max-w-none print:space-y-1.5">
+        <header className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-xl font-semibold text-slate-900 print:text-sm">
+              {dossier.name} on {map}
+            </h1>
+            <p className="text-sm text-slate-500 print:text-[9px]">
+              {formatRounds(dossier.rounds.length)} over {dossier.matches} {dossier.matches === 1 ? 'match' : 'matches'}. No percentage under{' '}
+              {dossier.minSample} rounds.{' '}
+              <Link to={`/teams/${teamId}/scouting`} className="underline print:hidden">
+                Back to the preparation
+              </Link>
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 print:hidden">
+            <select
+              aria-label="Map"
+              value={dossier.mapName}
+              onChange={(event) => navigate(`/teams/${teamId}/dossier/${event.target.value}`)}
+              className="rounded border border-slate-300 bg-white px-2 py-1 text-sm"
+            >
+              {!maps.some((record) => record.mapName === dossier.mapName) && <option value={dossier.mapName}>{map}</option>}
+              {maps
+                .filter((record) => record.mapName !== '')
+                .map((record) => (
+                  <option key={record.mapName} value={record.mapName}>
+                    {formatMapName(record.mapName)} ({record.matches})
+                  </option>
+                ))}
+            </select>
+            <MatchTypeFilter value={types} onChange={setTypes} />
+            <button type="button" onClick={() => window.print()} className="rounded bg-slate-900 px-3 py-1 text-sm text-white">
+              Print
+            </button>
+          </div>
+        </header>
+
+        {dossier.rounds.length === 0 ? (
+          <p className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+            No round of {dossier.name} on {map} yet. Upload a demo of theirs from the{' '}
+            <Link to="/demos" className="underline">
+              demos page
+            </Link>
+            , or reprocess the demos added before rounds were recorded.
+          </p>
+        ) : (
+          <div className="grid gap-4 lg:grid-cols-2 print:grid-cols-2 print:gap-1.5">
+            <div className="lg:col-span-2 print:col-span-2">
+              <Section title="Attacking (T)" note="Entry: several players on the site. Times count from the end of the freeze time.">
+                <Table columns={['Buy', 'Site', 'Chosen', 'Won', 'Entry', 'Plant']}>
+                  {dossier.t.map((plan) =>
+                    plan.sites.length === 0 ? (
+                      <tr key={plan.buy}>
+                        <td className={`${CELL} whitespace-nowrap text-slate-900`}>{BUY_LABELS[plan.buy]}</td>
+                        <td className={CELL} colSpan={2}>
+                          No site reached
+                        </td>
+                        <td className={CELL}>
+                          <ShareFigure share={plan.won} title={`T ${BUY_LABELS[plan.buy]}, won`} onShow={show} />
+                        </td>
+                        <td className={CELL} colSpan={2} />
+                      </tr>
+                    ) : (
+                      plan.sites.map((site, index) => {
+                        const title = `T ${BUY_LABELS[plan.buy]} on ${site.site}`
+                        return (
+                          <tr key={`${plan.buy}-${site.site}`}>
+                            <td className={`${CELL} whitespace-nowrap text-slate-900`}>{index === 0 && BUY_LABELS[plan.buy]}</td>
+                            <td className={`${CELL} text-slate-900`}>{site.site}</td>
+                            <td className={CELL}>
+                              <ShareFigure share={site.share} title={title} onShow={show} />
+                            </td>
+                            <td className={CELL}>
+                              <ShareFigure share={site.won} title={`${title}, won`} onShow={show} />
+                            </td>
+                            <td className={CELL}>
+                              <TimingFigure timing={site.entry} title={`${title}, entry`} onShow={show} />
+                            </td>
+                            <td className={CELL}>
+                              <TimingFigure timing={site.plant} title={`${title}, plant`} onShow={show} />
+                            </td>
+                          </tr>
+                        )
+                      })
+                    ),
+                  )}
+                </Table>
+              </Section>
+            </div>
+
+            <Section title="Defending (CT)" note="Areas held 14 to 24 seconds into the round, by at least one player.">
+              <Table columns={['Buy', 'Won', 'Areas held']}>
+                {dossier.ct.map((plan) => (
+                  <tr key={plan.buy}>
+                    <td className={`${CELL} whitespace-nowrap text-slate-900`}>{BUY_LABELS[plan.buy]}</td>
+                    <td className={CELL}>
+                      <ShareFigure share={plan.won} title={`CT ${BUY_LABELS[plan.buy]}, won`} onShow={show} />
+                    </td>
+                    <td className={`${CELL} space-x-3`}>
+                      {plan.zones.map((zone) => (
+                        <span key={zone.zone} className="inline-block">
+                          {formatCallout(zone.zone)}{' '}
+                          <ShareFigure share={zone.share} title={`CT ${BUY_LABELS[plan.buy]}, ${formatCallout(zone.zone)} held`} onShow={show} />
+                        </span>
+                      ))}
+                    </td>
+                  </tr>
+                ))}
+              </Table>
+            </Section>
+
+            <div className="space-y-4 print:space-y-1.5">
+              <Section title="Starting positions" note="CT full buys, most predictable players first.">
+                {dossier.setups.length === 0 ? (
+                  <Empty>No CT round with a full buy yet</Empty>
+                ) : (
+                  <Table columns={['Player', 'Usual areas']}>
+                    {dossier.setups.map((setup) => (
+                      <tr key={setup.playerId}>
+                        <td className={`${CELL} text-slate-900`}>{setup.name}</td>
+                        <td className={`${CELL} space-x-3`}>
+                          {setup.zones.slice(0, SETUP_ZONES).map((zone) => (
+                            <span key={zone.zone} className="inline-block">
+                              {formatCallout(zone.zone)}{' '}
+                              <ShareFigure share={zone.share} title={`${setup.name} starting at ${formatCallout(zone.zone)}`} onShow={show} />
+                            </span>
+                          ))}
+                        </td>
+                      </tr>
+                    ))}
+                  </Table>
+                )}
+              </Section>
+
+              <Section title="Rotations" note="Defenders who started elsewhere and walk onto the attacked site, from 15 seconds before the entry.">
+                {dossier.rotations.length === 0 ? (
+                  <Empty>No attack on a site while they defended</Empty>
+                ) : (
+                  <Table columns={['Site attacked', 'Help comes', 'After the entry']}>
+                    {dossier.rotations.map((rotation) => (
+                      <tr key={rotation.site}>
+                        <td className={`${CELL} text-slate-900`}>{rotation.site}</td>
+                        <td className={CELL}>
+                          <ShareFigure share={rotation.helped} title={`Help coming to ${rotation.site}`} onShow={show} />
+                        </td>
+                        <td className={CELL}>
+                          <TimingFigure timing={rotation.delay} title={`Help coming to ${rotation.site}`} onShow={show} format={formatDelay} />
+                        </td>
+                      </tr>
+                    ))}
+                  </Table>
+                )}
+              </Section>
+            </div>
+
+            {(['t', 'ct'] as const).map((side) => (
+              <Section key={side} title={`Repeated utility (${SIDE_LABELS[side]})`} note="Same area, within 8 seconds, in at least 3 rounds.">
+                <UtilityTable habits={dossier.utility.filter((habit) => habit.side === side)} onShow={show} />
+              </Section>
+            ))}
+
+            <div className="lg:col-span-2 print:col-span-2">
+              <Section title="Players" note="Last alive: left alone against at least one opponent.">
+                <Table columns={['Player', 'AWP as T', 'AWP as CT', 'First kill', 'First death', 'Last alive', 'Won when last alive']}>
+                  {dossier.players.map((player) => (
+                    <tr key={player.playerId}>
+                      <td className={`${CELL} text-slate-900`}>
+                        {player.name} <span className="text-slate-500">({formatRounds(player.rounds)})</span>
+                      </td>
+                      {(
+                        [
+                          ['AWP as T', player.awpT],
+                          ['AWP as CT', player.awpCt],
+                          ['first kill', player.openingKills],
+                          ['first death', player.openingDeaths],
+                          ['last alive', player.lastAlive],
+                          ['won when last alive', player.clutchesWon],
+                        ] as const
+                      ).map(([label, share]) => (
+                        <td key={label} className={CELL}>
+                          <ShareFigure share={share} title={`${player.name}, ${label}`} onShow={show} />
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </Table>
+              </Section>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {shown && (
+        <RoundsDialog title={shown.title} rounds={shown.rounds.map((index) => dossier.rounds[index])} onClose={() => setShown(null)} />
+      )}
+    </div>
+  )
+}
+
+const ProtectedTeamDossierPage = withAuth(TeamDossierPage)
+
+export default ProtectedTeamDossierPage

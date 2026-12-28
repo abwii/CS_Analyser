@@ -4,6 +4,8 @@ pub mod db;
 pub mod demo;
 pub mod error;
 pub mod grenades;
+pub mod kills;
+pub mod loadouts;
 pub mod queue;
 pub mod rounds;
 pub mod spatial;

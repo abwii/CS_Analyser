@@ -1,6 +1,7 @@
 use demoparser2::second_pass::game_events::GameEvent;
 
 use crate::demo::field_i64;
+use crate::spatial::TICK_RATE;
 
 /// Game rule that must be requested along with the events. On a `round_end` it
 /// already includes the round that just ended.
@@ -16,6 +17,13 @@ pub struct Round {
     pub end_tick: i32,
     /// Last tick that belongs to the round, delay before the next one included.
     pub last_tick: i32,
+}
+
+impl Round {
+    /// Seconds since the end of the freeze time.
+    pub fn seconds_at(&self, tick: i32) -> f64 {
+        (tick - self.live_tick) as f64 / TICK_RATE as f64
+    }
 }
 
 /// The rounds of a match, without the warm-up, the knife round and the rounds
