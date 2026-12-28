@@ -7,6 +7,11 @@ pub async fn download(client: &S3Client, bucket: &str, key: &str) -> Result<Vec<
     Ok(bytes.to_vec())
 }
 
+pub async fn upload(client: &S3Client, bucket: &str, key: &str, bytes: Vec<u8>) -> Result<(), BoxError> {
+    client.put_object().bucket(bucket).key(key).body(bytes.into()).send().await?;
+    Ok(())
+}
+
 pub async fn delete(client: &S3Client, bucket: &str, key: &str) -> Result<(), BoxError> {
     client.delete_object().bucket(bucket).key(key).send().await?;
     Ok(())

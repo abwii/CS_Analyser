@@ -47,6 +47,14 @@ func detectImageContentType(data []byte) (string, error) {
 	}
 }
 
+// imageColumns returns where the image of the requested level is recorded.
+func imageColumns(r *http.Request) (key, contentType string) {
+	if r.URL.Query().Get("level") == "lower" {
+		return "lower_image_key", "lower_image_content_type"
+	}
+	return "image_key", "image_content_type"
+}
+
 // NewUploadMapImageHandler stores a map's radar image in S3 and records its
 // key (and sniffed content type) on the competitive_maps row. The previous
 // image, if any, is deleted so replacing a map's radar image doesn't leave
@@ -100,8 +108,9 @@ func NewUploadMapImageHandler(pool *pgxpool.Pool, s3Client S3ImageStore, bucket,
 			return
 		}
 
+		keyColumn, contentTypeColumn := imageColumns(r)
 		var previousKey *string
-		if err := pool.QueryRow(r.Context(), "SELECT image_key FROM competitive_maps WHERE id = $1", id).Scan(&previousKey); err != nil {
+		if err := pool.QueryRow(r.Context(), "SELECT "+keyColumn+" FROM competitive_maps WHERE id = $1", id).Scan(&previousKey); err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				http.Error(w, "map not found", http.StatusNotFound)
 				return
@@ -131,7 +140,7 @@ func NewUploadMapImageHandler(pool *pgxpool.Pool, s3Client S3ImageStore, bucket,
 
 		row, err := scanMapRow(pool.QueryRow(
 			r.Context(),
-			"UPDATE competitive_maps SET image_key = $1, image_content_type = $2 WHERE id = $3 RETURNING "+mapColumns,
+			"UPDATE competitive_maps SET "+keyColumn+" = $1, "+contentTypeColumn+" = $2 WHERE id = $3 RETURNING "+mapColumns,
 			key,
 			contentType,
 			id,
@@ -183,8 +192,9 @@ func NewMapImageHandler(pool *pgxpool.Pool, s3Client S3ImageStore, bucket string
 			return
 		}
 
+		keyColumn, contentTypeColumn := imageColumns(r)
 		var key, contentType *string
-		err = pool.QueryRow(r.Context(), "SELECT image_key, image_content_type FROM competitive_maps WHERE id = $1", id).
+		err = pool.QueryRow(r.Context(), "SELECT "+keyColumn+", "+contentTypeColumn+" FROM competitive_maps WHERE id = $1", id).
 			Scan(&key, &contentType)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {

@@ -219,6 +219,55 @@ paths:
         "401":
           description: Missing or invalid bearer token.
 
+  /demos/{id}/replay:
+    get:
+      tags: [demos]
+      operationId: getReplay
+      summary: What a replay needs besides the rounds themselves
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+      responses:
+        "200":
+          description: Map, players and rounds.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Replay"
+        "400":
+          description: Invalid demo id.
+        "401":
+          description: Missing or invalid bearer token.
+        "404":
+          description: Demo not found, or not shared with a team of the viewer.
+
+  /demos/{id}/replay/rounds/{round}:
+    get:
+      tags: [demos]
+      operationId: getRoundReplay
+      summary: One round to play again
+      description: >
+        Always gzip encoded. Every series (`x`, `y`, `z`, `yaw`, `health`, `weapon`) holds the difference with
+        the previous value, starting from 0, one per frame.
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+        - name: round
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Players, kills, grenades and bomb of the round.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoundReplay"
+        "400":
+          description: Invalid demo id or round.
+        "401":
+          description: Missing or invalid bearer token.
+        "404":
+          description: Demo not found, or no replay for this round.
+
   /demos/{id}/grenades:
     get:
       tags: [demos]
@@ -558,6 +607,7 @@ paths:
           required: true
           schema:
             type: integer
+        - $ref: "#/components/parameters/MapLevel"
       responses:
         "200":
           description: The map's radar image.
@@ -985,6 +1035,7 @@ paths:
         deletes the previous image, if any.
       parameters:
         - $ref: "#/components/parameters/NumericId"
+        - $ref: "#/components/parameters/MapLevel"
       requestBody:
         required: true
         content:
@@ -1614,6 +1665,14 @@ components:
       required: true
       schema:
         type: integer
+    MapLevel:
+      name: level
+      in: query
+      description: Level of the map, for those with one under another.
+      schema:
+        type: string
+        enum: [upper, lower]
+        default: upper
     MatchId:
       name: matchId
       in: path
@@ -1776,6 +1835,132 @@ components:
         playerId: { type: string }
         playerName: { type: string }
         metrics: { $ref: "#/components/schemas/Metrics" }
+
+    ReplaySpot:
+      type: object
+      nullable: true
+      properties:
+        seconds: { type: number }
+        x: { type: integer }
+        y: { type: integer }
+        z: { type: integer }
+
+    Replay:
+      type: object
+      properties:
+        map:
+          type: object
+          properties:
+            name: { type: string }
+            imageUrl: { type: string, description: Empty without a radar image. }
+            bounds:
+              type: object
+              allOf: [{ $ref: "#/components/schemas/WorldBounds" }]
+              nullable: true
+            lower:
+              type: object
+              nullable: true
+              description: Set on a map with a level under another.
+              properties:
+                belowZ: { type: number }
+                imageUrl: { type: string }
+        playedAt: { type: string, format: date-time }
+        matchType: { type: string }
+        players:
+          type: array
+          items:
+            type: object
+            properties:
+              steamid: { type: string }
+              name: { type: string }
+        rounds:
+          type: array
+          items: { $ref: "#/components/schemas/DemoRound" }
+        available: { type: boolean, description: False for a demo parsed before replays existed. }
+        ground:
+          type: array
+          description: Where players walked, as x, y and z, when the map has no radar image.
+          items:
+            type: array
+            items: { type: integer }
+
+    ReplaySeries:
+      type: array
+      items: { type: integer }
+
+    RoundReplay:
+      type: object
+      properties:
+        round: { type: integer }
+        framesPerSecond: { type: integer }
+        frameCount: { type: integer }
+        weapons:
+          type: array
+          items: { type: string }
+        players:
+          type: array
+          items:
+            type: object
+            properties:
+              steamid: { type: string }
+              side: { type: string, enum: [t, ct] }
+              from: { type: integer, description: Frame of the first value. }
+              x: { $ref: "#/components/schemas/ReplaySeries" }
+              y: { $ref: "#/components/schemas/ReplaySeries" }
+              z: { $ref: "#/components/schemas/ReplaySeries" }
+              yaw: { $ref: "#/components/schemas/ReplaySeries" }
+              health: { $ref: "#/components/schemas/ReplaySeries" }
+              weapon: { $ref: "#/components/schemas/ReplaySeries" }
+        kills:
+          type: array
+          items:
+            type: object
+            properties:
+              seconds: { type: number }
+              attacker: { type: string, nullable: true }
+              victim: { type: string }
+              assister: { type: string, nullable: true }
+              flashAssist: { type: boolean }
+              weapon: { type: string, nullable: true }
+              headshot: { type: boolean }
+        grenades:
+          type: array
+          items:
+            type: object
+            properties:
+              kind: { type: string, enum: [smoke, flash, he, molotov] }
+              thrower: { type: string }
+              side: { type: string, enum: [t, ct] }
+              thrown: { $ref: "#/components/schemas/ReplaySpot" }
+              landed: { $ref: "#/components/schemas/ReplaySpot" }
+              endedSeconds: { type: number, nullable: true }
+              path:
+                type: object
+                nullable: true
+                properties:
+                  from: { type: integer }
+                  x: { $ref: "#/components/schemas/ReplaySeries" }
+                  y: { $ref: "#/components/schemas/ReplaySeries" }
+                  z: { $ref: "#/components/schemas/ReplaySeries" }
+              blinds:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    steamid: { type: string }
+                    seconds: { type: number }
+        bomb:
+          type: array
+          items:
+            type: object
+            properties:
+              seconds: { type: number }
+              state: { type: string, enum: [carried, dropped, planted, defused, exploded] }
+              steamid: { type: string, nullable: true }
+              position:
+                type: array
+                nullable: true
+                items: { type: integer }
 
     DemoRound:
       type: object
@@ -2065,6 +2250,8 @@ components:
         active: { type: boolean }
         imageUrl: { type: string }
         bounds: { $ref: "#/components/schemas/WorldBounds" }
+        hasLowerLevel: { type: boolean, description: Such a map needs a second radar image. }
+        lowerImageUrl: { type: string }
 
     MapInput:
       type: object

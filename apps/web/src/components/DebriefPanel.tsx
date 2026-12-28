@@ -22,7 +22,7 @@ interface DebriefPanelProps {
 }
 
 export function DebriefPanel({ match, onReview }: DebriefPanelProps) {
-  const [shown, setShown] = useState<{ title: string; rounds: RoundReference[] } | null>(null)
+  const [shown, setShown] = useState<{ title: string; rounds: RoundReference[]; seconds?: number } | null>(null)
 
   const playedMaps = match.played.map((played) => played.mapName)
   const surprise = match.maps.length > 0 && playedMaps.some((map) => !match.maps.includes(map))
@@ -51,21 +51,24 @@ export function DebriefPanel({ match, onReview }: DebriefPanelProps) {
         <tbody className="divide-y divide-slate-100">
           {report.comparisons.map((comparison) => {
             const title = describe(comparison)
+            const seconds = comparison.topic === 'utility' ? comparison.earliestSeconds - 3 : undefined
             return (
               <tr key={title}>
                 <td className="py-1.5 text-slate-900">{title}</td>
                 <td className="py-1.5">
                   <ShareFigure
                     share={comparison.expected}
+                    seconds={seconds}
                     title={`${title}, before`}
-                    onShow={(name, rounds) => setShown({ title: name, rounds: rounds.map((index) => report.expectedRounds[index]) })}
+                    onShow={(name, rounds) => setShown({ title: name, rounds: rounds.map((index) => report.expectedRounds[index]), seconds })}
                   />
                 </td>
                 <td className="py-1.5">
                   <ShareFigure
                     share={comparison.played}
+                    seconds={seconds}
                     title={`${title}, in this match`}
-                    onShow={(name, rounds) => setShown({ title: name, rounds: rounds.map((index) => report.playedRounds[index]) })}
+                    onShow={(name, rounds) => setShown({ title: name, rounds: rounds.map((index) => report.playedRounds[index]), seconds })}
                   />
                 </td>
               </tr>
@@ -123,7 +126,7 @@ export function DebriefPanel({ match, onReview }: DebriefPanelProps) {
         </div>
       ))}
 
-      {shown && <RoundsDialog title={shown.title} rounds={shown.rounds} onClose={() => setShown(null)} />}
+      {shown && <RoundsDialog title={shown.title} rounds={shown.rounds} seconds={shown.seconds} onClose={() => setShown(null)} />}
     </div>
   )
 }

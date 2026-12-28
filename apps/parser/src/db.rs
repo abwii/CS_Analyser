@@ -3,55 +3,70 @@ use crate::error::BoxError;
 use crate::grenades::Grenade;
 use crate::kills::{Fighter, Kill};
 use crate::loadouts::PlayerRound;
+use crate::replay::ReplayRound;
 use crate::spatial::PositionEvent;
 use crate::stats::PlayerStats;
 use crate::summary::RoundSummary;
 use crate::uploads;
 use sqlx::{PgConnection, PgPool};
 
+pub struct DemoFile<'a> {
+    pub bucket: &'a str,
+    pub key: &'a str,
+    pub fingerprint: &'a str,
+    /// Where its replay is, in the same bucket.
+    pub replay_key: &'a str,
+}
+
+pub struct SavedDemo {
+    pub demo_id: i64,
+    /// Replay of an earlier parsing, which nothing uses anymore.
+    pub previous_replay_key: Option<String>,
+}
+
 /// Stores everything read from a demo at once, so that a demo never shows up
 /// half-saved. A demo parsed again loses its previous rows: they may belong to
 /// rounds or players the parser no longer keeps.
 pub async fn save_demo(
     pool: &PgPool,
-    bucket: &str,
-    key: &str,
-    fingerprint: &str,
+    file: &DemoFile<'_>,
     data: &DemoData,
     player_stats: &[PlayerStats],
-) -> Result<i64, BoxError> {
+) -> Result<SavedDemo, BoxError> {
     let mut tx = pool.begin().await?;
-    let demo_id = upsert_demo(&mut tx, bucket, key, fingerprint, data).await?;
+    let previous_replay_key =
+        sqlx::query_scalar::<_, Option<String>>("SELECT replay_key FROM demos WHERE s3_bucket = $1 AND s3_key = $2 FOR UPDATE")
+            .bind(file.bucket)
+            .bind(file.key)
+            .fetch_optional(&mut *tx)
+            .await?
+            .flatten();
+    let demo_id = upsert_demo(&mut tx, file, data).await?;
     for table in ["player_stats", "player_positions", "demo_rounds", "demo_grenades", "demo_kills", "demo_player_rounds"] {
         sqlx::query(&format!("DELETE FROM {table} WHERE demo_id = $1")).bind(demo_id).execute(&mut *tx).await?;
     }
     insert_player_stats(&mut tx, demo_id, player_stats).await?;
     insert_positions(&mut tx, demo_id, &data.positions).await?;
     insert_rounds(&mut tx, demo_id, &data.rounds).await?;
+    locate_replays(&mut tx, demo_id, &data.replay.rounds).await?;
     insert_grenades(&mut tx, demo_id, &data.grenades).await?;
     insert_kills(&mut tx, demo_id, &data.duels).await?;
     insert_player_rounds(&mut tx, demo_id, &data.player_rounds).await?;
-    uploads::share(&mut *tx, bucket, key, demo_id).await?;
+    uploads::share(&mut *tx, file.bucket, file.key, demo_id).await?;
     tx.commit().await?;
-    Ok(demo_id)
+    Ok(SavedDemo { demo_id, previous_replay_key })
 }
 
 /// The date and type of the match come from the upload. They are left alone
 /// when a demo is parsed again: someone may have corrected them since.
-async fn upsert_demo(
-    conn: &mut PgConnection,
-    bucket: &str,
-    key: &str,
-    fingerprint: &str,
-    data: &DemoData,
-) -> Result<i64, BoxError> {
+async fn upsert_demo(conn: &mut PgConnection, file: &DemoFile<'_>, data: &DemoData) -> Result<i64, BoxError> {
     let players = serde_json::to_value(&data.players)?;
     let kills = serde_json::to_value(&data.kills)?;
 
     let demo_id = sqlx::query_scalar::<_, i64>(
         "INSERT INTO demos (s3_bucket, s3_key, team_t_score, team_ct_score, winner, players, kills, map_name, fingerprint,
-             played_at, match_type)
-         SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, coalesce(u.played_at, now()), coalesce(u.match_type, 'official')
+             replay_key, played_at, match_type)
+         SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, coalesce(u.played_at, now()), coalesce(u.match_type, 'official')
          FROM (SELECT 1) AS one
          LEFT JOIN demo_uploads u ON u.s3_bucket = $1 AND u.s3_key = $2
          ON CONFLICT (s3_bucket, s3_key) DO UPDATE SET
@@ -61,18 +76,20 @@ async fn upsert_demo(
              players = EXCLUDED.players,
              kills = EXCLUDED.kills,
              map_name = EXCLUDED.map_name,
-             fingerprint = EXCLUDED.fingerprint
+             fingerprint = EXCLUDED.fingerprint,
+             replay_key = EXCLUDED.replay_key
          RETURNING id",
     )
-    .bind(bucket)
-    .bind(key)
+    .bind(file.bucket)
+    .bind(file.key)
     .bind(data.final_score.team_t_score)
     .bind(data.final_score.team_ct_score)
     .bind(&data.final_score.winner)
     .bind(players)
     .bind(kills)
     .bind(&data.map_name)
-    .bind(fingerprint)
+    .bind(file.fingerprint)
+    .bind(file.replay_key)
     .fetch_one(conn)
     .await?;
 
@@ -156,6 +173,21 @@ async fn insert_rounds(conn: &mut PgConnection, demo_id: i64, rounds: &[RoundSum
         .await?;
     }
 
+    Ok(())
+}
+
+async fn locate_replays(conn: &mut PgConnection, demo_id: i64, rounds: &[ReplayRound]) -> Result<(), BoxError> {
+    sqlx::query(
+        "UPDATE demo_rounds r SET replay_offset = found.start, replay_length = found.length
+         FROM UNNEST($2::int[], $3::int[], $4::int[]) AS found (round, start, length)
+         WHERE r.demo_id = $1 AND r.round = found.round",
+    )
+    .bind(demo_id)
+    .bind(rounds.iter().map(|round| round.number as i32).collect::<Vec<_>>())
+    .bind(rounds.iter().map(|round| round.offset as i32).collect::<Vec<_>>())
+    .bind(rounds.iter().map(|round| round.length as i32).collect::<Vec<_>>())
+    .execute(conn)
+    .await?;
     Ok(())
 }
 

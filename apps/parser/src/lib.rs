@@ -7,6 +7,7 @@ pub mod grenades;
 pub mod kills;
 pub mod loadouts;
 pub mod queue;
+pub mod replay;
 pub mod rounds;
 pub mod spatial;
 pub mod stats;

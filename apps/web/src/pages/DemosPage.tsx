@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { deleteDemo, fetchDemoPage, fetchDemos, reprocessDemo, subscribeToDemoEvents } from '../api/demos'
 import { fetchTeams } from '../api/teams'
 import { DemoDetailsCell } from '../components/DemoDetailsCell'
@@ -194,6 +195,9 @@ function DemosPage() {
                         <td className="px-4 py-2 text-slate-600">{demo.winner || 'Unknown'}</td>
                         <td className="px-4 py-2 text-slate-600">{demo.playerCount}</td>
                         <td className="space-x-2 whitespace-nowrap px-4 py-2 text-xs">
+                          <Link to={`/demos/${demo.id}/replay`} className="text-slate-900 underline">
+                            Watch
+                          </Link>
                           {demo.canManage && (
                             <>
                               <button type="button" onClick={() => void handleReprocess(demo)} className="text-slate-600 underline">

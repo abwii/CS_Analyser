@@ -10,12 +10,13 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/wbach/cs-analyser/apps/api/internal/radar"
 	"github.com/wbach/cs-analyser/apps/api/internal/testdb"
 )
 
 func TestComputeBoundsEmptyPositions(t *testing.T) {
 	bounds := computeBounds([]Point{})
-	if bounds != (WorldBounds{}) {
+	if bounds != (radar.Bounds{}) {
 		t.Fatalf("expected zero bounds, got %+v", bounds)
 	}
 }

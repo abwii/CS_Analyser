@@ -14,23 +14,17 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/wbach/cs-analyser/apps/api/internal/access"
+	"github.com/wbach/cs-analyser/apps/api/internal/radar"
 )
 
 const maxPositions = 2000
 const minBoundsPadding = 50.0
 const boundsPaddingRatio = 0.05
 
-type WorldBounds struct {
-	MinX float64 `json:"minX"`
-	MaxX float64 `json:"maxX"`
-	MinY float64 `json:"minY"`
-	MaxY float64 `json:"maxY"`
-}
-
 type Map struct {
-	Name     string      `json:"name"`
-	ImageURL string      `json:"imageUrl"`
-	Bounds   WorldBounds `json:"bounds"`
+	Name     string       `json:"name"`
+	ImageURL string       `json:"imageUrl"`
+	Bounds   radar.Bounds `json:"bounds"`
 }
 
 type Point struct {
@@ -127,24 +121,15 @@ func loadPlayerPositions(ctx context.Context, pool *pgxpool.Pool, steamID int64,
 	if err != nil {
 		return Positions{}, err
 	}
-	calibration, err := loadMapCalibration(ctx, pool, mapName)
+	known, err := radar.Load(ctx, pool, mapName, publicBaseURL)
 	if err != nil {
 		return Positions{}, err
 	}
-
-	mapInfo := Map{Name: mapName, Bounds: computeBounds(points)}
-	if calibration != nil {
-		if calibration.ImageKey != nil && *calibration.ImageKey != "" {
-			mapInfo.ImageURL = fmt.Sprintf("%s/maps/%d/image", publicBaseURL, calibration.ID)
-		}
-		if calibration.MinX != nil && calibration.MaxX != nil && calibration.MinY != nil && calibration.MaxY != nil {
-			mapInfo.Bounds = WorldBounds{
-				MinX: *calibration.MinX,
-				MaxX: *calibration.MaxX,
-				MinY: *calibration.MinY,
-				MaxY: *calibration.MaxY,
-			}
-		}
+	mapInfo := Map{Name: mapName, ImageURL: known.ImageURL}
+	if known.Bounds != nil {
+		mapInfo.Bounds = *known.Bounds
+	} else {
+		mapInfo.Bounds = computeBounds(points)
 	}
 	return Positions{Maps: maps, Map: mapInfo, Points: points}, nil
 }
@@ -193,38 +178,9 @@ func loadPoints(ctx context.Context, pool *pgxpool.Pool, steamID int64, filter p
 	return points, err
 }
 
-// mapCalibration is the radar image + manual world-to-pixel bounds an admin
-// configured for a competitive map (see admin.NewUploadMapImageHandler and
-// admin.NewUpdateMapCalibrationHandler). Nil fields mean "not set yet".
-type mapCalibration struct {
-	ID                     int64
-	ImageKey               *string
-	MinX, MaxX, MinY, MaxY *float64
-}
-
-func loadMapCalibration(ctx context.Context, pool *pgxpool.Pool, mapName string) (*mapCalibration, error) {
-	if mapName == "" {
-		return nil, nil
-	}
-
-	var c mapCalibration
-	err := pool.QueryRow(
-		ctx,
-		"SELECT id, image_key, bounds_min_x, bounds_max_x, bounds_min_y, bounds_max_y FROM competitive_maps WHERE name = $1",
-		mapName,
-	).Scan(&c.ID, &c.ImageKey, &c.MinX, &c.MaxX, &c.MinY, &c.MaxY)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, nil
-		}
-		return nil, err
-	}
-	return &c, nil
-}
-
-func computeBounds(positions []Point) WorldBounds {
+func computeBounds(positions []Point) radar.Bounds {
 	if len(positions) == 0 {
-		return WorldBounds{}
+		return radar.Bounds{}
 	}
 
 	minX, maxX := positions[0].X, positions[0].X
@@ -254,7 +210,7 @@ func computeBounds(positions []Point) WorldBounds {
 		padY = minBoundsPadding
 	}
 
-	return WorldBounds{
+	return radar.Bounds{
 		MinX: minX - padX,
 		MaxX: maxX + padX,
 		MinY: minY - padY,

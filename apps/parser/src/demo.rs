@@ -1,14 +1,18 @@
 use crate::error::BoxError;
-use crate::grenades::{self, Grenade, GRENADE_EVENTS};
+use crate::grenades::{self, Grenade, GrenadeKind, GRENADE_EVENTS};
 use crate::kills::{self, Kill};
 use crate::loadouts::{self, PlayerRound};
+use crate::replay::{self, ProjectileSample, Replay, Sample, BOMB_EVENTS};
 use crate::rounds::{Timeline, TOTAL_ROUNDS_PLAYED};
 use crate::spatial::{self, Team};
 use crate::stats;
 use crate::summary;
 use ahash::AHashMap;
 use demoparser2::first_pass::parser_settings::{rm_user_friendly_names, ParserInputs};
-use demoparser2::first_pass::prop_controller::{PropInfo, IS_ALIVE_ID, PLAYER_X_ID, PLAYER_Y_ID, PLAYER_Z_ID, TICK_ID};
+use demoparser2::first_pass::prop_controller::{
+    PropInfo, ENTITY_ID_ID, GRENADE_TYPE_ID, GRENADE_X, GRENADE_Y, GRENADE_Z, IS_ALIVE_ID, PLAYER_X_ID, PLAYER_Y_ID,
+    PLAYER_Z_ID, STEAMID_ID, TICK_ID,
+};
 use demoparser2::parse_demo::{DemoOutput, Parser, ParsingMode};
 use demoparser2::second_pass::game_events::{EventField, GameEvent};
 use demoparser2::second_pass::parser_settings::create_huffman_lookup_table;
@@ -51,6 +55,7 @@ pub struct DemoData {
     pub grenades: Vec<Grenade>,
     pub duels: Vec<Kill>,
     pub player_rounds: Vec<PlayerRound>,
+    pub replay: Replay,
     pub map_name: Option<String>,
 }
 
@@ -70,83 +75,93 @@ pub(crate) const LAST_PLACE_NAME: &str = "last_place_name";
 const EQUIPMENT_VALUE: &str = "current_equip_value";
 const MONEY: &str = "balance";
 const INVENTORY: &str = "inventory";
+const HEALTH: &str = "health";
+const YAW: &str = "yaw";
+const ACTIVE_WEAPON: &str = "active_weapon_name";
 const TEAM_NUM_TERRORIST: i64 = 2;
 const TEAM_NUM_CT: i64 = 3;
 
-pub fn extract(demo_bytes: &[u8]) -> Result<DemoData, BoxError> {
-    let huffman_lookup_table = create_huffman_lookup_table();
+/// What to read from a demo in one go.
+#[derive(Default)]
+struct Pass<'a> {
+    player_props: &'a [&'a str],
+    other_props: &'a [&'a str],
+    events: Vec<&'a str>,
+    ticks: Vec<i32>,
+    projectiles: bool,
+}
 
-    let other_prop_friendly_names = vec![TEAM_ROUNDS_TOTAL.to_string(), TOTAL_ROUNDS_PLAYED.to_string()];
-    let real_other_props = rm_user_friendly_names(&other_prop_friendly_names)?;
-
-    let event_prop_friendly_names: Vec<String> =
-        ["X", "Y", "Z", "team_num", LAST_PLACE_NAME].iter().map(|name| name.to_string()).collect();
-    let real_event_props = rm_user_friendly_names(&event_prop_friendly_names)?;
-    let position_prop_friendly_names: Vec<String> =
-        ["X", "Y", "Z", "team_num", "is_alive", LAST_PLACE_NAME, EQUIPMENT_VALUE, MONEY, INVENTORY]
-            .iter()
-            .map(|name| name.to_string())
-            .collect();
-    let real_position_props = rm_user_friendly_names(&position_prop_friendly_names)?;
+/// demoparser2 collects either events, or the state of players, or the position
+/// of grenades (second_pass/collect_data.rs: collect_entities returns early in
+/// the other cases), so each needs its own pass over the same bytes.
+fn read(demo_bytes: &[u8], pass: Pass) -> Result<DemoOutput, BoxError> {
+    let to_strings = |names: &[&str]| -> Vec<String> { names.iter().map(|name| name.to_string()).collect() };
+    let player_names = to_strings(pass.player_props);
+    let other_names = to_strings(pass.other_props);
+    let wanted_player_props = rm_user_friendly_names(&player_names)?;
+    let wanted_other_props = rm_user_friendly_names(&other_names)?;
 
     let mut real_name_to_og_name = AHashMap::default();
-    let player_names = real_position_props.iter().zip(&position_prop_friendly_names);
-    let other_names = real_other_props.iter().zip(&other_prop_friendly_names);
-    for (real_name, friendly_name) in player_names.chain(other_names) {
+    let players = wanted_player_props.iter().zip(&player_names);
+    let others = wanted_other_props.iter().zip(&other_names);
+    for (real_name, friendly_name) in players.chain(others) {
         real_name_to_og_name.insert(real_name.clone(), friendly_name.clone());
     }
 
-    let event_settings = ParserInputs {
-        real_name_to_og_name: real_name_to_og_name.clone(),
+    let huffman_lookup_table = create_huffman_lookup_table();
+    let settings = ParserInputs {
+        real_name_to_og_name,
         wanted_players: vec![],
-        wanted_player_props: real_event_props,
-        wanted_other_props: real_other_props,
+        wanted_player_props,
+        wanted_other_props,
         wanted_prop_states: AHashMap::default(),
-        wanted_events: ROUND_EVENTS.iter().chain(&GRENADE_EVENTS).map(|name| name.to_string()).collect(),
+        wanted_events: to_strings(&pass.events),
         parse_ents: true,
-        wanted_ticks: vec![],
-        parse_projectiles: false,
+        wanted_ticks: pass.ticks,
+        parse_projectiles: pass.projectiles,
         parse_grenades: false,
         parse_weapons: false,
         only_header: true,
         list_props: false,
         only_convars: false,
         huffman_lookup_table: &huffman_lookup_table,
-        order_by_steamid: true,
+        order_by_steamid: !pass.projectiles,
         fallback_bytes: None,
     };
+    Ok(Parser::new(settings, ParsingMode::Normal).parse_demo(demo_bytes).map_err(|e| format!("{e}"))?)
+}
 
-    let mut event_parser = Parser::new(event_settings, ParsingMode::Normal);
-    let output = event_parser.parse_demo(demo_bytes).map_err(|e| format!("{e}"))?;
-
+pub fn extract(demo_bytes: &[u8]) -> Result<DemoData, BoxError> {
+    let output = read(
+        demo_bytes,
+        Pass {
+            player_props: &["X", "Y", "Z", "team_num", LAST_PLACE_NAME],
+            other_props: &[TEAM_ROUNDS_TOTAL, TOTAL_ROUNDS_PLAYED],
+            events: ROUND_EVENTS.iter().chain(&GRENADE_EVENTS).chain(&BOMB_EVENTS).copied().collect(),
+            ..Pass::default()
+        },
+    )?;
     let timeline = Timeline::from_events(&output.game_events);
     let duels = kills::extract_kills(&timeline, &output.game_events);
 
-    // demoparser2 skips all per-tick entity collection whenever wanted_events is non-empty
-    // (second_pass/collect_data.rs: collect_entities returns early in that case), so per-tick
-    // player positions require a second pass over the same bytes with no events requested.
-    let position_settings = ParserInputs {
-        real_name_to_og_name,
-        wanted_players: vec![],
-        wanted_player_props: real_position_props,
-        wanted_other_props: vec![],
-        wanted_prop_states: AHashMap::default(),
-        wanted_events: vec![],
-        parse_ents: true,
-        wanted_ticks: wanted_ticks(&timeline, &output.game_events),
-        parse_projectiles: false,
-        parse_grenades: false,
-        parse_weapons: false,
-        only_header: true,
-        list_props: false,
-        only_convars: false,
-        huffman_lookup_table: &huffman_lookup_table,
-        order_by_steamid: true,
-        fallback_bytes: None,
-    };
-
-    let mut position_parser = Parser::new(position_settings, ParsingMode::Normal);
-    let position_output = position_parser.parse_demo(demo_bytes).map_err(|e| format!("{e}"))?;
+    let position_output = read(
+        demo_bytes,
+        Pass {
+            player_props: &["X", "Y", "Z", "team_num", "is_alive", LAST_PLACE_NAME, EQUIPMENT_VALUE, MONEY, INVENTORY],
+            ticks: wanted_ticks(&timeline, &output.game_events),
+            ..Pass::default()
+        },
+    )?;
+    let replay_output = read(
+        demo_bytes,
+        Pass {
+            player_props: &["X", "Y", "Z", "team_num", "is_alive", HEALTH, YAW, ACTIVE_WEAPON],
+            ticks: replay::wanted_ticks(&timeline),
+            ..Pass::default()
+        },
+    )?;
+    let projectile_output =
+        read(demo_bytes, Pass { ticks: replay::wanted_ticks(&timeline), projectiles: true, ..Pass::default() })?;
 
     let mut players_by_steamid: AHashMap<u64, Player> = AHashMap::default();
     for meta in &output.player_md {
@@ -187,9 +202,30 @@ pub fn extract(demo_bytes: &[u8]) -> Result<DemoData, BoxError> {
     let positions = spatial::sample_positions(positions);
     let rounds = summary::summarize_rounds(&timeline, &output.game_events, &positions, &players);
     let grenades = grenades::extract_grenades(&timeline, &output.game_events, &positions);
+    let replay = replay::build(&replay::Sources {
+        timeline: &timeline,
+        samples: &extract_samples(&replay_output),
+        projectiles: &extract_projectiles(&projectile_output),
+        kills: &duels,
+        grenades: &grenades,
+        game_events: &output.game_events,
+        positions: &positions,
+    })?;
     let map_name = output.header.as_ref().and_then(|header| header.get("map_name").cloned());
 
-    Ok(DemoData { players, final_score, kills, match_events, positions, rounds, grenades, duels, player_rounds, map_name })
+    Ok(DemoData {
+        players,
+        final_score,
+        kills,
+        match_events,
+        positions,
+        rounds,
+        grenades,
+        duels,
+        player_rounds,
+        replay,
+        map_name,
+    })
 }
 
 fn extract_final_score(game_events: &[GameEvent]) -> FinalScore {
@@ -376,6 +412,69 @@ fn extract_positions(output: &DemoOutput, timeline: &Timeline) -> Vec<spatial::P
     }
 
     positions
+}
+
+/// Living players at every tick read for the replay.
+fn extract_samples(output: &DemoOutput) -> Vec<Sample> {
+    let id_of = |name| find_prop_id(&output.prop_controller.prop_infos, name);
+    let (team_id, health_id, yaw_id, weapon_id) = (id_of("team_num"), id_of(HEALTH), id_of(YAW), id_of(ACTIVE_WEAPON));
+    let mut samples = Vec::new();
+    for (steamid, columns) in &output.df_per_player {
+        let column = |id: Option<u32>| id.and_then(|id| columns.get(&id));
+        let ticks = columns.get(&TICK_ID);
+        let row_count = ticks.and_then(|column| column.data.as_ref()).map(varvec_len).unwrap_or(0);
+        for index in 0..row_count {
+            let sample = (|| {
+                Some(Sample {
+                    tick: column_i64(ticks, index)? as i32,
+                    player_id: *steamid,
+                    team: match column_i64(column(team_id), index)? {
+                        TEAM_NUM_TERRORIST => Team::Attack,
+                        TEAM_NUM_CT => Team::Defense,
+                        _ => return None,
+                    },
+                    position: spatial::Vec3 {
+                        x: column_f64(columns.get(&PLAYER_X_ID), index)?,
+                        y: column_f64(columns.get(&PLAYER_Y_ID), index)?,
+                        z: column_f64(columns.get(&PLAYER_Z_ID), index)?,
+                    },
+                    yaw: column_f64(column(yaw_id), index).unwrap_or(0.0),
+                    health: column_i64(column(health_id), index).unwrap_or(0),
+                    weapon: column_string(column(weapon_id), index),
+                })
+            })();
+            if column_bool(columns.get(&IS_ALIVE_ID), index) == Some(true) {
+                samples.extend(sample);
+            }
+        }
+    }
+    samples
+}
+
+fn extract_projectiles(output: &DemoOutput) -> Vec<ProjectileSample> {
+    let column = |id: u32| output.df.get(&id);
+    let row_count = column(TICK_ID).and_then(|column| column.data.as_ref()).map(varvec_len).unwrap_or(0);
+    (0..row_count)
+        .filter_map(|index| {
+            Some(ProjectileSample {
+                tick: column_i64(column(TICK_ID), index)? as i32,
+                entity_id: column_i64(column(ENTITY_ID_ID), index)?,
+                kind: match column_string(column(GRENADE_TYPE_ID), index)?.as_str() {
+                    "CSmokeGrenadeProjectile" => GrenadeKind::Smoke,
+                    "CFlashbangProjectile" => GrenadeKind::Flash,
+                    "CHEGrenadeProjectile" => GrenadeKind::He,
+                    "CMolotovProjectile" => GrenadeKind::Molotov,
+                    _ => return None,
+                },
+                thrower_id: column_i64(column(STEAMID_ID), index)? as u64,
+                position: spatial::Vec3 {
+                    x: column_f64(column(GRENADE_X), index)?,
+                    y: column_f64(column(GRENADE_Y), index)?,
+                    z: column_f64(column(GRENADE_Z), index)?,
+                },
+            })
+        })
+        .collect()
 }
 
 fn find_prop_id(prop_infos: &[PropInfo], friendly_name: &str) -> Option<u32> {

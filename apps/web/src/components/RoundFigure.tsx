@@ -1,25 +1,27 @@
 import { formatClock, formatRounds } from '../lib/rounds'
 import type { RoundShare, RoundTiming } from '../types'
 
-/** Opens the rounds behind a figure, given by their position in the list. */
-export type ShowRounds = (title: string, rounds: number[]) => void
+/** Opens the rounds behind a figure, given by their position in the list, and the moment to watch in them. */
+export type ShowRounds = (title: string, rounds: number[], seconds?: number) => void
 
 const BUTTON = 'whitespace-nowrap text-left underline decoration-slate-300 underline-offset-2 hover:decoration-slate-900 print:no-underline'
 
 interface ShareFigureProps {
   share: RoundShare
   title: string
+  /** When it happens in the round, if known. */
+  seconds?: number
   onShow: ShowRounds
 }
 
 /** A percentage with its sample. Under the minimum sample, only the count. */
-export function ShareFigure({ share, title, onShow }: ShareFigureProps) {
+export function ShareFigure({ share, title, seconds, onShow }: ShareFigureProps) {
   const count = `${share.rounds.length} of ${share.of}`
   if (share.rounds.length === 0) {
     return <span className="whitespace-nowrap text-slate-400">{share.percent === null ? count : `0% (${count})`}</span>
   }
   return (
-    <button type="button" onClick={() => onShow(title, share.rounds)} className={BUTTON}>
+    <button type="button" onClick={() => onShow(title, share.rounds, seconds)} className={BUTTON}>
       {share.percent === null ? (
         <span className="text-slate-400" title="Too few rounds to conclude">
           {count}
