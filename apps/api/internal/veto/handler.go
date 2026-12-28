@@ -16,6 +16,7 @@ import (
 
 type CreateSessionRequest struct {
 	Format Format   `json:"format"`
+	Order  Order    `json:"order"`
 	TeamA  string   `json:"teamA"`
 	TeamB  string   `json:"teamB"`
 	Maps   []string `json:"maps"`
@@ -49,7 +50,7 @@ func NewCreateSessionHandler(manager *Manager, secret []byte, tokenTTL time.Dura
 			return
 		}
 
-		session, err := manager.CreateSession(req.Format, req.TeamA, req.TeamB, req.Maps)
+		session, err := manager.CreateSession(req.Format, orderOrDefault(req.Order), req.TeamA, req.TeamB, req.Maps)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
@@ -59,8 +60,16 @@ func NewCreateSessionHandler(manager *Manager, secret []byte, tokenTTL time.Dura
 	}
 }
 
+func orderOrDefault(order Order) Order {
+	if order == "" {
+		return OrderAlternate
+	}
+	return order
+}
+
 type CreateChallengeRequest struct {
 	Format Format `json:"format"`
+	Order  Order  `json:"order"`
 	TeamA  string `json:"teamA"`
 	TeamB  string `json:"teamB"`
 }
@@ -86,7 +95,7 @@ func NewCreateChallengeHandler(manager *Manager, activeMaps ActiveMapsFunc, secr
 			return
 		}
 
-		session, err := manager.CreateSession(req.Format, strings.TrimSpace(req.TeamA), strings.TrimSpace(req.TeamB), maps)
+		session, err := manager.CreateSession(req.Format, orderOrDefault(req.Order), strings.TrimSpace(req.TeamA), strings.TrimSpace(req.TeamB), maps)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return

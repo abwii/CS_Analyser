@@ -117,6 +117,10 @@ type Filter struct {
 	Types   []string
 	// Viewer is the second argument of can_see_demo.
 	Viewer *int64
+	// DemoID is 0 for every demo.
+	DemoID int64
+	// Before is zero for demos of any date.
+	Before time.Time
 }
 
 // Dataset is what Load returns.
@@ -144,6 +148,10 @@ type roundKey struct {
 // sides are unknown are left out.
 func Load(ctx context.Context, pool *pgxpool.Pool, filter Filter) (Dataset, error) {
 	data := Dataset{Rounds: []*Round{}, Names: map[int64]string{}}
+	var before *time.Time
+	if !filter.Before.IsZero() {
+		before = &filter.Before
+	}
 	rows, err := pool.Query(
 		ctx,
 		`SELECT d.id, r.round, coalesce(d.map_name, ''), d.match_type, d.played_at, r.t_team_number = a.team_number,
@@ -153,9 +161,9 @@ func Load(ctx context.Context, pool *pgxpool.Pool, filter Filter) (Dataset, erro
 		JOIN demos d ON d.id = a.demo_id
 		JOIN demo_rounds r ON r.demo_id = d.id
 		WHERE a.team_id = $1 AND ($2 = '' OR d.map_name = $2) AND d.match_type = ANY($3) AND can_see_demo(d.id, $4)
-			AND r.t_team_number IS NOT NULL
+			AND r.t_team_number IS NOT NULL AND ($5 = 0 OR d.id = $5) AND ($6::timestamptz IS NULL OR d.played_at < $6)
 		ORDER BY d.played_at, d.id, a.team_number, r.round`,
-		filter.TeamID, filter.MapName, filter.Types, filter.Viewer,
+		filter.TeamID, filter.MapName, filter.Types, filter.Viewer, filter.DemoID, before,
 	)
 	if err != nil {
 		return data, err

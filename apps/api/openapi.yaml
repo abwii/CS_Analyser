@@ -40,6 +40,8 @@ tags:
     description: Admin-only management of users and maps
   - name: teams
     description: Team spaces, their members and the opponents they follow
+  - name: matches
+    description: Preparation and debrief of the matches of a team
 
 paths:
   /health:
@@ -674,6 +676,7 @@ paths:
               type: object
               properties:
                 format: { type: string, enum: [BO1, BO3] }
+                order: { $ref: "#/components/schemas/VetoOrder" }
                 teamA: { type: string, maxLength: 40 }
                 teamB: { type: string, maxLength: 40 }
               required: [format, teamA, teamB]
@@ -1356,6 +1359,135 @@ paths:
         "404":
           description: Team not found.
 
+  /matches:
+    get:
+      tags: [matches]
+      operationId: listMatches
+      summary: Matches prepared by the teams of the viewer
+      responses:
+        "200":
+          description: Latest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/PlannedMatch" }
+        "401":
+          description: Missing or invalid bearer token.
+
+  /teams/{id}/matches:
+    post:
+      tags: [matches]
+      operationId: createMatch
+      summary: Prepare a match
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlannedMatchInput"
+      responses:
+        "201":
+          description: Match created.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: string }
+        "400":
+          description: Invalid match, or an opponent the team does not follow.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Only captains and coaches can do this.
+        "404":
+          description: Team not found.
+
+  /teams/{id}/matches/{matchId}:
+    parameters:
+      - $ref: "#/components/parameters/NumericId"
+      - $ref: "#/components/parameters/MatchId"
+    get:
+      tags: [matches]
+      operationId: getMatch
+      summary: Everything needed to follow the steps of a match
+      responses:
+        "200":
+          description: Match, veto plan, instructions, and debrief once its demo is in.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MatchPreparation"
+        "401":
+          description: Missing or invalid bearer token.
+        "404":
+          description: Team or match not found.
+    put:
+      tags: [matches]
+      operationId: updateMatch
+      summary: Change a match
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlannedMatchInput"
+      responses:
+        "204":
+          description: Match changed.
+        "400":
+          description: Invalid match.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Only captains and coaches can do this.
+        "404":
+          description: Match not found, or an opponent the team does not follow.
+    delete:
+      tags: [matches]
+      operationId: deleteMatch
+      summary: Drop a match
+      responses:
+        "204":
+          description: Match deleted, or already gone.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Only captains and coaches can do this.
+        "404":
+          description: Team not found.
+
+  /teams/{id}/matches/{matchId}/instructions:
+    parameters:
+      - $ref: "#/components/parameters/NumericId"
+      - $ref: "#/components/parameters/MatchId"
+    put:
+      tags: [matches]
+      operationId: saveMatchInstructions
+      summary: Replace the instructions of a match
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              description: At most 3 per side.
+              items: { $ref: "#/components/schemas/MatchInstruction" }
+      responses:
+        "204":
+          description: Instructions saved.
+        "400":
+          description: Invalid instruction, or more than 3 on a side.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Only captains and coaches can do this.
+        "404":
+          description: Team or match not found.
+
   /demos/{id}:
     put:
       tags: [demos]
@@ -1478,6 +1610,12 @@ components:
         type: string
     NumericId:
       name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+    MatchId:
+      name: matchId
       in: path
       required: true
       schema:
@@ -2030,6 +2168,122 @@ components:
         players:
           type: array
           items: { $ref: "#/components/schemas/TeamPlayerLine" }
+
+    VetoOrder:
+      type: string
+      enum: [alternate, esl, major]
+      default: alternate
+      description: >
+        Who bans when in a best of one: one ban each in turn, 1-2-2-1 or 2-3-1.
+        The last two need a pool of 7 maps. A best of three always alternates.
+
+    PlannedMatchInput:
+      type: object
+      properties:
+        opponentId: { type: string }
+        scheduledAt: { type: string, format: date-time }
+        format: { type: string, enum: [BO1, BO3] }
+        vetoOrder: { $ref: "#/components/schemas/VetoOrder" }
+        startsVeto: { type: boolean, description: Whether the team makes the first move of the veto. }
+        maps:
+          type: array
+          items: { type: string }
+          description: Maps to play, in order. Empty until they are known.
+      required: [opponentId, scheduledAt, format, vetoOrder]
+
+    PlannedMatch:
+      allOf:
+        - $ref: "#/components/schemas/PlannedMatchInput"
+        - type: object
+          properties:
+            id: { type: string }
+            teamId: { type: string }
+            teamName: { type: string }
+            opponentName: { type: string }
+            role: { $ref: "#/components/schemas/TeamRole" }
+
+    MatchInstruction:
+      type: object
+      properties:
+        side: { type: string, enum: [t, ct] }
+        text: { type: string, maxLength: 200 }
+        followed: { type: boolean, nullable: true, description: Null until the debrief. }
+      required: [side, text]
+
+    MatchComparison:
+      type: object
+      description: What a team usually does against what it did in a match.
+      properties:
+        topic: { type: string, enum: [site, utility, setup] }
+        side: { type: string, enum: [t, ct] }
+        site: { type: string, enum: [A, B] }
+        kind: { type: string, enum: [smoke, flash, he, molotov] }
+        zone: { type: string }
+        player: { type: string }
+        earliestSeconds: { type: number }
+        latestSeconds: { type: number }
+        expected: { $ref: "#/components/schemas/RoundShare" }
+        played: { $ref: "#/components/schemas/RoundShare" }
+
+    MatchPreparation:
+      allOf:
+        - $ref: "#/components/schemas/PlannedMatch"
+        - type: object
+          properties:
+            opponentRoster: { type: integer }
+            opponentMatches: { type: integer }
+            ownMatches: { type: integer }
+            wantedMatches: { type: integer, description: Opponent matches from which its tendencies mean something. }
+            mapPlans:
+              type: array
+              description: Maps of the active pool, best for the team first.
+              items:
+                type: object
+                properties:
+                  mapName: { type: string }
+                  own: { $ref: "#/components/schemas/TeamRecord" }
+                  opponent: { $ref: "#/components/schemas/TeamRecord" }
+                  edge: { type: integer, description: "From -100 to 100, above 0 when the map suits the team more." }
+            veto:
+              type: object
+              nullable: true
+              description: Null when the order of bans does not fit the map pool.
+              properties:
+                steps:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      action: { type: string, enum: [ban, pick] }
+                      ours: { type: boolean, description: True for a move to make and false for one to expect. }
+                      mapName: { type: string }
+                remaining: { type: string }
+            instructions:
+              type: array
+              items: { $ref: "#/components/schemas/MatchInstruction" }
+            played:
+              type: array
+              description: Demos with both teams, dated from the day before the match to the day after.
+              items:
+                type: object
+                properties:
+                  demoId: { type: string }
+                  mapName: { type: string }
+                  playedAt: { type: string, format: date-time }
+                  ownScore: { type: integer }
+                  opponentScore: { type: integer }
+                  report:
+                    type: object
+                    properties:
+                      expectedRounds:
+                        type: array
+                        items: { $ref: "#/components/schemas/RoundReference" }
+                      playedRounds:
+                        type: array
+                        items: { $ref: "#/components/schemas/RoundReference" }
+                      comparisons:
+                        type: array
+                        items: { $ref: "#/components/schemas/MatchComparison" }
 
     RoundReference:
       type: object

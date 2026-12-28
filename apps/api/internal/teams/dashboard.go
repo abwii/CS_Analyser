@@ -128,6 +128,16 @@ func loadTeamName(ctx context.Context, pool *pgxpool.Pool, teamID int64) (string
 	return name, err
 }
 
+// MapRecords returns the results of a team on each map, over the demos the
+// viewer can see.
+func MapRecords(ctx context.Context, pool *pgxpool.Pool, teamID int64, viewer access.Viewer) ([]MapRecord, error) {
+	types, err := matchtype.ParseFilter("")
+	if err != nil {
+		return nil, err
+	}
+	return loadMapRecords(ctx, pool, teamID, demoFilter{types, viewer.DemoFilter()})
+}
+
 func loadMapRecords(ctx context.Context, pool *pgxpool.Pool, teamID int64, filter demoFilter) ([]MapRecord, error) {
 	rows, err := pool.Query(
 		ctx,

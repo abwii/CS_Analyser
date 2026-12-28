@@ -43,19 +43,19 @@ func TestBuildSequenceBO3TooFewMaps(t *testing.T) {
 }
 
 func TestNewSessionRejectsInvalidInput(t *testing.T) {
-	if _, err := newSession(FormatBO1, "", "B", []string{"a", "b"}); err != ErrEmptyTeamName {
+	if _, err := newSession(FormatBO1, OrderAlternate, "", "B", []string{"a", "b"}); err != ErrEmptyTeamName {
 		t.Fatalf("expected ErrEmptyTeamName, got %v", err)
 	}
-	if _, err := newSession("BO5", "A", "B", []string{"a", "b"}); err != ErrInvalidFormat {
+	if _, err := newSession("BO5", OrderAlternate, "A", "B", []string{"a", "b"}); err != ErrInvalidFormat {
 		t.Fatalf("expected ErrInvalidFormat, got %v", err)
 	}
-	if _, err := newSession(FormatBO1, "A", "B", []string{"a", "a"}); err != ErrDuplicateMap {
+	if _, err := newSession(FormatBO1, OrderAlternate, "A", "B", []string{"a", "a"}); err != ErrDuplicateMap {
 		t.Fatalf("expected ErrDuplicateMap, got %v", err)
 	}
 }
 
 func TestApplyActionRejectsWrongTurn(t *testing.T) {
-	session, err := newSession(FormatBO1, "A", "B", []string{"m1", "m2"})
+	session, err := newSession(FormatBO1, OrderAlternate, "A", "B", []string{"m1", "m2"})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -65,7 +65,7 @@ func TestApplyActionRejectsWrongTurn(t *testing.T) {
 }
 
 func TestApplyActionRejectsUnknownTeam(t *testing.T) {
-	session, err := newSession(FormatBO1, "A", "B", []string{"m1", "m2"})
+	session, err := newSession(FormatBO1, OrderAlternate, "A", "B", []string{"m1", "m2"})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -75,7 +75,7 @@ func TestApplyActionRejectsUnknownTeam(t *testing.T) {
 }
 
 func TestApplyActionRejectsWrongActionType(t *testing.T) {
-	session, err := newSession(FormatBO3, "A", "B", []string{"m1", "m2", "m3", "m4", "m5"})
+	session, err := newSession(FormatBO3, OrderAlternate, "A", "B", []string{"m1", "m2", "m3", "m4", "m5"})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -85,7 +85,7 @@ func TestApplyActionRejectsWrongActionType(t *testing.T) {
 }
 
 func TestApplyActionRejectsUnavailableMap(t *testing.T) {
-	session, err := newSession(FormatBO1, "A", "B", []string{"m1", "m2"})
+	session, err := newSession(FormatBO1, OrderAlternate, "A", "B", []string{"m1", "m2"})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -95,7 +95,7 @@ func TestApplyActionRejectsUnavailableMap(t *testing.T) {
 }
 
 func TestApplyActionRejectsAfterCompletion(t *testing.T) {
-	session, err := newSession(FormatBO1, "A", "B", []string{"m1", "m2"})
+	session, err := newSession(FormatBO1, OrderAlternate, "A", "B", []string{"m1", "m2"})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -118,7 +118,7 @@ func TestApplyActionRejectsAfterCompletion(t *testing.T) {
 
 func TestApplyActionFullBO3Sequence(t *testing.T) {
 	maps := []string{"m1", "m2", "m3", "m4", "m5"}
-	session, err := newSession(FormatBO3, "A", "B", maps)
+	session, err := newSession(FormatBO3, OrderAlternate, "A", "B", maps)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -156,7 +156,7 @@ func TestApplyActionFullBO3Sequence(t *testing.T) {
 }
 
 func TestApplyActionConcurrentOnlyOneWinnerPerStep(t *testing.T) {
-	session, err := newSession(FormatBO1, "A", "B", []string{"m1", "m2", "m3"})
+	session, err := newSession(FormatBO1, OrderAlternate, "A", "B", []string{"m1", "m2", "m3"})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -180,5 +180,61 @@ func TestApplyActionConcurrentOnlyOneWinnerPerStep(t *testing.T) {
 
 	if successCount != 1 {
 		t.Fatalf("expected exactly 1 successful action, got %d", successCount)
+	}
+}
+
+func TestStepsFollowTheOrderOfTheCompetition(t *testing.T) {
+	owners := func(steps []Step) string {
+		letters := ""
+		for _, step := range steps {
+			letter := "B"
+			if step.First {
+				letter = "A"
+			}
+			if step.Action == ActionPick {
+				letter += "+"
+			}
+			letters += letter
+		}
+		return letters
+	}
+	for _, test := range []struct {
+		format Format
+		order  Order
+		want   string
+	}{
+		{FormatBO1, OrderAlternate, "ABABAB"},
+		{FormatBO1, OrderESL, "ABBAAB"},
+		{FormatBO1, OrderMajor, "AABBBA"},
+		{FormatBO3, OrderMajor, "ABA+B+AB"},
+	} {
+		steps, err := Steps(test.format, test.order, 7)
+		if err != nil || owners(steps) != test.want {
+			t.Errorf("%s %s: expected %s, got %s, %v", test.format, test.order, test.want, owners(steps), err)
+		}
+	}
+	if _, err := Steps(FormatBO1, OrderMajor, 6); err != ErrOrderMapCount {
+		t.Errorf("expected ErrOrderMapCount, got %v", err)
+	}
+	if _, err := Steps(FormatBO1, "random", 7); err != ErrInvalidOrder {
+		t.Errorf("expected ErrInvalidOrder, got %v", err)
+	}
+}
+
+func TestSessionLetsATeamBanTwiceInARow(t *testing.T) {
+	session, err := newSession(FormatBO1, OrderMajor, "A", "B", []string{"m1", "m2", "m3", "m4", "m5", "m6", "m7"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, team := range []string{"A", "A", "B", "B", "B", "A"} {
+		if turn := session.Snapshot().CurrentTurn; turn != team {
+			t.Fatalf("step %d: expected %s to play, got %s", i, team, turn)
+		}
+		if err := session.ApplyAction(team, ActionBan, session.Snapshot().AvailableMaps[0]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if state := session.Snapshot(); !state.Completed || state.DeciderMap != "m7" || state.CurrentTurn != "" {
+		t.Fatalf("unexpected end: %+v", state)
 	}
 }
