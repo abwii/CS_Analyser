@@ -147,16 +147,13 @@ type roundKey struct {
 // Load returns the rounds of a team, oldest match first. The rounds whose
 // sides are unknown are left out.
 func Load(ctx context.Context, pool *pgxpool.Pool, filter Filter) (Dataset, error) {
-	data := Dataset{Rounds: []*Round{}, Names: map[int64]string{}}
 	var before *time.Time
 	if !filter.Before.IsZero() {
 		before = &filter.Before
 	}
-	rows, err := pool.Query(
-		ctx,
-		`SELECT d.id, r.round, coalesce(d.map_name, ''), d.match_type, d.played_at, r.t_team_number = a.team_number,
-			coalesce(r.t_buy, ''), coalesce(r.ct_buy, ''), coalesce(r.winner, ''), coalesce(r.end_reason, ''),
-			r.duration_seconds, coalesce(r.bomb_site, ''), r.bomb_planted_seconds, r.bomb_defused_seconds
+	return load(
+		ctx, pool,
+		`SELECT r.t_team_number = a.team_number, `+roundColumns+`
 		FROM demo_team_affiliations a
 		JOIN demos d ON d.id = a.demo_id
 		JOIN demo_rounds r ON r.demo_id = d.id
@@ -165,6 +162,25 @@ func Load(ctx context.Context, pool *pgxpool.Pool, filter Filter) (Dataset, erro
 		ORDER BY d.played_at, d.id, a.team_number, r.round`,
 		filter.TeamID, filter.MapName, filter.Types, filter.Viewer, filter.DemoID, before,
 	)
+}
+
+// LoadDemo returns every round of a demo, whoever played it, seen from the T
+// side.
+func LoadDemo(ctx context.Context, pool *pgxpool.Pool, demoID int64) (Dataset, error) {
+	return load(
+		ctx, pool,
+		`SELECT true, `+roundColumns+` FROM demos d JOIN demo_rounds r ON r.demo_id = d.id WHERE d.id = $1 ORDER BY r.round`,
+		demoID,
+	)
+}
+
+const roundColumns = `d.id, r.round, coalesce(d.map_name, ''), d.match_type, d.played_at,
+	coalesce(r.t_buy, ''), coalesce(r.ct_buy, ''), coalesce(r.winner, ''), coalesce(r.end_reason, ''),
+	r.duration_seconds, coalesce(r.bomb_site, ''), r.bomb_planted_seconds, r.bomb_defused_seconds`
+
+func load(ctx context.Context, pool *pgxpool.Pool, query string, args ...any) (Dataset, error) {
+	data := Dataset{Rounds: []*Round{}, Names: map[int64]string{}}
+	rows, err := pool.Query(ctx, query, args...)
 	if err != nil {
 		return data, err
 	}
@@ -176,7 +192,7 @@ func Load(ctx context.Context, pool *pgxpool.Pool, filter Filter) (Dataset, erro
 		tBuy, ctBuy, wins string
 	)
 	_, err = pgx.ForEachRow(rows, []any{
-		&round.DemoID, &round.Number, &round.MapName, &round.MatchType, &round.PlayedAt, &asT, &tBuy, &ctBuy, &wins,
+		&asT, &round.DemoID, &round.Number, &round.MapName, &round.MatchType, &round.PlayedAt, &tBuy, &ctBuy, &wins,
 		&round.EndReason, &round.Duration, &round.Site, &round.Planted, &round.Defused,
 	}, func() error {
 		loaded := round

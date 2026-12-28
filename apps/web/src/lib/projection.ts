@@ -12,3 +12,11 @@ export function projectToCanvas(point: Point2D, bounds: WorldBounds, size: Canva
     y: normalizedY * size.height,
   }
 }
+
+/** The other way round: the game position of a point of the canvas. */
+export function projectToWorld(point: Point2D, bounds: WorldBounds, size: CanvasSize): Point2D {
+  return {
+    x: bounds.minX + (point.x / size.width) * (bounds.maxX - bounds.minX),
+    y: bounds.maxY - (point.y / size.height) * (bounds.maxY - bounds.minY),
+  }
+}

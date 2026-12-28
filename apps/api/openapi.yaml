@@ -268,6 +268,121 @@ paths:
         "404":
           description: Demo not found, or no replay for this round.
 
+  /demos/{id}/review:
+    get:
+      tags: [demos]
+      operationId: getDemoReview
+      summary: Moments of a match worth a look, and the teams that can keep notes on it
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+      responses:
+        "200":
+          description: Key moments of both sides, in order.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DemoReview"
+        "401":
+          description: Missing or invalid bearer token.
+        "404":
+          description: Demo not found, or not shared with a team of the viewer.
+
+  /notes:
+    get:
+      tags: [demos]
+      operationId: listReviewNotes
+      summary: Review notes of the teams of the viewer, latest first
+      parameters:
+        - name: demo
+          in: query
+          description: Keeps the notes of one demo.
+          schema: { type: integer }
+      responses:
+        "200":
+          description: At most 500 notes.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ReviewNote" }
+        "400":
+          description: Invalid demo id.
+        "401":
+          description: Missing or invalid bearer token.
+
+  /teams/{id}/notes:
+    post:
+      tags: [teams]
+      operationId: createReviewNote
+      summary: Leave a note on an instant of a demo of the team
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReviewNoteInput" }
+      responses:
+        "201":
+          description: Note created.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: string }
+        "400":
+          description: Invalid note, demo the team does not have, or player outside of the team.
+        "401":
+          description: Missing or invalid bearer token.
+        "404":
+          description: Team not found, or not one of the viewer.
+
+  /teams/{id}/notes/{noteId}/status:
+    put:
+      tags: [teams]
+      operationId: setReviewNoteStatus
+      summary: Tell that a note was seen or that the mistake is gone
+      description: For the player the note is about, captains and coaches.
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+        - $ref: "#/components/parameters/NoteId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status: { $ref: "#/components/schemas/ReviewStatus" }
+              required: [status]
+      responses:
+        "204":
+          description: Status saved.
+        "400":
+          description: Unknown status.
+        "401":
+          description: Missing or invalid bearer token.
+        "404":
+          description: Note not found, or not one the viewer can change.
+
+  /teams/{id}/notes/{noteId}:
+    delete:
+      tags: [teams]
+      operationId: deleteReviewNote
+      summary: Remove a note
+      description: For its author, captains and coaches.
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+        - $ref: "#/components/parameters/NoteId"
+      responses:
+        "204":
+          description: Note removed.
+        "401":
+          description: Missing or invalid bearer token.
+        "404":
+          description: Note not found, or not one the viewer can remove.
+
   /demos/{id}/grenades:
     get:
       tags: [demos]
@@ -1665,6 +1780,11 @@ components:
       required: true
       schema:
         type: integer
+    NoteId:
+      name: noteId
+      in: path
+      required: true
+      schema: { type: integer }
     MapLevel:
       name: level
       in: query
@@ -1835,6 +1955,86 @@ components:
         playerId: { type: string }
         playerName: { type: string }
         metrics: { $ref: "#/components/schemas/Metrics" }
+
+    ReviewStatus:
+      type: string
+      enum: [to_review, seen, fixed]
+
+    ReviewShape:
+      type: object
+      description: In game coordinates. The circle of a zone goes through the second point.
+      properties:
+        kind: { type: string, enum: [arrow, zone] }
+        x: { type: number }
+        y: { type: number }
+        toX: { type: number }
+        toY: { type: number }
+        lower: { type: boolean, description: Drawn on the lower level of a map that has two. }
+      required: [kind, x, y, toX, toY]
+
+    ReviewNoteInput:
+      type: object
+      properties:
+        demoId: { type: string }
+        round: { type: integer }
+        seconds: { type: number, minimum: 0 }
+        playerId: { type: string, description: Empty for the whole team. }
+        text: { type: string, minLength: 1, maxLength: 500 }
+        shapes:
+          type: array
+          maxItems: 20
+          items: { $ref: "#/components/schemas/ReviewShape" }
+      required: [demoId, round, seconds, text]
+
+    ReviewNote:
+      allOf:
+        - $ref: "#/components/schemas/ReviewNoteInput"
+        - type: object
+          properties:
+            id: { type: string }
+            teamId: { type: string }
+            teamName: { type: string }
+            mapName: { type: string }
+            playedAt: { type: string, format: date-time }
+            authorName: { type: string, description: Empty for an administrator. }
+            playerName: { type: string }
+            status: { $ref: "#/components/schemas/ReviewStatus" }
+            createdAt: { type: string, format: date-time }
+            canReview: { type: boolean }
+            canDelete: { type: boolean }
+
+    DemoReview:
+      type: object
+      properties:
+        moments:
+          type: array
+          items:
+            type: object
+            properties:
+              kind: { type: string, enum: [clutch, lost_advantage, untraded_death, teamflash] }
+              round: { type: integer }
+              seconds: { type: number }
+              side: { type: string, enum: [t, ct] }
+              playerId: { type: string, description: Empty when it is about the whole team. }
+              otherId: { type: string, description: Teammate next to an untraded death or blinded by a flash. }
+              own: { type: integer }
+              against: { type: integer }
+              won: { type: boolean }
+              blindSeconds: { type: number }
+        teams:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              name: { type: string }
+              players:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: { type: string }
+                    name: { type: string }
 
     ReplaySpot:
       type: object

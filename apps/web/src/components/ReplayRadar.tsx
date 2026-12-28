@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { projectToCanvas } from '../lib/projection'
+import type { PointerEvent } from 'react'
+import { projectToCanvas, projectToWorld } from '../lib/projection'
 import type { GrenadeState, PlayerState, Position, RoundState } from '../lib/replay'
-import type { GrenadeKind, Side, WorldBounds } from '../types'
+import type { GrenadeKind, Point2D, ReviewShape, Side, WorldBounds } from '../types'
 
 const SIZE = 1024
 const GROUND_CELL = 64
@@ -9,6 +10,7 @@ const GROUND_CELL = 64
 const SIDE_COLORS: Record<Side, string> = { t: '#f59e0b', ct: '#38bdf8' }
 const GRENADE_COLORS: Record<GrenadeKind, string> = { smoke: '#cbd5e1', flash: '#fef08a', he: '#f87171', molotov: '#fb923c' }
 const BOMB_COLOR = '#ef4444'
+const SHAPE_COLOR = '#f472b6'
 
 /** Reach of each grenade, in game units. */
 const GRENADE_RADIUS: Record<GrenadeKind, number> = { smoke: 144, flash: 120, he: 160, molotov: 130 }
@@ -24,6 +26,10 @@ interface ReplayRadarProps {
   names: Record<string, string>
   /** Player to make stand out. */
   highlighted?: string
+  /** Drawings of a note, on this level. */
+  shapes?: ReviewShape[]
+  /** Set while a shape is being drawn: called with where it starts and ends. */
+  onDraw?: (from: Point2D, to: Point2D, done: boolean) => void
 }
 
 function useImage(url: string): HTMLImageElement | null {
@@ -44,8 +50,9 @@ function useImage(url: string): HTMLImageElement | null {
 }
 
 /** One level of the map at one instant. */
-export function ReplayRadar({ state, bounds, imageUrl, ground, isOnLevel, names, highlighted }: ReplayRadarProps) {
+export function ReplayRadar({ state, bounds, imageUrl, ground, isOnLevel, names, highlighted, shapes, onDraw }: ReplayRadarProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const drawingFrom = useRef<Point2D | null>(null)
   const image = useImage(imageUrl)
 
   useEffect(() => {
@@ -165,6 +172,33 @@ export function ReplayRadar({ state, bounds, imageUrl, ground, isOnLevel, names,
       }
     }
 
+    function drawShape(shape: ReviewShape) {
+      const from = project({ x: shape.x, y: shape.y, z: 0 })
+      const to = project({ x: shape.toX, y: shape.toY, z: 0 })
+      context!.strokeStyle = SHAPE_COLOR
+      context!.lineWidth = 3 * px
+      const [dx, dy] = [to.x - from.x, to.y - from.y]
+      if (shape.kind === 'zone') {
+        circle(from, Math.hypot(dx, dy))
+        context!.globalAlpha = 0.2
+        context!.fillStyle = SHAPE_COLOR
+        context!.fill()
+        context!.globalAlpha = 1
+        context!.stroke()
+        return
+      }
+      const angle = Math.atan2(dy, dx)
+      const head = 12 * px
+      context!.beginPath()
+      context!.moveTo(from.x, from.y)
+      context!.lineTo(to.x, to.y)
+      for (const turn of [-0.5, 0.5]) {
+        context!.moveTo(to.x, to.y)
+        context!.lineTo(to.x - Math.cos(angle + turn) * head, to.y - Math.sin(angle + turn) * head)
+      }
+      context!.stroke()
+    }
+
     context.clearRect(0, 0, SIZE, SIZE)
     if (image) {
       context.drawImage(image, 0, 0, SIZE, SIZE)
@@ -183,7 +217,40 @@ export function ReplayRadar({ state, bounds, imageUrl, ground, isOnLevel, names,
     state.grenades.filter((grenade) => isOnLevel(grenade.z)).forEach(drawGrenade)
     visible.filter((player) => player.alive).forEach(drawPlayer)
     drawBomb()
-  }, [state, bounds, image, ground, isOnLevel, names, highlighted])
+    shapes?.forEach(drawShape)
+  }, [state, bounds, image, ground, isOnLevel, names, highlighted, shapes])
 
-  return <canvas ref={canvasRef} width={SIZE} height={SIZE} className="block aspect-square w-full rounded-lg bg-slate-900" />
+  function pointerPosition(event: PointerEvent<HTMLCanvasElement>): Point2D {
+    const box = event.currentTarget.getBoundingClientRect()
+    return projectToWorld({ x: event.clientX - box.left, y: event.clientY - box.top }, bounds, box)
+  }
+
+  function follow(event: PointerEvent<HTMLCanvasElement>, done: boolean) {
+    if (drawingFrom.current && onDraw) {
+      onDraw(drawingFrom.current, pointerPosition(event), done)
+    }
+    if (done) {
+      drawingFrom.current = null
+    }
+  }
+
+  return (
+    <canvas
+      ref={canvasRef}
+      width={SIZE}
+      height={SIZE}
+      onPointerDown={(event) => {
+        if (onDraw) {
+          event.currentTarget.setPointerCapture(event.pointerId)
+          drawingFrom.current = pointerPosition(event)
+        }
+      }}
+      onPointerMove={(event) => follow(event, false)}
+      onPointerUp={(event) => follow(event, true)}
+      onPointerCancel={() => {
+        drawingFrom.current = null
+      }}
+      className={`block aspect-square w-full rounded-lg bg-slate-900 ${onDraw ? 'cursor-crosshair touch-none' : ''}`}
+    />
+  )
 }

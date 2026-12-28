@@ -1,18 +1,27 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { fetchReplay, fetchRoundReplay } from '../api/replays'
+import { fetchDemoReview, fetchNotes } from '../api/review'
+import { KeyMoments } from '../components/KeyMoments'
 import { ReplayRadar } from '../components/ReplayRadar'
+import { ReviewNotes } from '../components/ReviewNotes'
+import type { NoteDraft } from '../components/ReviewNotes'
 import { withAuth } from '../hoc/withAuth'
 import { MATCH_TYPE_LABELS } from '../lib/matchTypes'
 import { replayPath, roundStateAt } from '../lib/replay'
 import type { PlayerState, RoundReplay } from '../lib/replay'
 import { SIDE_LABELS, formatClock, formatMapName } from '../lib/rounds'
-import type { DemoReplay, Side } from '../types'
+import { describeMoment } from '../lib/review'
+import type { DemoReplay, DemoReview, KeyMoment, Point2D, ReviewNote, ReviewShape, Side } from '../types'
 
 const SPEEDS = [0.5, 1, 2, 4]
 const JUMP_SECONDS = 5
 /** Shown before a kill picked in the list, to see how it came about. */
 const LEAD_SECONDS = 4
+/** How far from its instant a note still shows its drawing. */
+const NOTE_SECONDS = 2
+/** Shorter than this, in game units, a shape is a mere click. */
+const MIN_SHAPE_LENGTH = 40
 
 const SIDE_TEXT: Record<Side, string> = { t: 'text-amber-700', ct: 'text-sky-700' }
 const SIDE_FILL: Record<Side, string> = { t: 'bg-amber-500', ct: 'bg-sky-400' }
@@ -49,6 +58,11 @@ function ReplayPage() {
   const [highlighted, setHighlighted] = useState<string>()
   const [copied, setCopied] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [review, setReview] = useState<DemoReview | null>(null)
+  const [notes, setNotes] = useState<ReviewNote[]>([])
+  const [draft, setDraft] = useState<NoteDraft | null>(null)
+  const [tool, setTool] = useState<ReviewShape['kind'] | null>(null)
+  const [drawing, setDrawing] = useState<ReviewShape | null>(null)
   const loaded = useRef(new Map<string, Promise<RoundReplay>>())
 
   const number = Number(searchParams.get('round')) || (replay?.rounds[0]?.round ?? 0)
@@ -76,6 +90,21 @@ function ReplayPage() {
       cancelled = true
     }
   }, [demoId])
+
+  const loadNotes = useCallback(() => {
+    fetchNotes(demoId).then(setNotes, fail)
+  }, [demoId])
+
+  useEffect(() => {
+    let cancelled = false
+    loadNotes()
+    fetchDemoReview(demoId)
+      .then((data) => !cancelled && setReview(data))
+      .catch((err: unknown) => !cancelled && fail(err))
+    return () => {
+      cancelled = true
+    }
+  }, [demoId, loadNotes])
 
   useEffect(() => {
     if (!replay?.available || !number) {
@@ -178,13 +207,21 @@ function ReplayPage() {
   const levels = useMemo(() => {
     const lower = replay?.map.lower
     if (!replay || !lower) {
-      return [{ name: '', imageUrl: replay?.map.imageUrl ?? '', isOnLevel: () => true }]
+      return [{ name: '', imageUrl: replay?.map.imageUrl ?? '', isOnLevel: () => true, isLower: false }]
     }
     return [
-      { name: 'Upper level', imageUrl: replay.map.imageUrl, isOnLevel: (z: number) => z >= lower.belowZ },
-      { name: 'Lower level', imageUrl: lower.imageUrl, isOnLevel: (z: number) => z < lower.belowZ },
+      { name: 'Upper level', imageUrl: replay.map.imageUrl, isOnLevel: (z: number) => z >= lower.belowZ, isLower: false },
+      { name: 'Lower level', imageUrl: lower.imageUrl, isOnLevel: (z: number) => z < lower.belowZ, isLower: true },
     ]
   }, [replay])
+
+  // The drawing under way, or else those of the notes left around this instant.
+  const shapes = useMemo(() => {
+    if (draft) {
+      return drawing ? [...draft.shapes, drawing] : draft.shapes
+    }
+    return notes.filter((note) => note.round === number && Math.abs(note.seconds - seconds) <= NOTE_SECONDS).flatMap((note) => note.shapes)
+  }, [draft, drawing, notes, number, seconds])
 
   if (!replay || !bounds) {
     return <div className={`p-8 text-sm ${error ? 'text-red-600' : 'text-slate-400'}`}>{error ?? 'Loading the replay'}</div>
@@ -202,10 +239,38 @@ function ReplayPage() {
     )
   }
 
-  function openRound(wanted: number) {
-    setSearchParams({ round: String(wanted) })
-    // Same round and no instant in the address: nothing changes there.
-    setSeconds(0)
+  function openRound(wanted: number, at = 0) {
+    setSearchParams(new URLSearchParams(replayPath(demoId, wanted, at || undefined).split('?')[1]))
+    // The address may be the same as before: nothing would change then.
+    setSeconds(at)
+    setDraft(null)
+    setTool(null)
+  }
+
+  function startNote(text = '', playerId = '') {
+    setPlaying(false)
+    setDraft({ text, playerId, shapes: [] })
+  }
+
+  function noteMoment(moment: KeyMoment) {
+    openRound(moment.round, moment.seconds)
+    const isOurs = review?.teams.some((team) => team.players.some((player) => player.id === moment.playerId))
+    startNote(describeMoment(moment, names), isOurs ? moment.playerId : '')
+  }
+
+  function draw(isLower: boolean, from: Point2D, to: Point2D, done: boolean) {
+    if (!tool) {
+      return
+    }
+    const shape: ReviewShape = { kind: tool, x: from.x, y: from.y, toX: to.x, toY: to.y, lower: isLower }
+    if (!done) {
+      setDrawing(shape)
+      return
+    }
+    setDrawing(null)
+    if (Math.hypot(to.x - from.x, to.y - from.y) >= MIN_SHAPE_LENGTH) {
+      setDraft((current) => current && { ...current, shapes: [...current.shapes, shape] })
+    }
   }
 
   function copyLink() {
@@ -268,6 +333,8 @@ function ReplayPage() {
                       isOnLevel={level.isOnLevel}
                       names={names}
                       highlighted={highlighted}
+                      shapes={shapes.filter((shape) => shape.lower === level.isLower)}
+                      onDraw={draft && tool ? (from, to, done) => draw(level.isLower, from, to, done) : undefined}
                     />
                     {level.name && <figcaption className="text-center text-xs text-slate-500">{level.name}</figcaption>}
                   </figure>
@@ -343,6 +410,30 @@ function ReplayPage() {
               </div>
               <p className="text-xs text-slate-400">Space plays and pauses, the arrows move by {JUMP_SECONDS} seconds.</p>
             </div>
+
+            {review && (
+              <div className="grid gap-3 md:grid-cols-2">
+                <ReviewNotes
+                  demoId={demoId}
+                  teams={review.teams}
+                  notes={notes}
+                  instant={{ round: number, seconds }}
+                  draft={draft}
+                  onDraft={(next) => (next && !draft ? startNote() : setDraft(next))}
+                  tool={tool}
+                  onTool={setTool}
+                  onOpen={(note) => openRound(note.round, note.seconds)}
+                  onChange={loadNotes}
+                />
+                <KeyMoments
+                  moments={review.moments}
+                  round={number}
+                  names={names}
+                  onOpen={(moment) => openRound(moment.round, Math.max(moment.seconds - LEAD_SECONDS, 0))}
+                  onNote={review.teams.length > 0 ? noteMoment : undefined}
+                />
+              </div>
+            )}
           </div>
 
           <aside className="space-y-3">

@@ -544,6 +544,65 @@ export interface DemoRound {
   ct: { buy: Buy; equipment: number; money: number }
 }
 
+export type KeyMomentKind = 'clutch' | 'lost_advantage' | 'untraded_death' | 'teamflash'
+
+export interface KeyMoment {
+  kind: KeyMomentKind
+  round: number
+  seconds: number
+  side: Side
+  /** Empty when it is about the whole team. */
+  playerId: string
+  otherId: string
+  own: number
+  against: number
+  won: boolean
+  blindSeconds: number
+}
+
+export interface DemoReview {
+  moments: KeyMoment[]
+  /** Teams of the signed-in person that can keep notes on the demo. */
+  teams: { id: string; name: string; players: { id: string; name: string }[] }[]
+}
+
+/** An arrow from a point to another, or a zone whose circle goes through the second one. In game coordinates. */
+export interface ReviewShape {
+  kind: 'arrow' | 'zone'
+  x: number
+  y: number
+  toX: number
+  toY: number
+  /** Drawn on the lower level of a map that has two. */
+  lower: boolean
+}
+
+export type ReviewStatus = 'to_review' | 'seen' | 'fixed'
+
+export interface ReviewNoteInput {
+  demoId: string
+  round: number
+  seconds: number
+  /** Empty for the whole team. */
+  playerId: string
+  text: string
+  shapes: ReviewShape[]
+}
+
+export interface ReviewNote extends ReviewNoteInput {
+  id: string
+  teamId: string
+  teamName: string
+  mapName: string
+  playedAt: string
+  authorName: string
+  playerName: string
+  status: ReviewStatus
+  createdAt: string
+  canReview: boolean
+  canDelete: boolean
+}
+
 /** What does not change from one round of a replay to the next. */
 export interface DemoReplay {
   map: {
