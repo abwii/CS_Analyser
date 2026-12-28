@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { fetchPlayerProfile } from '../api/players'
 import { FaceitRecentMatchesPanel } from '../components/FaceitRecentMatchesPanel'
 import { FaceitStatsPanel } from '../components/FaceitStatsPanel'
@@ -50,7 +50,19 @@ export function PlayerProfilePage() {
   if (error) {
     return (
       <div className="mx-auto max-w-4xl space-y-6 p-8">
-        <p className="text-sm text-slate-600">{own ? 'No demo you played in has been added yet.' : error}</p>
+        <p className="text-sm text-slate-600">
+          {own ? (
+            <>
+              No demo you played in has been added yet. Your profile fills in from the first one.{' '}
+              <Link to="/" className="underline">
+                See the first steps
+              </Link>
+              .
+            </>
+          ) : (
+            error
+          )}
+        </p>
         {own && <ProfileSharing />}
       </div>
     )

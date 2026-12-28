@@ -6,9 +6,10 @@ export const ROLE_LABELS: Record<TeamRole, string> = {
   captain: 'Captain',
   coach: 'Coach',
   player: 'Player',
+  visitor: 'Visitor',
 }
 
 /** Captains and coaches change things, players read. */
 export function canManage(role: TeamRole): boolean {
-  return role !== 'player'
+  return role === 'captain' || role === 'coach'
 }

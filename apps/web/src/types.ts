@@ -31,9 +31,12 @@ export interface Team {
   ownerTeamId: string | null
   /** What the signed-in person can do with it. */
   role: TeamRole
+  /** Anyone signed in can look at it. */
+  example: boolean
 }
 
-export type TeamRole = 'captain' | 'coach' | 'player'
+/** A visitor only looks at the example team. */
+export type TeamRole = 'captain' | 'coach' | 'player' | 'visitor'
 
 export interface TeamMember {
   playerId: string

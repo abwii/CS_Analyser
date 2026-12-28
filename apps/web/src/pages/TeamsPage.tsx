@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchAccount } from '../api/account'
-import { createTeam, deleteTeam, fetchTeams, updateTeam } from '../api/teams'
+import { createTeam, deleteTeam, fetchTeams, setExampleTeam, updateTeam } from '../api/teams'
 import { TeamForm } from '../components/TeamForm'
 import { withAuth } from '../hoc/withAuth'
 import { canManage } from '../lib/teamRoles'
@@ -40,6 +40,13 @@ function TeamsPage() {
     }
   }
 
+  function handleExample(team: Team) {
+    const question = `Show ${team.name} as the example? Anyone signed in will see its demos, its opponents, its strats and the names of the players.`
+    if (team.example || window.confirm(question)) {
+      setExampleTeam(team.id, !team.example).then(load).catch(fail)
+    }
+  }
+
   function renderTeam(team: Team) {
     if (openForm === team.id) {
       return (
@@ -63,6 +70,11 @@ function TeamsPage() {
         </span>
         {canManage(team.role) && (
           <span className="space-x-3 text-xs">
+            {account?.admin && !team.ownerTeamId && (
+              <button type="button" onClick={() => handleExample(team)} className="text-slate-600 underline">
+                {team.example ? 'Stop showing as the example' : 'Show as the example'}
+              </button>
+            )}
             <button type="button" onClick={() => setOpenForm(team.id)} className="text-slate-600 underline">
               Edit
             </button>
@@ -75,7 +87,8 @@ function TeamsPage() {
     )
   }
 
-  const ownTeams = teams?.filter((team) => !team.ownerTeamId) ?? []
+  const ownTeams = teams?.filter((team) => !team.ownerTeamId && team.role !== 'visitor') ?? []
+  const example = teams?.find((team) => !team.ownerTeamId && team.role === 'visitor')
 
   return (
     <div className="min-h-screen bg-slate-50 p-8">
@@ -95,7 +108,14 @@ function TeamsPage() {
               <div className="border-b border-slate-200 px-4 py-3">{renderTeam(team)}</div>
               <div className="space-y-3 px-4 py-3">
                 <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Opponents</h2>
-                {opponents.length === 0 && <p className="text-slate-400">None yet</p>}
+                {opponents.length === 0 && (
+                  <p className="text-slate-500">
+                    None yet.{' '}
+                    {canManage(team.role)
+                      ? 'Add the next one with the SteamIDs of its players, then send its demos: its habits and usual starts show up.'
+                      : 'Your captain or coach adds them.'}
+                  </p>
+                )}
                 {opponents.map((opponent) => (
                   <div key={opponent.id}>{renderTeam(opponent)}</div>
                 ))}
@@ -125,6 +145,16 @@ function TeamsPage() {
           <p className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
             You are not in a team yet. Ask your captain for an invitation link
             {account?.canCreateTeams ? ', or create your team below.' : '.'}
+          </p>
+        )}
+
+        {example && (
+          <p className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
+            To see what a team gets, look at the example:{' '}
+            <Link to={`/teams/${example.id}`} className="underline">
+              {example.name}
+            </Link>
+            .
           </p>
         )}
 

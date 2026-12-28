@@ -5,6 +5,7 @@ import { fetchTeams } from '../api/teams'
 import { DemoDetailsCell } from '../components/DemoDetailsCell'
 import { DemoTeamsCell } from '../components/DemoTeamsCell'
 import { DemoUploader } from '../components/DemoUploader'
+import { ownTeam } from '../lib/firstSteps'
 import { canManage } from '../lib/teamRoles'
 import { withAuth } from '../hoc/withAuth'
 import type { Demo, Team } from '../types'
@@ -154,8 +155,22 @@ function DemosPage() {
           {!error && loading && <p className="px-4 py-3 text-sm text-slate-400">Loading demos</p>}
 
           {!error && !loading && demos.length === 0 && (
-            <p className="px-4 py-3 text-sm text-slate-400">
-              {teams.length === 0 ? 'You are not in a team yet: ask your captain for an invitation link.' : 'No processed demos yet'}
+            <p className="px-4 py-3 text-sm text-slate-600">
+              {ownTeam(teams) ? (
+                managedTeams.length > 0 ? (
+                  'No demo yet. Send one above: download it from the match page of your competition or FACEIT, or in the game from Watch, Your Matches.'
+                ) : (
+                  'No demo yet. Your captain or coach sends them.'
+                )
+              ) : (
+                <>
+                  Demos belong to a team, and you are not in one yet.{' '}
+                  <Link to="/teams" className="underline">
+                    See how to get one
+                  </Link>
+                  .
+                </>
+              )}
             </p>
           )}
 

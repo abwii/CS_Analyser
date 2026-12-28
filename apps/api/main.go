@@ -109,6 +109,7 @@ func main() {
 	adminMux.HandleFunc("PUT /admin/maps/{id}", admin.NewUpdateMapHandler(pool, cfg.PublicBaseURL))
 	adminMux.HandleFunc("DELETE /admin/maps/{id}", admin.NewDeleteMapHandler(pool))
 	adminMux.HandleFunc("POST /admin/maps/{id}/image", admin.NewUploadMapImageHandler(pool, s3Client, cfg.Bucket, cfg.PublicBaseURL))
+	adminMux.HandleFunc("PUT /admin/teams/{id}/example", teams.NewExampleHandler(pool))
 	adminMux.HandleFunc("PUT /admin/maps/{id}/calibration", admin.NewUpdateMapCalibrationHandler(pool, cfg.PublicBaseURL))
 
 	mux := http.NewServeMux()

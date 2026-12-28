@@ -26,6 +26,8 @@ type Team struct {
 	OwnerTeamID *string `json:"ownerTeamId"`
 	// Role is what the viewer can do with the team.
 	Role access.Role `json:"role"`
+	// Example is a team anyone signed in can look at.
+	Example bool `json:"example"`
 }
 
 type teamInput struct {
@@ -34,7 +36,8 @@ type teamInput struct {
 	OwnerTeamID *string  `json:"ownerTeamId"`
 }
 
-// NewListHandler lists the teams of the viewer and the opponents they follow.
+// NewListHandler lists the teams of the viewer and the opponents they follow,
+// with the example team.
 func NewListHandler(pool *pgxpool.Pool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		viewer := access.FromContext(r.Context())
@@ -42,10 +45,11 @@ func NewListHandler(pool *pgxpool.Pool) http.HandlerFunc {
 			r.Context(),
 			`SELECT t.id::text, t.name,
 				coalesce((SELECT array_agg(steamid::text ORDER BY id) FROM team_members WHERE team_id = t.id), '{}'),
-				t.owner_team_id::text, CASE WHEN $2 THEN 'captain' ELSE own.role END
+				t.owner_team_id::text, CASE WHEN $2 THEN 'captain' ELSE coalesce(own.role, 'visitor') END, space.example
 			FROM teams t
-			LEFT JOIN team_members own ON own.team_id = coalesce(t.owner_team_id, t.id) AND own.steamid = $1
-			WHERE $2 OR own.role IS NOT NULL
+			JOIN teams space ON space.id = coalesce(t.owner_team_id, t.id)
+			LEFT JOIN team_members own ON own.team_id = space.id AND own.steamid = $1
+			WHERE $2 OR own.role IS NOT NULL OR space.example
 			ORDER BY t.name, t.id`,
 			viewer.SteamID, viewer.Admin,
 		)
@@ -247,4 +251,32 @@ func isUniqueViolation(err error) bool {
 func fail(w http.ResponseWriter, message string, err error) {
 	log.Printf("%s: %v", message, err)
 	http.Error(w, message, http.StatusInternalServerError)
+}
+
+// NewExampleHandler shows a team to anyone signed in, or stops showing it. It
+// must only be reachable by administrators.
+func NewExampleHandler(pool *pgxpool.Pool) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+		if err != nil {
+			http.Error(w, "invalid team id", http.StatusBadRequest)
+			return
+		}
+		var input struct {
+			Example bool `json:"example"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+			http.Error(w, "invalid request body", http.StatusBadRequest)
+			return
+		}
+		tag, err := pool.Exec(r.Context(), "UPDATE teams SET example = $2 WHERE id = $1 AND owner_team_id IS NULL", id, input.Example)
+		switch {
+		case err != nil:
+			fail(w, "failed to change the example team", err)
+		case tag.RowsAffected() == 0:
+			http.Error(w, "team not found", http.StatusNotFound)
+		default:
+			w.WriteHeader(http.StatusNoContent)
+		}
+	}
 }

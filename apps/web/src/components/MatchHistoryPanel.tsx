@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { fetchPlayerMatches } from '../api/players'
 import type { MatchPerformance } from '../types'
+import { MetricsGuide } from './MetricsGuide'
 
 const PAGE_SIZE = 10
 
@@ -58,7 +59,7 @@ export function MatchHistoryPanel({ playerId }: MatchHistoryPanelProps) {
       {!error && !matches && <p className="px-4 py-3 text-sm text-slate-400">Loading match history</p>}
 
       {!error && matches && matches.length === 0 && (
-        <p className="px-4 py-3 text-sm text-slate-400">No recorded matches for this player yet</p>
+        <p className="px-4 py-3 text-sm text-slate-500">No match yet. They come from the demos this player is in.</p>
       )}
 
       {!error && matches && matches.length > 0 && (
@@ -117,6 +118,7 @@ export function MatchHistoryPanel({ playerId }: MatchHistoryPanelProps) {
               </button>
             </div>
           </div>
+          <MetricsGuide />
         </div>
       )}
     </div>

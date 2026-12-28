@@ -9,10 +9,12 @@ import { HabitVerdictList } from '../components/HabitVerdictList'
 import { ProgressChart, ProgressLegend } from '../components/ProgressChart'
 import { withAuth } from '../hoc/withAuth'
 import { describeTrend, sortStatistics, statisticLabel } from '../lib/progress'
+import { HABIT_HELP } from '../lib/statHelp'
+import { MEASURES } from '../lib/teamwork'
 import { canManage } from '../lib/teamRoles'
 import { buildSession, PLAYER_DRILLS } from '../lib/training'
 import type { SessionBlock } from '../lib/training'
-import type { PlayerHabits, Progress, Team, TeamMember } from '../types'
+import type { HabitRule, PlayerHabits, Progress, Team, TeamMeasureId, TeamMember } from '../types'
 
 /** Players whose habits go into the session of the team. */
 const LINEUP = 5
@@ -240,6 +242,7 @@ function TrainingPage() {
                         <h3 className="text-sm font-medium text-slate-900">
                           {label} {!statistic.higherIsBetter && <span className="text-xs font-normal text-slate-500">(lower is better)</span>}
                         </h3>
+                        <p className="text-xs text-slate-500">{playerId ? HABIT_HELP[statistic.id as HabitRule] : `${MEASURES[statistic.id as TeamMeasureId].help}.`}</p>
                         <ProgressChart
                           statistic={statistic}
                           label={label}

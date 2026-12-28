@@ -45,7 +45,7 @@ export function HabitsPanel({ playerId }: { playerId: string }) {
             </p>
           ))}
           {habits.overall.length > 0 && <HabitVerdictList verdicts={habits.overall} rounds={habits.rounds} />}
-          {habits.matches.length === 0 && <p className="text-sm text-slate-400">No match on record</p>}
+          {habits.matches.length === 0 && <p className="text-sm text-slate-500">No match yet. Habits show from the first demo this player is in.</p>}
           {habits.matches.length > 0 && (
             <button
               type="button"

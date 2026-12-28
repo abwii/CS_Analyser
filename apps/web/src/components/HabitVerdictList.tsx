@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { formatRounds } from '../lib/rounds'
+import { HABIT_HELP } from '../lib/statHelp'
 import type { HabitVerdict, RoundReference } from '../types'
 import { RoundsDialog } from './RoundsDialog'
 
@@ -18,7 +19,7 @@ function VerdictBadge({ verdict, onShow }: { verdict: HabitVerdict; onShow: () =
   const className = `inline-block rounded border px-2 py-1 text-left text-xs ${
     good ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-red-200 bg-red-50 text-red-800'
   }`
-  const title = `${good ? 'Good' : 'Bad'} habit threshold: ${formatValue(verdict.threshold, verdict.unit)}`
+  const title = HABIT_HELP[verdict.rule]
   const text = `${good ? '+' : '-'} ${verdict.label} (${formatValue(verdict.value, verdict.unit)})`
   if (verdict.rounds.length === 0) {
     return (
@@ -28,7 +29,7 @@ function VerdictBadge({ verdict, onShow }: { verdict: HabitVerdict; onShow: () =
     )
   }
   return (
-    <button type="button" title={`${title}. Watch ${formatRounds(verdict.rounds.length)}`} onClick={onShow} className={className}>
+    <button type="button" title={`${title} Watch ${formatRounds(verdict.rounds.length)}`} onClick={onShow} className={className}>
       <span className="underline decoration-dotted underline-offset-2">{text}</span>
     </button>
   )
@@ -50,7 +51,14 @@ export function HabitVerdictList({ verdicts, rounds }: HabitVerdictListProps) {
       {verdicts.map((verdict) => (
         <VerdictBadge key={verdict.rule} verdict={verdict} onShow={() => setShown(verdict)} />
       ))}
-      {shown && <RoundsDialog title={shown.label} rounds={shown.rounds.map((position) => rounds[position])} onClose={() => setShown(null)} />}
+      {shown && (
+        <RoundsDialog
+          title={shown.label}
+          note={[HABIT_HELP[shown.rule]]}
+          rounds={shown.rounds.map((position) => rounds[position])}
+          onClose={() => setShown(null)}
+        />
+      )}
     </div>
   )
 }
