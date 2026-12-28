@@ -144,6 +144,12 @@ export interface PlayerProfile {
 
 export type Side = 't' | 'ct'
 
+/** Part of a round, in seconds since the end of the freeze time. */
+export interface RoundPeriod {
+  from?: number
+  to?: number
+}
+
 export interface PlayerPositions {
   maps: string[]
   map: PlayerMap

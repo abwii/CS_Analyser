@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"slices"
 	"testing"
 
@@ -69,7 +70,7 @@ func TestComputeBoundsTracksActualMinMax(t *testing.T) {
 }
 
 // insertPositions records a demo where player 1 has one sample per side, at
-// x = tCoord as T and x = -tCoord as CT.
+// x = tCoord 10 seconds into the round as T, and x = -tCoord at 20 seconds as CT.
 func insertPositions(t *testing.T, pool *pgxpool.Pool, key, mapName string, tCoord float64) {
 	t.Helper()
 	_, err := pool.Exec(
@@ -80,9 +81,9 @@ func insertPositions(t *testing.T, pool *pgxpool.Pool, key, mapName string, tCoo
 		), stats AS (
 			INSERT INTO player_stats (demo_id, steamid, kpr, dpr, kast, impact, adr) SELECT id, 1, 0, 0, 0, 0, 0 FROM demo
 		)
-		INSERT INTO player_positions (demo_id, steamid, round, tick, team, x, y, z)
-		SELECT id, 1, 1, 1, 'attack', $3::float8, 0, 0 FROM demo
-		UNION ALL SELECT id, 1, 2, 2, 'defense', -$3::float8, 0, 0 FROM demo`,
+		INSERT INTO player_positions (demo_id, steamid, round, tick, team, x, y, z, round_seconds)
+		SELECT id, 1, 1, 1, 'attack', $3::float8, 0, 0, 10 FROM demo
+		UNION ALL SELECT id, 1, 2, 2, 'defense', -$3::float8, 0, 0, 20 FROM demo`,
 		key, mapName, tCoord,
 	)
 	if err != nil {
@@ -90,23 +91,34 @@ func insertPositions(t *testing.T, pool *pgxpool.Pool, key, mapName string, tCoo
 	}
 }
 
-func TestLoadPlayerPositionsKeepsMapsAndSidesApart(t *testing.T) {
+func TestLoadPlayerPositionsKeepsMapsSidesAndTimesApart(t *testing.T) {
 	pool := testdb.New(t)
 	insertPositions(t, pool, "a", "de_nuke", 10)
 	insertPositions(t, pool, "b", "de_mirage", 20)
 
 	cases := []struct {
-		mapName, team, wantMap string
-		want                   []float64
+		query, wantMap string
+		want           []float64
 	}{
-		{"", "", "de_mirage", []float64{-20, 20}},
-		{"de_nuke", "", "de_nuke", []float64{-10, 10}},
-		{"de_nuke", "attack", "de_nuke", []float64{10}},
-		{"de_nuke", "defense", "de_nuke", []float64{-10}},
-		{"de_dust2", "", "de_dust2", nil},
+		{"", "de_mirage", []float64{-20, 20}},
+		{"map=de_nuke", "de_nuke", []float64{-10, 10}},
+		{"map=de_nuke&side=t", "de_nuke", []float64{10}},
+		{"map=de_nuke&side=ct", "de_nuke", []float64{-10}},
+		{"map=de_nuke&to=20", "de_nuke", []float64{10}},
+		{"map=de_nuke&from=20", "de_nuke", []float64{-10}},
+		{"map=de_nuke&side=t&from=11&to=30", "de_nuke", nil},
+		{"map=de_dust2", "de_dust2", nil},
 	}
 	for _, c := range cases {
-		positions, err := loadPlayerPositions(context.Background(), pool, 1, c.mapName, c.team, "")
+		query, err := url.ParseQuery(c.query)
+		if err != nil {
+			t.Fatal(err)
+		}
+		filter, err := parsePositionFilter(query)
+		if err != nil {
+			t.Fatal(err)
+		}
+		positions, err := loadPlayerPositions(context.Background(), pool, 1, filter, "")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -116,7 +128,7 @@ func TestLoadPlayerPositionsKeepsMapsAndSidesApart(t *testing.T) {
 		}
 		slices.Sort(xs)
 		if positions.Map.Name != c.wantMap || !slices.Equal(xs, c.want) {
-			t.Errorf("map %q team %q: got %v on %q", c.mapName, c.team, xs, positions.Map.Name)
+			t.Errorf("%q: got %v on %q", c.query, xs, positions.Map.Name)
 		}
 		if !slices.Equal(positions.Maps, []string{"de_mirage", "de_nuke"}) {
 			t.Errorf("expected the last played map first, got %v", positions.Maps)
@@ -124,12 +136,14 @@ func TestLoadPlayerPositionsKeepsMapsAndSidesApart(t *testing.T) {
 	}
 }
 
-func TestPositionsHandlerRejectsUnknownSide(t *testing.T) {
-	request := httptest.NewRequest(http.MethodGet, "/players/1/positions?side=both", nil)
-	request.SetPathValue("id", "1")
-	recorder := httptest.NewRecorder()
-	NewPositionsHandler(nil, "")(recorder, request)
-	if recorder.Code != http.StatusBadRequest {
-		t.Fatalf("expected 400, got %d", recorder.Code)
+func TestPositionsHandlerRejectsInvalidFilters(t *testing.T) {
+	for _, query := range []string{"side=both", "from=soon", "to=-5"} {
+		request := httptest.NewRequest(http.MethodGet, "/players/1/positions?"+query, nil)
+		request.SetPathValue("id", "1")
+		recorder := httptest.NewRecorder()
+		NewPositionsHandler(nil, "")(recorder, request)
+		if recorder.Code != http.StatusBadRequest {
+			t.Errorf("%s: expected 400, got %d", query, recorder.Code)
+		}
 	}
 }

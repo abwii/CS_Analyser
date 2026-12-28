@@ -92,12 +92,12 @@ func TestLoadHabits(t *testing.T) {
 	exec("INSERT INTO player_stats (demo_id, steamid, kpr, dpr, kast, impact, adr) VALUES (1, 7, 0.7, 0.7, 70, 1, 75)")
 	exec(`INSERT INTO player_stats (demo_id, steamid, kpr, dpr, kast, impact, adr, rounds, deaths, traded_deaths, opening_kills, opening_deaths)
 		VALUES (2, 7, 0.7, 0.7, 70, 1, 75, 20, 14, 1, 5, 1)`)
-	// 10 CT rounds of 20 samples: always at (100, 100) by the 18th, but
-	// somewhere else before that.
-	exec(`INSERT INTO player_positions (demo_id, steamid, round, tick, team, x, y, z)
-		SELECT 2, 7, round, round * 10000 + sample * 128, 'defense',
-			CASE WHEN sample = 18 THEN 100 ELSE round * 1000 END, 100, 0
-		FROM generate_series(1, 10) round, generate_series(1, 20) sample`)
+	// 10 CT rounds: always on the same site 20 seconds in, but somewhere else
+	// before and after that.
+	exec(`INSERT INTO player_positions (demo_id, steamid, round, tick, team, x, y, z, round_seconds, callout)
+		SELECT 2, 7, round, round * 10000 + seconds * 64, 'defense', 0, 0, 0, seconds,
+			CASE WHEN seconds = 20 THEN 'BombsiteA' ELSE 'Area' || round END
+		FROM generate_series(1, 10) round, generate_series(0, 40, 2) seconds`)
 
 	result, err := loadHabits(ctx, pool, 7)
 	if err != nil {

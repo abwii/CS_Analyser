@@ -13,7 +13,6 @@ pub async fn save_demo(
     key: &str,
     data: &DemoData,
     player_stats: &[PlayerStats],
-    positions: &[PositionEvent],
 ) -> Result<i64, BoxError> {
     let mut tx = pool.begin().await?;
     let demo_id = upsert_demo(&mut tx, bucket, key, data).await?;
@@ -21,7 +20,7 @@ pub async fn save_demo(
         sqlx::query(&format!("DELETE FROM {table} WHERE demo_id = $1")).bind(demo_id).execute(&mut *tx).await?;
     }
     insert_player_stats(&mut tx, demo_id, player_stats).await?;
-    insert_positions(&mut tx, demo_id, positions).await?;
+    insert_positions(&mut tx, demo_id, &data.positions).await?;
     tx.commit().await?;
     Ok(demo_id)
 }
@@ -85,8 +84,9 @@ async fn insert_player_stats(conn: &mut PgConnection, demo_id: i64, stats: &[Pla
 async fn insert_positions(conn: &mut PgConnection, demo_id: i64, positions: &[PositionEvent]) -> Result<(), BoxError> {
     // One statement for the whole demo: there are thousands of rows.
     sqlx::query(
-        "INSERT INTO player_positions (demo_id, steamid, round, tick, team, x, y, z)
-         SELECT $1, * FROM UNNEST($2::bigint[], $3::int[], $4::bigint[], $5::text[], $6::float8[], $7::float8[], $8::float8[])",
+        "INSERT INTO player_positions (demo_id, steamid, round, tick, team, x, y, z, round_seconds, callout)
+         SELECT $1, * FROM UNNEST($2::bigint[], $3::int[], $4::bigint[], $5::text[], $6::float8[], $7::float8[], $8::float8[],
+             $9::float8[], $10::text[])",
     )
     .bind(demo_id)
     .bind(positions.iter().map(|p| p.player_id as i64).collect::<Vec<_>>())
@@ -96,6 +96,8 @@ async fn insert_positions(conn: &mut PgConnection, demo_id: i64, positions: &[Po
     .bind(positions.iter().map(|p| p.position.x).collect::<Vec<_>>())
     .bind(positions.iter().map(|p| p.position.y).collect::<Vec<_>>())
     .bind(positions.iter().map(|p| p.position.z).collect::<Vec<_>>())
+    .bind(positions.iter().map(|p| p.round_seconds()).collect::<Vec<_>>())
+    .bind(positions.iter().map(|p| p.callout.clone()).collect::<Vec<_>>())
     .execute(conn)
     .await?;
 

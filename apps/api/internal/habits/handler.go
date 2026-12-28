@@ -19,13 +19,10 @@ const maxMatches = 20
 
 const cacheTTL = 60 * time.Second
 
-// Positions are sampled every 2s from the start of the round, freeze time
-// included. The 18th sample is about 35s in, once CT players have settled.
-const setupSampleIndex = 18
-
-// setupAreaSize is the side, in game units, of the grid cells used to decide
-// that two positions are "the same place". A bombsite spans a few cells.
-const setupAreaSize = 500
+// setupSeconds is when CT players have settled, counted from the end of the
+// freeze time. Positions are sampled every 2s, so each round has one sample in
+// the 2s that follow, if the player is still alive.
+const setupSeconds = 20
 
 type Match struct {
 	DemoID    string    `json:"demoId"`
@@ -84,15 +81,12 @@ func loadHabits(ctx context.Context, pool *pgxpool.Pool, steamID int64) (Habits,
 			WHERE ps.steamid = $1
 			ORDER BY d.created_at DESC, d.id DESC
 			LIMIT $2
-		), samples AS (
-			SELECT demo_id, x, y, row_number() OVER (PARTITION BY demo_id, round ORDER BY tick) AS sample_index
-			FROM player_positions
-			WHERE steamid = $1 AND team = 'defense' AND demo_id IN (SELECT demo_id FROM recent)
 		), areas AS (
 			SELECT demo_id, count(*) AS setups
-			FROM samples
-			WHERE sample_index = $3
-			GROUP BY demo_id, floor(x / $4::float8), floor(y / $4::float8)
+			FROM player_positions
+			WHERE steamid = $1 AND team = 'defense' AND demo_id IN (SELECT demo_id FROM recent)
+				AND callout IS NOT NULL AND round_seconds >= $3::float8 AND round_seconds < $3::float8 + 2
+			GROUP BY demo_id, callout
 		), setups AS (
 			SELECT demo_id, sum(setups)::int AS total, max(setups)::int AS repeated
 			FROM areas
@@ -106,7 +100,7 @@ func loadHabits(ctx context.Context, pool *pgxpool.Pool, steamID int64) (Habits,
 		FROM recent r
 		LEFT JOIN setups s ON s.demo_id = r.demo_id
 		ORDER BY r.played_at DESC, r.demo_id DESC`,
-		steamID, maxMatches, setupSampleIndex, setupAreaSize,
+		steamID, maxMatches, setupSeconds,
 	)
 	if err != nil {
 		return Habits{}, err

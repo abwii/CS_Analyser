@@ -3,12 +3,10 @@ use aws_sdk_s3::Client as S3Client;
 use aws_sdk_sqs::Client as SqsClient;
 use parser::config::Config;
 use parser::error::BoxError;
-use parser::{cache, db, demo, queue, spatial, stats, storage, validation};
+use parser::{cache, db, demo, queue, stats, storage, validation};
 use redis::Client as RedisClient;
 use sqlx::postgres::PgPoolOptions;
 use sqlx::PgPool;
-
-const TICK_RATE: f64 = 64.0;
 
 #[tokio::main]
 async fn main() -> Result<(), BoxError> {
@@ -58,21 +56,8 @@ async fn process(
 
     let player_stats = stats::compute_player_stats(&data.match_events);
 
-    let mut sampled_positions = spatial::positions_at_interval(
-        &data.positions,
-        spatial::Team::Defense,
-        spatial::POSITION_SAMPLE_INTERVAL_SECONDS,
-        TICK_RATE,
-    );
-    sampled_positions.extend(spatial::positions_at_interval(
-        &data.positions,
-        spatial::Team::Attack,
-        spatial::POSITION_SAMPLE_INTERVAL_SECONDS,
-        TICK_RATE,
-    ));
-
     let demo_id =
-        db::save_demo(pool, &upload.bucket, &upload.key, &data, &player_stats, &sampled_positions).await?;
+        db::save_demo(pool, &upload.bucket, &upload.key, &data, &player_stats).await?;
 
     if let Err(err) =
         cache::invalidate_player_profiles(redis_client, player_stats.iter().map(|s| s.player_id)).await
@@ -96,7 +81,7 @@ async fn process(
         upload.bucket,
         upload.key,
         player_stats.len(),
-        sampled_positions.len(),
+        data.positions.len(),
     );
 
     Ok(())

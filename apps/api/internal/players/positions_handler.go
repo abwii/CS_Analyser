@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"net/url"
 	"slices"
 	"strconv"
 
@@ -48,8 +49,38 @@ type Positions struct {
 // team keeps both sides.
 var sides = map[string]string{"": "", "t": "attack", "ct": "defense"}
 
+// positionFilter narrows samples down. Zero values keep everything.
+type positionFilter struct {
+	mapName string
+	team    string
+	// from and to bound the seconds since the end of the freeze time.
+	from, to *float64
+}
+
+func parsePositionFilter(query url.Values) (positionFilter, error) {
+	filter := positionFilter{mapName: query.Get("map")}
+	team, ok := sides[query.Get("side")]
+	if !ok {
+		return filter, errors.New("side must be t or ct")
+	}
+	filter.team = team
+	for name, bound := range map[string]**float64{"from": &filter.from, "to": &filter.to} {
+		raw := query.Get(name)
+		if raw == "" {
+			continue
+		}
+		seconds, err := strconv.ParseUint(raw, 10, 16)
+		if err != nil {
+			return filter, fmt.Errorf("%s must be a number of seconds", name)
+		}
+		value := float64(seconds)
+		*bound = &value
+	}
+	return filter, nil
+}
+
 // NewPositionsHandler serves where a player stands on one map, optionally on
-// one side. The map defaults to the last one played: coordinates of different
+// one side or during one part of the round. The map defaults to the last one played: coordinates of different
 // maps must never be mixed, they do not share the same origin.
 func NewPositionsHandler(pool *pgxpool.Pool, publicBaseURL string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -58,13 +89,13 @@ func NewPositionsHandler(pool *pgxpool.Pool, publicBaseURL string) http.HandlerF
 			http.Error(w, "invalid player id", http.StatusBadRequest)
 			return
 		}
-		team, ok := sides[r.URL.Query().Get("side")]
-		if !ok {
-			http.Error(w, "side must be t or ct", http.StatusBadRequest)
+		filter, err := parsePositionFilter(r.URL.Query())
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
 
-		positions, err := loadPlayerPositions(r.Context(), pool, steamID, r.URL.Query().Get("map"), team, publicBaseURL)
+		positions, err := loadPlayerPositions(r.Context(), pool, steamID, filter, publicBaseURL)
 		if err != nil {
 			log.Printf("failed to load player positions: %v", err)
 			http.Error(w, "failed to load player positions", http.StatusInternalServerError)
@@ -74,19 +105,20 @@ func NewPositionsHandler(pool *pgxpool.Pool, publicBaseURL string) http.HandlerF
 	}
 }
 
-func loadPlayerPositions(ctx context.Context, pool *pgxpool.Pool, steamID int64, mapName, team, publicBaseURL string) (Positions, error) {
+func loadPlayerPositions(ctx context.Context, pool *pgxpool.Pool, steamID int64, filter positionFilter, publicBaseURL string) (Positions, error) {
 	maps, err := loadPlayedMaps(ctx, pool, steamID)
 	if err != nil {
 		return Positions{}, err
 	}
-	if mapName == "" && len(maps) > 0 {
-		mapName = maps[0]
+	if filter.mapName == "" && len(maps) > 0 {
+		filter.mapName = maps[0]
 	}
+	mapName := filter.mapName
 	if !slices.Contains(maps, mapName) {
 		return Positions{Maps: maps, Map: Map{Name: mapName}, Points: []Point{}}, nil
 	}
 
-	points, err := loadPoints(ctx, pool, steamID, mapName, team)
+	points, err := loadPoints(ctx, pool, steamID, filter)
 	if err != nil {
 		return Positions{}, err
 	}
@@ -134,16 +166,17 @@ func loadPlayedMaps(ctx context.Context, pool *pgxpool.Pool, steamID int64) ([]s
 	return maps, err
 }
 
-func loadPoints(ctx context.Context, pool *pgxpool.Pool, steamID int64, mapName, team string) ([]Point, error) {
+func loadPoints(ctx context.Context, pool *pgxpool.Pool, steamID int64, filter positionFilter) ([]Point, error) {
 	rows, err := pool.Query(
 		ctx,
 		`SELECT pp.x, pp.y, pp.z
 		FROM player_positions pp
 		JOIN demos d ON d.id = pp.demo_id
 		WHERE pp.steamid = $1 AND d.map_name = $2 AND ($3 = '' OR pp.team = $3)
+			AND ($4::float8 IS NULL OR pp.round_seconds >= $4) AND ($5::float8 IS NULL OR pp.round_seconds < $5)
 		ORDER BY pp.id DESC
-		LIMIT $4`,
-		steamID, mapName, team, maxPositions,
+		LIMIT $6`,
+		steamID, filter.mapName, filter.team, filter.from, filter.to, maxPositions,
 	)
 	if err != nil {
 		return nil, err

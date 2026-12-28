@@ -4,7 +4,7 @@ use crate::spatial;
 use crate::stats;
 use ahash::AHashMap;
 use demoparser2::first_pass::parser_settings::{rm_user_friendly_names, ParserInputs};
-use demoparser2::first_pass::prop_controller::{PropInfo, PLAYER_X_ID, PLAYER_Y_ID, PLAYER_Z_ID, TICK_ID};
+use demoparser2::first_pass::prop_controller::{PropInfo, IS_ALIVE_ID, PLAYER_X_ID, PLAYER_Y_ID, PLAYER_Z_ID, TICK_ID};
 use demoparser2::parse_demo::{DemoOutput, Parser, ParsingMode};
 use demoparser2::second_pass::game_events::{EventField, GameEvent};
 use demoparser2::second_pass::parser_settings::create_huffman_lookup_table;
@@ -46,6 +46,7 @@ pub struct DemoData {
 }
 
 const TEAM_ROUNDS_TOTAL: &str = "team_rounds_total";
+const LAST_PLACE_NAME: &str = "last_place_name";
 const TEAM_NUM_TERRORIST: i64 = 2;
 const TEAM_NUM_CT: i64 = 3;
 
@@ -55,11 +56,14 @@ pub fn extract(demo_bytes: &[u8]) -> Result<DemoData, BoxError> {
     let other_prop_friendly_names = vec![TEAM_ROUNDS_TOTAL.to_string(), TOTAL_ROUNDS_PLAYED.to_string()];
     let real_other_props = rm_user_friendly_names(&other_prop_friendly_names)?;
 
-    let player_prop_friendly_names = vec!["X".to_string(), "Y".to_string(), "Z".to_string(), "team_num".to_string()];
-    let real_player_props = rm_user_friendly_names(&player_prop_friendly_names)?;
+    let event_prop_friendly_names = vec!["team_num".to_string()];
+    let real_event_props = rm_user_friendly_names(&event_prop_friendly_names)?;
+    let position_prop_friendly_names: Vec<String> =
+        ["X", "Y", "Z", "team_num", "is_alive", LAST_PLACE_NAME].iter().map(|name| name.to_string()).collect();
+    let real_position_props = rm_user_friendly_names(&position_prop_friendly_names)?;
 
     let mut real_name_to_og_name = AHashMap::default();
-    let player_names = real_player_props.iter().zip(&player_prop_friendly_names);
+    let player_names = real_position_props.iter().zip(&position_prop_friendly_names);
     let other_names = real_other_props.iter().zip(&other_prop_friendly_names);
     for (real_name, friendly_name) in player_names.chain(other_names) {
         real_name_to_og_name.insert(real_name.clone(), friendly_name.clone());
@@ -68,13 +72,14 @@ pub fn extract(demo_bytes: &[u8]) -> Result<DemoData, BoxError> {
     let event_settings = ParserInputs {
         real_name_to_og_name: real_name_to_og_name.clone(),
         wanted_players: vec![],
-        wanted_player_props: real_player_props.clone(),
+        wanted_player_props: real_event_props,
         wanted_other_props: real_other_props,
         wanted_prop_states: AHashMap::default(),
         wanted_events: vec![
             "player_death".to_string(),
             "player_hurt".to_string(),
             "round_start".to_string(),
+            "round_freeze_end".to_string(),
             "round_end".to_string(),
             "cs_win_panel_match".to_string(),
         ],
@@ -94,18 +99,20 @@ pub fn extract(demo_bytes: &[u8]) -> Result<DemoData, BoxError> {
     let mut event_parser = Parser::new(event_settings, ParsingMode::Normal);
     let output = event_parser.parse_demo(demo_bytes).map_err(|e| format!("{e}"))?;
 
+    let timeline = Timeline::from_events(&output.game_events);
+
     // demoparser2 skips all per-tick entity collection whenever wanted_events is non-empty
     // (second_pass/collect_data.rs: collect_entities returns early in that case), so per-tick
     // player positions require a second pass over the same bytes with no events requested.
     let position_settings = ParserInputs {
         real_name_to_og_name,
         wanted_players: vec![],
-        wanted_player_props: real_player_props,
+        wanted_player_props: real_position_props,
         wanted_other_props: vec![],
         wanted_prop_states: AHashMap::default(),
         wanted_events: vec![],
         parse_ents: true,
-        wanted_ticks: vec![],
+        wanted_ticks: sampled_ticks(&timeline),
         parse_projectiles: false,
         parse_grenades: false,
         parse_weapons: false,
@@ -133,8 +140,6 @@ pub fn extract(demo_bytes: &[u8]) -> Result<DemoData, BoxError> {
     let mut players: Vec<Player> = players_by_steamid.into_values().collect();
     players.sort_by_key(|p| p.steamid);
 
-    let timeline = Timeline::from_events(&output.game_events);
-
     let mut kills: Vec<KillEvent> = output
         .game_events
         .iter()
@@ -154,7 +159,7 @@ pub fn extract(demo_bytes: &[u8]) -> Result<DemoData, BoxError> {
     let final_score = extract_final_score(&output.game_events);
 
     let match_events = extract_match_events(&output.game_events, &timeline);
-    let positions = extract_positions(&position_output, &timeline);
+    let positions = spatial::sample_positions(extract_positions(&position_output, &timeline));
     let map_name = output.header.as_ref().and_then(|header| header.get("map_name").cloned());
 
     Ok(DemoData { players, final_score, kills, match_events, positions, map_name })
@@ -240,11 +245,26 @@ fn extract_match_events(game_events: &[GameEvent], timeline: &Timeline) -> Vec<s
     events
 }
 
+/// Ticks to read positions at. A demo may skip ticks, hence the few spare ones
+/// after each.
+fn sampled_ticks(timeline: &Timeline) -> Vec<i32> {
+    const SPARE_TICKS: i32 = 3;
+    let mut ticks = Vec::new();
+    for round in &timeline.rounds {
+        for sample in (round.live_tick..=round.end_tick).step_by(spatial::SAMPLE_INTERVAL_TICKS as usize) {
+            ticks.extend(sample..=(sample + SPARE_TICKS).min(round.end_tick));
+        }
+    }
+    ticks
+}
+
 fn extract_positions(output: &DemoOutput, timeline: &Timeline) -> Vec<spatial::PositionEvent> {
-    let team_num_id = match find_prop_id(&output.prop_controller.prop_infos, "team_num") {
+    let prop_infos = &output.prop_controller.prop_infos;
+    let team_num_id = match find_prop_id(prop_infos, "team_num") {
         Some(id) => id,
         None => return vec![],
     };
+    let callout_id = find_prop_id(prop_infos, LAST_PLACE_NAME);
 
     let mut positions = Vec::new();
 
@@ -254,10 +274,15 @@ fn extract_positions(output: &DemoOutput, timeline: &Timeline) -> Vec<spatial::P
         let y_column = columns.get(&PLAYER_Y_ID);
         let z_column = columns.get(&PLAYER_Z_ID);
         let team_column = columns.get(&team_num_id);
+        let alive_column = columns.get(&IS_ALIVE_ID);
+        let callout_column = callout_id.and_then(|id| columns.get(&id));
 
         let row_count = tick_column.and_then(|column| column.data.as_ref()).map(varvec_len).unwrap_or(0);
 
         for index in 0..row_count {
+            if column_bool(alive_column, index) != Some(true) {
+                continue;
+            }
             let tick = match column_i64(tick_column, index) {
                 Some(value) => value as i32,
                 None => continue,
@@ -292,16 +317,16 @@ fn extract_positions(output: &DemoOutput, timeline: &Timeline) -> Vec<spatial::P
 
             positions.push(spatial::PositionEvent {
                 round: round.number,
-                round_start_tick: round.start_tick as i64,
+                live_tick: round.live_tick as i64,
                 tick: tick as i64,
                 team,
                 player_id: *steamid,
                 position: spatial::Vec3 { x, y, z },
+                callout: column_string(callout_column, index).filter(|callout| !callout.is_empty()),
             });
         }
     }
 
-    positions.sort_by_key(|p| (p.round, p.player_id, p.tick));
     positions
 }
 
@@ -343,6 +368,20 @@ fn column_f64(column: Option<&PropColumn>, index: usize) -> Option<f64> {
     match data {
         VarVec::F32(v) => v.get(index).copied().flatten().map(|value| value as f64),
         VarVec::I32(v) => v.get(index).copied().flatten().map(|value| value as f64),
+        _ => None,
+    }
+}
+
+fn column_bool(column: Option<&PropColumn>, index: usize) -> Option<bool> {
+    match column?.data.as_ref()? {
+        VarVec::Bool(v) => v.get(index).copied().flatten(),
+        _ => None,
+    }
+}
+
+fn column_string(column: Option<&PropColumn>, index: usize) -> Option<String> {
+    match column?.data.as_ref()? {
+        VarVec::String(v) => v.get(index).cloned().flatten(),
         _ => None,
     }
 }
@@ -405,7 +444,7 @@ mod tests {
             .enumerate()
             .map(|(index, &start_tick)| {
                 let last_tick = starts.get(index + 1).map_or(i32::MAX, |next| next - 1);
-                Round { number: index as u32 + 1, start_tick, end_tick: last_tick, last_tick }
+                Round { number: index as u32 + 1, start_tick, live_tick: start_tick, end_tick: last_tick, last_tick }
             })
             .collect();
         Timeline { rounds }
@@ -599,6 +638,14 @@ mod tests {
         assert!(matches!(&match_events[0], stats::MatchEvent::Kill(kill) if kill.tick == 150));
     }
 
+    #[test]
+    fn sampled_ticks_stay_within_live_rounds() {
+        let round = Round { number: 1, start_tick: 0, live_tick: 1000, end_tick: 1130, last_tick: 1500 };
+
+        let ticks = sampled_ticks(&Timeline { rounds: vec![round] });
+        assert_eq!(ticks, vec![1000, 1001, 1002, 1003, 1128, 1129, 1130]);
+    }
+
     fn prop_info(id: u32, friendly_name: &str) -> PropInfo {
         PropInfo {
             id,
@@ -629,6 +676,18 @@ mod tests {
         assert_eq!(column_i64(Some(&column), 1), None);
         assert_eq!(column_i64(Some(&column), 2), Some(3));
         assert_eq!(column_i64(None, 0), None);
+    }
+
+    #[test]
+    fn column_bool_and_string_read_their_own_type_only() {
+        let alive = PropColumn { data: Some(VarVec::Bool(vec![Some(true), None])), num_nones: 0 };
+        assert_eq!(column_bool(Some(&alive), 0), Some(true));
+        assert_eq!(column_bool(Some(&alive), 1), None);
+        assert_eq!(column_string(Some(&alive), 0), None);
+
+        let callout = PropColumn { data: Some(VarVec::String(vec![Some("LongA".to_string())])), num_nones: 0 };
+        assert_eq!(column_string(Some(&callout), 0), Some("LongA".to_string()));
+        assert_eq!(column_bool(Some(&callout), 0), None);
     }
 
     #[test]
