@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/wbach/cs-analyser/apps/api/internal/access"
@@ -420,30 +421,41 @@ func NewConfirmHandler(pool *pgxpool.Pool) http.HandlerFunc {
 			}
 			stratID = &parsed
 		}
-		tag, err := pool.Exec(
-			ctx,
-			`INSERT INTO round_strats (team_id, demo_id, round, strat_id)
-			SELECT a.team_id, r.demo_id, r.round, $4::bigint
-			FROM demo_team_affiliations a
-			JOIN demo_rounds r ON r.demo_id = a.demo_id
-			JOIN demos d ON d.id = r.demo_id
-			WHERE a.team_id = $1 AND r.demo_id = $2 AND r.round = $3 AND can_see_demo(d.id, $5)
-				AND ($4::bigint IS NULL OR EXISTS (
-					SELECT 1 FROM strats s WHERE s.id = $4 AND s.team_id = $1 AND s.map_name = d.map_name
-						AND (s.side = 't') = (r.t_team_number = a.team_number)
-				))
-			LIMIT 1
-			ON CONFLICT (team_id, demo_id, round) DO UPDATE SET strat_id = excluded.strat_id, created_at = now()`,
-			teamID, demoID, input.Round, stratID, access.FromContext(ctx).DemoFilter(),
-		)
+		saved, err := confirmRound(ctx, pool, teamID, demoID, input.Round, stratID)
 		if err != nil {
 			fail(w, "failed to save the strat of the round", err)
 			return
 		}
-		if tag.RowsAffected() == 0 {
+		if !saved {
 			http.Error(w, "the strat must be one of the book, for the map and the side of the round", http.StatusBadRequest)
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)
 	}
+}
+
+type execer interface {
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+}
+
+// confirmRound says that a round was a strat, or none when it is nil. It saves
+// nothing when the team did not play the round or the strat does not fit it.
+func confirmRound(ctx context.Context, db execer, teamID, demoID int64, round int, stratID *int64) (saved bool, err error) {
+	tag, err := db.Exec(
+		ctx,
+		`INSERT INTO round_strats (team_id, demo_id, round, strat_id)
+		SELECT a.team_id, r.demo_id, r.round, $4::bigint
+		FROM demo_team_affiliations a
+		JOIN demo_rounds r ON r.demo_id = a.demo_id
+		JOIN demos d ON d.id = r.demo_id
+		WHERE a.team_id = $1 AND r.demo_id = $2 AND r.round = $3 AND can_see_demo(d.id, $5)
+			AND ($4::bigint IS NULL OR EXISTS (
+				SELECT 1 FROM strats s WHERE s.id = $4 AND s.team_id = $1 AND s.map_name = d.map_name
+					AND (s.side = 't') = (r.t_team_number = a.team_number)
+			))
+		LIMIT 1
+		ON CONFLICT (team_id, demo_id, round) DO UPDATE SET strat_id = excluded.strat_id, created_at = now()`,
+		teamID, demoID, round, stratID, access.FromContext(ctx).DemoFilter(),
+	)
+	return tag.RowsAffected() > 0, err
 }

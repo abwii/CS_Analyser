@@ -186,6 +186,16 @@ export function StratForm({ initial, maps, places, players, onSubmit, onCancel }
             className={`${INPUT} mt-1 block w-full`}
           />
         </label>
+        <label className={LABEL}>
+          How to beat it, if an opponent plays it
+          <textarea
+            rows={2}
+            maxLength={500}
+            value={strat.counter}
+            onChange={(event) => setStrat({ ...strat, counter: event.target.value })}
+            className={`${INPUT} mt-1 block w-full`}
+          />
+        </label>
       </section>
 
       {roles.map((role, index) => (

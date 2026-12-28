@@ -161,7 +161,7 @@ func Build(data matchdata.Dataset) Dossier {
 		CT:        []BuyPlan{},
 	}
 	a := analyse(data)
-	d.Rounds = references(data)
+	d.Rounds = References(data)
 	for _, buy := range buys {
 		if rounds := a.where(matchdata.T, buy); len(rounds) > 0 {
 			d.T = append(d.T, BuyPlan{Buy: buy, Rounds: rounds, Won: a.won(rounds), Sites: a.sites(rounds), Zones: []ZoneShare{}})
@@ -191,7 +191,8 @@ func analyse(data matchdata.Dataset) analysis {
 	return a
 }
 
-func references(data matchdata.Dataset) []Round {
+// References lists the rounds figures are counted on, in the same order.
+func References(data matchdata.Dataset) []Round {
 	rounds := make([]Round, 0, len(data.Rounds))
 	for _, round := range data.Rounds {
 		rounds = append(rounds, Round{

@@ -1,6 +1,8 @@
 package strats
 
 import (
+	"context"
+	"errors"
 	"math"
 	"net/http"
 	"slices"
@@ -40,40 +42,49 @@ func NewDraftHandler(pool *pgxpool.Pool) http.HandlerFunc {
 			http.Error(w, "a demo, a round and a side are required", http.StatusBadRequest)
 			return
 		}
-		var visible bool
-		if err := pool.QueryRow(ctx, "SELECT can_see_demo($1, $2)", demoID, access.FromContext(ctx).DemoFilter()).Scan(&visible); err != nil {
-			fail(w, "failed to check access", err)
-			return
-		}
-		data := matchdata.Dataset{}
-		if visible {
-			var err error
-			if data, err = matchdata.LoadDemo(ctx, pool, demoID); err != nil {
-				fail(w, "failed to load the round", err)
-				return
-			}
-		}
-		index := slices.IndexFunc(data.Rounds, func(round *matchdata.Round) bool { return round.Number == number })
-		if index < 0 {
+		strat, err := draftRound(ctx, pool, pathID(r, "id"), demoID, number, side)
+		if errors.Is(err, errRoundNotFound) {
 			http.Error(w, "round not found", http.StatusNotFound)
 			return
 		}
-
-		// Only players of the team get a role by name.
-		rows, err := pool.Query(ctx, "SELECT steamid FROM team_members WHERE team_id = $1", pathID(r, "id"))
 		if err != nil {
-			fail(w, "failed to load the roster", err)
+			fail(w, "failed to load the round", err)
 			return
 		}
-		roster, err := pgx.CollectRows(rows, pgx.RowTo[int64])
-		if err != nil {
-			fail(w, "failed to load the roster", err)
-			return
-		}
-		strat := draft(data.Rounds[index], side, roster)
-		strat.Source = &Source{strconv.FormatInt(demoID, 10), number}
 		writeJSON(w, http.StatusOK, strat)
 	}
+}
+
+var errRoundNotFound = errors.New("round not found")
+
+func draftRound(ctx context.Context, pool *pgxpool.Pool, teamID, demoID int64, number int, side string) (Strat, error) {
+	var visible bool
+	if err := pool.QueryRow(ctx, "SELECT can_see_demo($1, $2)", demoID, access.FromContext(ctx).DemoFilter()).Scan(&visible); err != nil {
+		return Strat{}, err
+	}
+	if !visible {
+		return Strat{}, errRoundNotFound
+	}
+	data, err := matchdata.LoadDemo(ctx, pool, demoID)
+	if err != nil {
+		return Strat{}, err
+	}
+	index := slices.IndexFunc(data.Rounds, func(round *matchdata.Round) bool { return round.Number == number })
+	if index < 0 {
+		return Strat{}, errRoundNotFound
+	}
+	// Only players of the team get a role by name.
+	rows, err := pool.Query(ctx, "SELECT steamid FROM team_members WHERE team_id = $1", teamID)
+	if err != nil {
+		return Strat{}, err
+	}
+	roster, err := pgx.CollectRows(rows, pgx.RowTo[int64])
+	if err != nil {
+		return Strat{}, err
+	}
+	strat := draft(data.Rounds[index], side, roster)
+	strat.Source = &Source{strconv.FormatInt(demoID, 10), number}
+	return strat, nil
 }
 
 func draft(round *matchdata.Round, side string, roster []int64) Strat {

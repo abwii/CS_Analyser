@@ -10,11 +10,13 @@ interface RoundsDialogProps {
   rounds: RoundReference[]
   /** Moment of the round to watch, in seconds. Defaults to its start. */
   seconds?: number
+  /** What to know about these rounds. */
+  note?: string[]
   onClose: () => void
 }
 
 /** The rounds a figure comes from. */
-export function RoundsDialog({ title, rounds, seconds, onClose }: RoundsDialogProps) {
+export function RoundsDialog({ title, rounds, seconds, note = [], onClose }: RoundsDialogProps) {
   const dialog = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
@@ -39,6 +41,13 @@ export function RoundsDialog({ title, rounds, seconds, onClose }: RoundsDialogPr
           Close
         </button>
       </div>
+      {note.length > 0 && (
+        <ul className="space-y-1 border-b border-slate-200 bg-slate-50 px-4 py-2 text-sm text-slate-700">
+          {note.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      )}
       <table className="w-full text-left text-sm text-slate-600">
         <thead className="border-b border-slate-200 text-slate-500">
           <tr>

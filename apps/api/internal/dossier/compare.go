@@ -33,7 +33,7 @@ type Report struct {
 // Compare looks in a match for what the earlier ones announced. It is empty
 // when they were too few to announce anything.
 func Compare(before, match matchdata.Dataset) Report {
-	report := Report{references(before), references(match), []Comparison{}}
+	report := Report{References(before), References(match), []Comparison{}}
 	expected, played := analyse(before), analyse(match)
 
 	if attacks := expected.where(matchdata.T, ""); len(attacks) >= MinSample {

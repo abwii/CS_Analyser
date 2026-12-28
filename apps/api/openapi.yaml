@@ -421,6 +421,78 @@ paths:
         "404":
           description: Team not found, or no classic plan for this map.
 
+  /teams/{id}/openings:
+    get:
+      tags: [teams]
+      operationId: getTeamOpenings
+      summary: How a team opens its rounds on a map, and what it repeats
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+        - name: map
+          in: query
+          required: true
+          schema: { type: string, example: de_dust2 }
+        - $ref: "#/components/parameters/MatchTypes"
+      responses:
+        "200":
+          description: Every round with its opening, and the rounds that look alike.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OpeningExplorer" }
+        "400":
+          description: No map, or unknown match type.
+        "401":
+          description: Missing or invalid bearer token.
+        "404":
+          description: Team not found, or not one of the viewer.
+
+  /teams/{id}/strats/group:
+    post:
+      tags: [teams]
+      operationId: saveRoundGroup
+      summary: Say that several rounds are the same strat
+      description: The strat is written from the first round, unless it is one of the book. Either every round is kept or nothing is.
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string, maxLength: 80, description: Name of a new strat. }
+                stratId: { type: string, description: A strat of the book instead. }
+                side: { type: string, enum: [t, ct] }
+                rounds:
+                  type: array
+                  minItems: 1
+                  maxItems: 150
+                  items:
+                    type: object
+                    properties:
+                      demoId: { type: string }
+                      round: { type: integer }
+                    required: [demoId, round]
+              required: [side, rounds]
+      responses:
+        "201":
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: string }
+        "400":
+          description: Invalid input, or a round that does not fit the strat.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Only captains and coaches can do this.
+        "404":
+          description: Round not found, or team not one of the viewer.
+
   /teams/{id}/strats/recognition:
     get:
       tags: [teams]
@@ -2208,6 +2280,7 @@ components:
         buy: { type: string, enum: ["", pistol, eco, force, full], description: Empty for any buy. }
         name: { type: string, minLength: 1, maxLength: 80 }
         description: { type: string, maxLength: 500 }
+        counter: { type: string, maxLength: 500, description: "How to beat it, for a strat of an opponent." }
         roles:
           type: array
           maxItems: 5
@@ -2238,6 +2311,42 @@ components:
             demoId: { type: string }
             round: { type: integer }
       required: [mapName, side, type, name]
+
+    OpeningExplorer:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        mapName: { type: string }
+        matches: { type: integer }
+        minSample: { type: integer }
+        rounds:
+          type: array
+          items:
+            allOf:
+              - $ref: "#/components/schemas/RoundReference"
+              - type: object
+                properties:
+                  start: { type: string, description: "T side: `a`, `mid`, `b` or `spread`. CT side: players on A, in the middle and on B, such as `2-1-2`." }
+                  space: { type: string, description: "Place held before the attack, or place of the first duel of the CT side." }
+                  finish: { type: string, enum: ["", A, B] }
+                  rotated: { type: boolean, description: The space taken led to the other site. }
+                  opponent: { type: string, description: Empty when it is not a team the viewer follows. }
+                  ownScore: { type: integer, description: Before the round. }
+                  enemyScore: { type: integer }
+                  after: { type: string, enum: ["", won, lost], description: The round before on the same side. }
+                  stratId: { type: string, description: Strat of the book it was. Empty when unknown. }
+        groups:
+          type: array
+          items:
+            type: object
+            properties:
+              side: { type: string, enum: [t, ct] }
+              buy: { type: string, enum: [pistol, eco, force, full] }
+              rounds: { type: array, items: { type: integer }, description: Positions in the list of rounds. }
+              typical: { type: integer, description: The round closest to all the others. }
+              name: { type: string }
+              stratId: { type: string, description: Strat of the book most of these rounds are. Empty when unknown. }
 
     Recognition:
       type: object

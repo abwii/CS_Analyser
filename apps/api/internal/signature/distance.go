@@ -114,6 +114,12 @@ func (a Atlas) crowdDistance(one, other []string) float64 {
 		one = one[:min(len(one), 16)]
 	}
 	const alone = 0.5
+	var apart [16][16]float64
+	for i, from := range one {
+		for j, to := range other {
+			apart[i][j] = a.between(from, to)
+		}
+	}
 	// costs[set] is the lowest cost to pair the first players of one with a set
 	// of the other.
 	costs := make([]float64, 1<<len(other))
@@ -125,7 +131,7 @@ func (a Atlas) crowdDistance(one, other []string) float64 {
 		}
 		for player := range other {
 			if set&(1<<player) != 0 {
-				costs[set] = min(costs[set], costs[set&^(1<<player)]+a.between(one[paired-1], other[player]))
+				costs[set] = min(costs[set], costs[set&^(1<<player)]+apart[paired-1][player])
 			}
 		}
 	}

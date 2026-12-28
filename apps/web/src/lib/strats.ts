@@ -28,6 +28,7 @@ export function emptyStrat(mapName: string): StratInput {
     buy: '',
     name: '',
     description: '',
+    counter: '',
     roles: Array.from({ length: STRAT_PLAYERS }, emptyRole),
     source: null,
   }
