@@ -54,7 +54,7 @@ function TeamScoutingPage() {
     fetchTeams()
       .then((data) => {
         if (!cancelled) {
-          setTeams(data.filter((team) => team.id !== teamId && !team.ownerTeamId))
+          setTeams(data.filter((team) => team.id !== teamId && !team.ownerTeamId && team.role !== 'visitor'))
           // An opponent is prepared by the team that follows it.
           setOwnTeamId(data.find((team) => team.id === teamId)?.ownerTeamId ?? '')
         }
@@ -209,7 +209,15 @@ function TeamScoutingPage() {
 
         <section className="rounded-lg border border-slate-200 bg-white">
           <h2 className="border-b border-slate-200 px-4 py-3 text-sm font-semibold uppercase tracking-wide text-slate-500">Players to watch</h2>
-          {scouting.players.length === 0 && <p className="px-4 py-3 text-sm text-slate-400">No demo is linked to this team yet</p>}
+          {scouting.players.length === 0 && (
+            <p className="px-4 py-3 text-sm text-slate-600">
+              No demo of this team yet. Send some from the{' '}
+              <Link to="/demos" className="underline">
+                demos page
+              </Link>
+              : with at least 3 of its players in the roster, it is recognised by itself.
+            </p>
+          )}
           <ul>
             {scouting.players.slice(0, KEY_PLAYERS).map((player) => (
               <li key={player.playerId} className="space-y-1 border-b border-slate-100 px-4 py-3 text-sm last:border-0">

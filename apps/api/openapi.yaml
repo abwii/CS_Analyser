@@ -1594,6 +1594,34 @@ paths:
         "500":
           description: Failed to upload to S3 or update the database.
 
+  /admin/teams/{id}/example:
+    put:
+      tags: [admin]
+      operationId: setExampleTeam
+      summary: Show a team, its opponents and its demos to anyone signed in, or stop
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [example]
+              properties:
+                example: { type: boolean }
+      responses:
+        "204":
+          description: Changed.
+        "400":
+          description: Invalid id or body.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Token does not have the admin scope.
+        "404":
+          description: Team not found, or it is an opponent.
+
   /admin/maps/{id}/calibration:
     put:
       tags: [admin]
@@ -3146,11 +3174,12 @@ components:
           description: Numeric SteamID64s, as strings.
         ownerTeamId: { type: string, nullable: true, description: Team that follows this one as an opponent. }
         role: { $ref: "#/components/schemas/TeamRole" }
+        example: { type: boolean, description: Anyone signed in can look at this team. }
 
     TeamRole:
       type: string
-      enum: [captain, coach, player]
-      description: Captains and coaches manage the team, players read.
+      enum: [captain, coach, player, visitor]
+      description: Captains and coaches manage the team, players read. A visitor only looks at the example team, and nobody is given this role.
 
     TeamRoleInput:
       type: object

@@ -177,6 +177,7 @@ function StratBookPage() {
         {strats.length === 0 && (
           <p className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
             Nothing on {formatMapName(mapName)} yet.{' '}
+            {!manages && 'The captain or the coach writes them.'}
             {manages && (
               <>
                 Watch a round from the{' '}

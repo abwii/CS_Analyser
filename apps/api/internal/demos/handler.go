@@ -99,18 +99,20 @@ func findDemoPage(ctx context.Context, pool *pgxpool.Pool, viewer access.Viewer,
 		ctx,
 		`SELECT (
 			SELECT count(*) FROM demos before
-			WHERE (before.played_at, before.id) > (d.played_at, d.id) AND can_see_demo(before.id, $3)
+			WHERE (before.played_at, before.id) > (d.played_at, d.id) AND has_demo_access(before.id, $3)
 		) / $2 + 1
 		FROM demos d
-		WHERE d.id = $1 AND can_see_demo(d.id, $3)`,
+		WHERE d.id = $1 AND has_demo_access(d.id, $3)`,
 		demoID, pageSize, viewer.DemoFilter(),
 	).Scan(&page)
 	return page, err
 }
 
+// loadDemos leaves out the demos of the example team, which are not the
+// viewer's.
 func loadDemos(ctx context.Context, pool *pgxpool.Pool, viewer access.Viewer, page, pageSize int) (PaginatedDemos, error) {
 	var total int
-	if err := pool.QueryRow(ctx, "SELECT count(*) FROM demos WHERE can_see_demo(id, $1)", viewer.DemoFilter()).Scan(&total); err != nil {
+	if err := pool.QueryRow(ctx, "SELECT count(*) FROM demos WHERE has_demo_access(id, $1)", viewer.DemoFilter()).Scan(&total); err != nil {
 		return PaginatedDemos{}, err
 	}
 
@@ -119,7 +121,7 @@ func loadDemos(ctx context.Context, pool *pgxpool.Pool, viewer access.Viewer, pa
 		`SELECT id, coalesce(map_name, ''), coalesce(winner, ''), team_t_score, team_ct_score,
 			jsonb_array_length(players), played_at, match_type, players
 		FROM demos
-		WHERE can_see_demo(id, $3)
+		WHERE has_demo_access(id, $3)
 		ORDER BY played_at DESC, id DESC
 		LIMIT $1 OFFSET $2`,
 		pageSize,

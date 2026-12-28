@@ -18,6 +18,8 @@ const (
 	Captain Role = "captain"
 	Coach   Role = "coach"
 	Player  Role = "player"
+	// Visitor is anyone looking at the example team. Nobody is given this role.
+	Visitor Role = "visitor"
 )
 
 func (r Role) Valid() bool {
@@ -37,10 +39,11 @@ func TeamRole(ctx context.Context, pool *pgxpool.Pool, viewer Viewer, teamID int
 	var role Role
 	err := pool.QueryRow(
 		ctx,
-		`SELECT CASE WHEN $3 THEN 'captain' ELSE tm.role END
+		`SELECT CASE WHEN $3 THEN 'captain' ELSE coalesce(tm.role, 'visitor') END
 		FROM teams t
-		LEFT JOIN team_members tm ON tm.team_id = coalesce(t.owner_team_id, t.id) AND tm.steamid = $2
-		WHERE t.id = $1 AND ($3 OR tm.role IS NOT NULL)`,
+		JOIN teams space ON space.id = coalesce(t.owner_team_id, t.id)
+		LEFT JOIN team_members tm ON tm.team_id = space.id AND tm.steamid = $2
+		WHERE t.id = $1 AND ($3 OR tm.role IS NOT NULL OR space.example)`,
 		teamID, viewer.SteamID, viewer.Admin,
 	).Scan(&role)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -92,6 +95,9 @@ func (g Guard) team(next http.HandlerFunc, manage bool) http.Handler {
 			http.Error(w, "failed to check access", http.StatusInternalServerError)
 		case manage && !role.CanManage():
 			http.Error(w, "only captains and coaches can do this", http.StatusForbidden)
+		// Some things that every member may do are more than reading.
+		case role == Visitor && r.Method != http.MethodGet:
+			http.Error(w, "the example team cannot be changed", http.StatusForbidden)
 		default:
 			next(w, r)
 		}

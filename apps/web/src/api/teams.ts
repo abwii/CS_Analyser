@@ -86,3 +86,8 @@ export function createGoal(id: string, goal: GoalInput & { playerId: string }): 
 export function deleteGoal(id: string, goalId: string): Promise<void> {
   return apiDelete(`/teams/${id}/goals/${goalId}`)
 }
+
+/** Shows a team to anyone signed in, or stops. Administrators only. */
+export function setExampleTeam(id: string, example: boolean): Promise<void> {
+  return apiSend<void>(`/admin/teams/${id}/example`, 'PUT', { example })
+}

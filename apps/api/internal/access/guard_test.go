@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -130,5 +131,58 @@ func TestPlayerDemoFilter(t *testing.T) {
 		if filter != nil {
 			t.Fatalf("%s: expected every demo, got %d", name, *filter)
 		}
+	}
+}
+
+func TestExampleTeam(t *testing.T) {
+	ctx := context.Background()
+	pool := seed(t)
+	if _, err := pool.Exec(ctx, "UPDATE teams SET example = true WHERE id = 1"); err != nil {
+		t.Fatal(err)
+	}
+	guard := access.Guard{Pool: pool}
+	ok := func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) }
+	mux := http.NewServeMux()
+	mux.Handle("GET /teams/{id}", guard.ReadTeam(ok))
+	mux.Handle("POST /teams/{id}/notes", guard.ReadTeam(ok))
+	mux.Handle("PUT /teams/{id}", guard.ManageTeam(ok))
+	mux.Handle("GET /demos/{id}", guard.ReadDemo(ok))
+	mux.Handle("PUT /demos/{id}", guard.ManageDemo(ok))
+	mux.Handle("GET /players/{id}", guard.ReadPlayer(ok))
+
+	for _, tc := range []struct {
+		steamID int64
+		request string
+		want    int
+	}{
+		{99, "GET /teams/1", http.StatusOK},
+		{99, "GET /teams/2", http.StatusOK},
+		{99, "GET /teams/3", http.StatusNotFound},
+		{99, "POST /teams/1/notes", http.StatusForbidden},
+		{99, "PUT /teams/1", http.StatusForbidden},
+		{99, "GET /demos/1", http.StatusOK},
+		{99, "GET /demos/2", http.StatusNotFound},
+		{99, "PUT /demos/1", http.StatusForbidden},
+		{99, "GET /players/4", http.StatusOK},
+		{99, "GET /players/5", http.StatusForbidden},
+		// Its members keep what they can do.
+		{2, "POST /teams/1/notes", http.StatusOK},
+		{1, "PUT /teams/1", http.StatusOK},
+		// Nothing changes for someone who is not signed in.
+		{0, "GET /teams/1", http.StatusUnauthorized},
+	} {
+		method, path, _ := strings.Cut(tc.request, " ")
+		request := httptest.NewRequest(method, path, nil)
+		request = request.WithContext(access.WithViewer(ctx, access.Viewer{SteamID: tc.steamID}))
+		response := httptest.NewRecorder()
+		mux.ServeHTTP(response, request)
+		if response.Code != tc.want {
+			t.Errorf("%s as %d: expected %d, got %d", tc.request, tc.steamID, tc.want, response.Code)
+		}
+	}
+
+	var own bool
+	if err := pool.QueryRow(ctx, "SELECT has_demo_access(1, 99)").Scan(&own); err != nil || own {
+		t.Errorf("a demo of the example is not one of the visitor: %v %v", own, err)
 	}
 }

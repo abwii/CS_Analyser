@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { fetchTeamDashboard, fetchTeams } from '../api/teams'
 import { MatchTypeFilter } from '../components/MatchTypeFilter'
 import { MetricsDashboard } from '../components/MetricsDashboard'
+import { MetricsGuide } from '../components/MetricsGuide'
 import { RadarChart } from '../components/RadarChart'
 import { TeamworkPanel } from '../components/TeamworkPanel'
 import { TeamMembersPanel } from '../components/TeamMembersPanel'
@@ -107,6 +108,7 @@ function TeamPage() {
           <p className="text-sm text-slate-500">
             {dashboard.record.matches} matches: {formatRecord(dashboard.record)}
           </p>
+          {team?.role === 'visitor' && <p className="text-sm text-slate-600">This is an example. You can look at everything, and change nothing.</p>}
           <p className="flex flex-wrap gap-4 text-sm text-slate-600">
             <Link to={`/teams/${dashboard.id}/strats`} className="underline">
               Strat book
@@ -171,6 +173,7 @@ function TeamPage() {
                   ))}
                 </tbody>
               </table>
+              <MetricsGuide />
             </section>
 
             {playerA && playerB && (
@@ -198,7 +201,7 @@ function TeamPage() {
           </>
         )}
 
-        {team && !team.ownerTeamId && <TeamMembersPanel key={team.id} team={team} />}
+        {team && !team.ownerTeamId && team.role !== 'visitor' && <TeamMembersPanel key={team.id} team={team} />}
       </div>
     </div>
   )

@@ -16,13 +16,12 @@ export function SteamCallbackPage() {
     }
 
     setSteamToken(token)
-    const steamId = getSteamId()
-    if (!steamId) {
+    if (!getSteamId()) {
       setError('Steam login failed: could not read steamId from token')
       return
     }
 
-    navigate(takeReturnPath() ?? `/players/${steamId}`, { replace: true })
+    navigate(takeReturnPath() ?? '/', { replace: true })
   }, [searchParams, navigate])
 
   if (error) {
