@@ -13,7 +13,7 @@ export function SaveStrat({ demoId, round, books }: SaveStratProps) {
   const navigate = useNavigate()
 
   // The teams that played come first, on the side they had.
-  const options = books.flatMap((book) => {
+  const options = books.filter((book) => book.canManage).flatMap((book) => {
     const sides: Side[] = book.played ? [book.tRounds.includes(round) ? 't' : 'ct'] : ['t', 'ct']
     return sides.map((side) => ({ ...book, side }))
   })

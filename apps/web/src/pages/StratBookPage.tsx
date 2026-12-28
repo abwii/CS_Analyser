@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { addClassicStrats, deleteStrat, fetchStratBook } from '../api/strats'
+import { addClassicStrats, deleteStrat, fetchStratAccuracy, fetchStratBook } from '../api/strats'
 import { fetchTeamMembers, fetchTeams } from '../api/teams'
 import { StratSteps } from '../components/StratSteps'
 import { withAuth } from '../hoc/withAuth'
 import { replayPath } from '../lib/replay'
 import { SIDE_LABELS, formatCallout, formatMapName } from '../lib/rounds'
+import { describeAccuracy } from '../lib/recognition'
 import { describeStrat } from '../lib/strats'
 import { canManage } from '../lib/teamRoles'
 import type { Side, Strat, StratBook, Team } from '../types'
@@ -50,6 +51,7 @@ function StratBookPage() {
   const [team, setTeam] = useState<Team | null>(null)
   const [names, setNames] = useState<Record<string, string>>({})
   const [book, setBook] = useState<StratBook | null>(null)
+  const [accuracy, setAccuracy] = useState('')
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -67,6 +69,11 @@ function StratBookPage() {
         }
       })
       .catch((err: unknown) => !cancelled && fail(err))
+    // The book is of use without it.
+    fetchStratAccuracy(teamId).then(
+      (data) => !cancelled && setAccuracy(describeAccuracy(data)),
+      () => undefined,
+    )
     return () => {
       cancelled = true
     }
@@ -151,6 +158,11 @@ function StratBookPage() {
           </div>
         </header>
 
+        {strats.length > 0 && (
+          <p className="text-xs text-slate-500">
+            The replay names these strats when a round looks like one. {accuracy || 'Tell it when it is right or wrong there: it learns from it, and its error rate shows here.'}
+          </p>
+        )}
         {error && <p className="text-sm text-red-600">{error}</p>}
         {notice && <p className="text-sm text-emerald-700">{notice}</p>}
 

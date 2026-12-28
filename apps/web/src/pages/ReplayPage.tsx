@@ -7,6 +7,7 @@ import { ReplayRadar } from '../components/ReplayRadar'
 import { SaveStrat } from '../components/SaveStrat'
 import { ReviewNotes } from '../components/ReviewNotes'
 import type { NoteDraft } from '../components/ReviewNotes'
+import { StratPanel } from '../components/StratPanel'
 import { withAuth } from '../hoc/withAuth'
 import { MATCH_TYPE_LABELS } from '../lib/matchTypes'
 import { replayPath, roundStateAt } from '../lib/replay'
@@ -137,6 +138,13 @@ function ReplayPage() {
 
   const round = loadedRound?.round === number ? loadedRound : null
   const end = round?.endSeconds ?? 0
+
+  // A link can point after the end.
+  useEffect(() => {
+    if (round) {
+      setSeconds((current) => Math.min(current, end))
+    }
+  }, [round, end])
 
   useEffect(() => {
     if (!playing || !round) {
@@ -444,6 +452,12 @@ function ReplayPage() {
                 Bomb planted{summary?.bomb?.site ? ` on ${summary.bomb.site}` : ''}, {Math.ceil(state.bomb.secondsLeft)} seconds left
               </p>
             )}
+            {round &&
+              review?.books
+                .filter((book) => book.played)
+                .map((book) => (
+                  <StratPanel key={book.teamId} demoId={demoId} mapName={replay.map.name} round={number} seconds={seconds} end={end} book={book} />
+                ))}
             {state &&
               (['t', 'ct'] as const).map((side) => (
                 <section key={side} className="rounded-lg border border-slate-200 bg-white py-2">

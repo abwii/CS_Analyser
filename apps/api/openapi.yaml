@@ -421,6 +421,84 @@ paths:
         "404":
           description: Team not found, or no classic plan for this map.
 
+  /teams/{id}/strats/recognition:
+    get:
+      tags: [teams]
+      operationId: recogniseStrats
+      summary: Strats of the book played by the team in each round of a demo
+      description: Computed on demand, so a change in the book shows at once. A round never serves as its own example.
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+        - name: demo
+          in: query
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Closest strats after 10, 20, 30 and 60 seconds.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Recognition" }
+        "400":
+          description: Invalid demo id.
+        "401":
+          description: Missing or invalid bearer token.
+        "404":
+          description: Team not found, or not one of the viewer.
+
+  /teams/{id}/strats/accuracy:
+    get:
+      tags: [teams]
+      operationId: getStratAccuracy
+      summary: How the recognition does on the rounds someone checked
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+      responses:
+        "200":
+          description: Each checked round is guessed again without its own help.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  checked: { type: integer }
+                  named: { type: integer, description: Rounds the application would put a name on. }
+                  right: { type: integer, description: Named rounds where it is the same strat. }
+        "401":
+          description: Missing or invalid bearer token.
+        "404":
+          description: Team not found, or not one of the viewer.
+
+  /teams/{id}/round-strats:
+    put:
+      tags: [teams]
+      operationId: confirmStrat
+      summary: Say which strat a round was
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                demoId: { type: string }
+                round: { type: integer }
+                stratId: { type: string, description: "A strat of the book, `none`, or empty to take it back." }
+              required: [demoId, round, stratId]
+      responses:
+        "204":
+          description: Saved.
+        "400":
+          description: The strat is not one of the book for the map and the side of the round.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Only captains and coaches can do this.
+        "404":
+          description: Team not found, or not one of the viewer.
+
   /teams/{id}/strats/{stratId}:
     put:
       tags: [teams]
@@ -2161,6 +2239,44 @@ components:
             round: { type: integer }
       required: [mapName, side, type, name]
 
+    Recognition:
+      type: object
+      properties:
+        played: { type: boolean, description: False when the demo is not known to be one of the team. }
+        rounds:
+          type: array
+          items:
+            type: object
+            properties:
+              round: { type: integer }
+              side: { type: string, enum: [t, ct] }
+              confirmed: { type: string, description: "What someone said it was: a strat, `none`, or empty." }
+              checkpoints:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    seconds: { type: number }
+                    stratId: { type: string, description: Empty when nothing is close enough. }
+                    guesses:
+                      type: array
+                      maxItems: 3
+                      items:
+                        type: object
+                        properties:
+                          stratId: { type: string }
+                          confidence: { type: number, minimum: 0, maximum: 1 }
+                          reasons:
+                            type: array
+                            items:
+                              type: object
+                              properties:
+                                kind: { type: string, enum: [zone, fight, smoke, flash, he, molotov] }
+                                zone: { type: string }
+                                players: { type: integer }
+                                seconds: { type: number }
+                                otherSeconds: { type: number }
+
     StratBook:
       type: object
       properties:
@@ -2260,13 +2376,14 @@ components:
                     name: { type: string }
         books:
           type: array
-          description: Strat books the viewer can change. Those of the teams that played come first.
+          description: Strat books of the viewer. Those of the teams that played come first.
           items:
             type: object
             properties:
               teamId: { type: string }
               teamName: { type: string }
               opponent: { type: boolean }
+              canManage: { type: boolean, description: Whether the viewer can save a strat in it. }
               played: { type: boolean }
               tRounds:
                 type: array

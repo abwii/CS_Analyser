@@ -59,7 +59,8 @@ type DemoReview struct {
 	Moments []Moment `json:"moments"`
 	// Teams are those of the viewer that can keep notes on the demo.
 	Teams []Team `json:"teams"`
-	// Books are those where the viewer can save a strat seen in the demo.
+	// Books are the strat books of the viewer, those of the teams that played
+	// first.
 	Books []Book `json:"books"`
 }
 
@@ -68,6 +69,8 @@ type Book struct {
 	TeamName string `json:"teamName"`
 	// Opponent tells the book of an opponent from the one of the team.
 	Opponent bool `json:"opponent"`
+	// CanManage lets the viewer save a strat in it.
+	CanManage bool `json:"canManage"`
 	// Played tells whether the team is known to have played the demo. TRounds
 	// are then its rounds on the T side.
 	Played  bool  `json:"played"`
@@ -141,14 +144,12 @@ func loadTeams(ctx context.Context, pool *pgxpool.Pool, viewer access.Viewer, de
 func loadBooks(ctx context.Context, pool *pgxpool.Pool, viewer access.Viewer, demoID int64) ([]Book, error) {
 	rows, err := pool.Query(
 		ctx,
-		`SELECT t.id::text, t.name, t.owner_team_id IS NOT NULL, a.team_number IS NOT NULL,
+		`SELECT t.id::text, t.name, t.owner_team_id IS NOT NULL, $3 OR m.role IN ('captain', 'coach'), a.team_number IS NOT NULL,
 			coalesce((SELECT array_agg(r.round ORDER BY r.round) FROM demo_rounds r WHERE r.demo_id = $1 AND r.t_team_number = a.team_number), '{}')
 		FROM teams t
 		LEFT JOIN demo_team_affiliations a ON a.demo_id = $1 AND a.team_id = t.id
-		WHERE $3 OR EXISTS (
-			SELECT 1 FROM team_members m
-			WHERE m.team_id = coalesce(t.owner_team_id, t.id) AND m.steamid = $2 AND m.role IN ('captain', 'coach')
-		)
+		LEFT JOIN team_members m ON m.team_id = coalesce(t.owner_team_id, t.id) AND m.steamid = $2
+		WHERE $3 OR m.role IS NOT NULL
 		ORDER BY a.team_number IS NULL, t.owner_team_id IS NOT NULL, t.name, t.id`,
 		demoID, viewer.SteamID, viewer.Admin,
 	)

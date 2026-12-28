@@ -564,11 +564,13 @@ export interface DemoReview {
   moments: KeyMoment[]
   /** Teams of the signed-in person that can keep notes on the demo. */
   teams: { id: string; name: string; players: { id: string; name: string }[] }[]
-  /** Books where the signed-in person can save a strat, those of the teams that played first. */
+  /** Books of the signed-in person, those of the teams that played first. */
   books: {
     teamId: string
     teamName: string
     opponent: boolean
+    /** Whether they can save a strat in it. */
+    canManage: boolean
     played: boolean
     /** Rounds on the T side, when the team played. */
     tRounds: number[]
@@ -618,6 +620,43 @@ export interface StratInput {
 export interface Strat extends StratInput {
   id: string
   updatedAt: string
+}
+
+/** Something a round has in common with a strat. */
+export interface StratReason {
+  kind: 'zone' | 'fight' | GrenadeKind
+  zone: string
+  players: number
+  seconds: number
+  otherSeconds: number
+}
+
+/** What can be said after some time in the round. */
+export interface StratCheckpoint {
+  seconds: number
+  /** Empty when nothing is close enough. */
+  stratId: string
+  guesses: { stratId: string; confidence: number; reasons: StratReason[] }[]
+}
+
+export interface RecognisedRound {
+  round: number
+  side: Side
+  /** What someone said it was: a strat, "none", or empty. */
+  confirmed: string
+  checkpoints: StratCheckpoint[]
+}
+
+export interface Recognition {
+  played: boolean
+  rounds: RecognisedRound[]
+}
+
+/** How the application does on the rounds someone checked. */
+export interface StratAccuracy {
+  checked: number
+  named: number
+  right: number
 }
 
 export interface StratBook {
