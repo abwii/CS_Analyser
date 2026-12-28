@@ -13,6 +13,8 @@ import TeamScoutingPage from './pages/TeamScoutingPage'
 import TeamDossierPage from './pages/TeamDossierPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import DemosPage from './pages/DemosPage'
+import MatchesPage from './pages/MatchesPage'
+import MatchPage from './pages/MatchPage'
 import { SteamCallbackPage } from './pages/SteamCallbackPage'
 import { LegalPage } from './pages/LegalPage'
 import { Footer } from './components/Footer'
@@ -35,6 +37,8 @@ function App() {
         <Route path="/teams/:teamId" element={<TeamPage />} />
         <Route path="/teams/:teamId/scouting" element={<TeamScoutingPage />} />
         <Route path="/teams/:teamId/dossier/:mapName" element={<TeamDossierPage />} />
+        <Route path="/matches" element={<MatchesPage />} />
+        <Route path="/teams/:teamId/matches/:matchId" element={<MatchPage />} />
         <Route path="/players/:playerId" element={<PlayerProfilePage />} />
         <Route path="/compare/:playerAId/:playerBId" element={<ComparisonPage />} />
         <Route path="/legal" element={<LegalPage />} />

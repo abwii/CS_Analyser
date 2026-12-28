@@ -27,6 +27,7 @@ import (
 	"github.com/wbach/cs-analyser/apps/api/internal/habits"
 	"github.com/wbach/cs-analyser/apps/api/internal/health"
 	"github.com/wbach/cs-analyser/apps/api/internal/players"
+	"github.com/wbach/cs-analyser/apps/api/internal/preparation"
 	"github.com/wbach/cs-analyser/apps/api/internal/steamauth"
 	"github.com/wbach/cs-analyser/apps/api/internal/teams"
 	"github.com/wbach/cs-analyser/apps/api/internal/upload"
@@ -138,6 +139,12 @@ func main() {
 	mux.Handle("GET /teams/{id}/dashboard", guard.ReadTeam(teams.NewDashboardHandler(pool)))
 	mux.Handle("GET /teams/{id}/scouting", guard.ReadTeam(teams.NewScoutingHandler(pool, admin.ActiveMapNames(pool))))
 	mux.Handle("GET /teams/{id}/dossier", demosRateLimiter.Middleware(guard.ReadTeam(teams.NewDossierHandler(pool))))
+	mux.Handle("GET /matches", guard.SignedIn(preparation.NewListHandler(pool)))
+	mux.Handle("POST /teams/{id}/matches", guard.ManageTeam(preparation.NewCreateHandler(pool)))
+	mux.Handle("GET /teams/{id}/matches/{matchId}", demosRateLimiter.Middleware(guard.ReadTeam(preparation.NewHandler(pool, admin.ActiveMapNames(pool)))))
+	mux.Handle("PUT /teams/{id}/matches/{matchId}", guard.ManageTeam(preparation.NewUpdateHandler(pool)))
+	mux.Handle("DELETE /teams/{id}/matches/{matchId}", guard.ManageTeam(preparation.NewDeleteHandler(pool)))
+	mux.Handle("PUT /teams/{id}/matches/{matchId}/instructions", guard.ManageTeam(preparation.NewInstructionsHandler(pool)))
 	mux.Handle("GET /demos", demosRateLimiter.Middleware(guard.SignedIn(demos.NewListHandler(pool))))
 	mux.Handle("GET /demos/uploads", guard.SignedIn(demos.NewUploadsHandler(pool)))
 	mux.Handle("GET /demos/events", guard.SignedIn(demos.NewEventsHandler(pool, redisClient)))

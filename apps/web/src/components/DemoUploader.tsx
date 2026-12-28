@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { fetchDemoUploads, uploadDemo } from '../api/demos'
 import { isAdmin } from '../lib/auth'
 import { guessMatchDate } from '../lib/matchDate'
@@ -98,7 +99,10 @@ export function DemoUploader({ teams, refreshKey, onShowDemo }: DemoUploaderProp
     return () => window.removeEventListener('beforeunload', warn)
   }, [pending])
 
-  const teamId = chosenTeamId ?? teams[0]?.id ?? ''
+  // Other pages link here with the team that needs demos.
+  const [searchParams] = useSearchParams()
+  const linkedTeam = teams.find((team) => team.id === searchParams.get('team'))
+  const teamId = chosenTeamId ?? linkedTeam?.id ?? teams[0]?.id ?? ''
 
   function addFiles(files: FileList | null) {
     const added = Array.from(files ?? []).map((file) => ({ id: nextId++, file, teamId, matchType, state: 'waiting' as const }))

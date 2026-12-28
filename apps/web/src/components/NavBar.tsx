@@ -60,6 +60,9 @@ export function NavBar() {
           </Link>
           {signedIn && (
             <>
+              <Link to="/matches" className="text-slate-600 hover:text-slate-900">
+                Matches
+              </Link>
               <Link to="/teams" className="text-slate-600 hover:text-slate-900">
                 Teams
               </Link>

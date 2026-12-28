@@ -7,7 +7,7 @@ import (
 
 func TestEvictOlderThanRemovesExpiredSessions(t *testing.T) {
 	manager := NewManager()
-	session, err := manager.CreateSession(FormatBO1, "A", "B", []string{"m1", "m2"})
+	session, err := manager.CreateSession(FormatBO1, OrderAlternate, "A", "B", []string{"m1", "m2"})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -21,7 +21,7 @@ func TestEvictOlderThanRemovesExpiredSessions(t *testing.T) {
 
 func TestEvictOlderThanKeepsFreshSessions(t *testing.T) {
 	manager := NewManager()
-	session, err := manager.CreateSession(FormatBO1, "A", "B", []string{"m1", "m2"})
+	session, err := manager.CreateSession(FormatBO1, OrderAlternate, "A", "B", []string{"m1", "m2"})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}

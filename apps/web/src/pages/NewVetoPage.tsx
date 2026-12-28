@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { createVetoChallenge, vetoPath } from '../api/veto'
-import type { VetoChallenge, VetoFormat } from '../types'
+import { VETO_FORMATS, VETO_ORDERS } from '../lib/vetoOrders'
+import type { VetoChallenge, VetoFormat, VetoOrder } from '../types'
 
-const FORMATS: VetoFormat[] = ['BO1', 'BO3']
 const MAX_TEAM_NAME_LENGTH = 40
 
 export function NewVetoPage() {
   const [format, setFormat] = useState<VetoFormat>('BO1')
+  const [order, setOrder] = useState<VetoOrder>('esl')
   const [teamA, setTeamA] = useState('')
   const [teamB, setTeamB] = useState('')
   const [challenge, setChallenge] = useState<VetoChallenge | null>(null)
@@ -17,7 +18,7 @@ export function NewVetoPage() {
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
     setError(null)
-    createVetoChallenge({ format, teamA: teamA.trim(), teamB: teamB.trim() })
+    createVetoChallenge({ format, order, teamA: teamA.trim(), teamB: teamB.trim() })
       .then(setChallenge)
       .catch((err: unknown) => setError(err instanceof Error ? err.message : 'failed to create the veto'))
   }
@@ -84,13 +85,29 @@ export function NewVetoPage() {
             ))}
             <fieldset className="flex gap-4 text-sm text-slate-600">
               <legend className="mb-1">Format</legend>
-              {FORMATS.map((option) => (
+              {VETO_FORMATS.map((option) => (
                 <label key={option} className="flex items-center gap-2">
                   <input type="radio" name="format" checked={format === option} onChange={() => setFormat(option)} />
                   {option}
                 </label>
               ))}
             </fieldset>
+            {format === 'BO1' && (
+              <label className="block text-sm text-slate-600">
+                Order of bans
+                <select
+                  value={order}
+                  onChange={(event) => setOrder(event.target.value as VetoOrder)}
+                  className="mt-1 block w-full rounded border border-slate-300 bg-white px-3 py-1.5"
+                >
+                  {VETO_ORDERS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <button
               type="submit"
               disabled={!teamA.trim() || !teamB.trim()}

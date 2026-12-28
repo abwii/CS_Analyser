@@ -43,8 +43,8 @@ func (m *Manager) evictOlderThan(now time.Time, expiry time.Duration) {
 	}
 }
 
-func (m *Manager) CreateSession(format Format, teamA, teamB string, maps []string) (*Session, error) {
-	session, err := newSession(format, teamA, teamB, maps)
+func (m *Manager) CreateSession(format Format, order Order, teamA, teamB string, maps []string) (*Session, error) {
+	session, err := newSession(format, order, teamA, teamB, maps)
 	if err != nil {
 		return nil, err
 	}

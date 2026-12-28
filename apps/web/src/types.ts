@@ -115,8 +115,12 @@ export interface VetoEntry {
   action: VetoActionType
 }
 
+/** Who bans when in a best of one. */
+export type VetoOrder = 'alternate' | 'esl' | 'major'
+
 export interface VetoChallengeInput {
   format: VetoFormat
+  order: VetoOrder
   teamA: string
   teamB: string
 }
@@ -454,4 +458,74 @@ export interface TeamDossier {
   rotations: { site: 'A' | 'B'; helped: RoundShare; delay: RoundTiming }[]
   utility: DossierHabit[]
   players: DossierPlayer[]
+}
+
+export interface PlannedMatchInput {
+  opponentId: string
+  scheduledAt: string
+  format: VetoFormat
+  vetoOrder: VetoOrder
+  /** Whether the team makes the first move of the veto. */
+  startsVeto: boolean
+  /** Maps to play, in order. Empty until they are known. */
+  maps: string[]
+}
+
+export interface PlannedMatch extends PlannedMatchInput {
+  id: string
+  teamId: string
+  teamName: string
+  opponentName: string
+  /** What the signed-in person can do with it. */
+  role: TeamRole
+}
+
+export interface MatchInstruction {
+  side: Side
+  text: string
+  /** Null until the debrief. */
+  followed: boolean | null
+}
+
+export interface MapPlan {
+  mapName: string
+  own: TeamRecord
+  opponent: TeamRecord
+  /** From -100 to 100, above 0 when the map suits the team more than its opponent. */
+  edge: number
+}
+
+/** What a team usually does against what it did in a match. */
+export type MatchComparison = {
+  side: Side
+  /** Rounds are positions in `expectedRounds` and `playedRounds`. */
+  expected: RoundShare
+  played: RoundShare
+} & (
+  | { topic: 'site'; site: 'A' | 'B' }
+  | { topic: 'utility'; kind: GrenadeKind; zone: string; earliestSeconds: number; latestSeconds: number }
+  | { topic: 'setup'; player: string; zone: string }
+)
+
+export interface PlayedMap {
+  demoId: string
+  mapName: string
+  playedAt: string
+  ownScore: number
+  opponentScore: number
+  report: { expectedRounds: RoundReference[]; playedRounds: RoundReference[]; comparisons: MatchComparison[] }
+}
+
+export interface MatchPreparation extends PlannedMatch {
+  opponentRoster: number
+  opponentMatches: number
+  ownMatches: number
+  /** Opponent matches from which its tendencies mean something. */
+  wantedMatches: number
+  /** Best for the team first. */
+  mapPlans: MapPlan[]
+  /** Null when the order of bans does not fit the map pool. */
+  veto: { steps: { action: VetoActionType; ours: boolean; mapName: string }[]; remaining: string } | null
+  instructions: MatchInstruction[]
+  played: PlayedMap[]
 }

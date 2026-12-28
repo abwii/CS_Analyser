@@ -14,13 +14,13 @@ const maxTeamNameLength = 40
 type Session struct {
 	mu        sync.Mutex
 	state     State
-	sequence  []ActionType
+	steps     []Step
 	stepIndex int
 	clients   map[*Client]struct{}
 	createdAt time.Time
 }
 
-func newSession(format Format, teamA, teamB string, maps []string) (*Session, error) {
+func newSession(format Format, order Order, teamA, teamB string, maps []string) (*Session, error) {
 	if teamA == "" || teamB == "" {
 		return nil, ErrEmptyTeamName
 	}
@@ -44,7 +44,7 @@ func newSession(format Format, teamA, teamB string, maps []string) (*Session, er
 		seen[m] = struct{}{}
 	}
 
-	sequence, err := buildSequence(format, len(maps))
+	steps, err := Steps(format, order, len(maps))
 	if err != nil {
 		return nil, err
 	}
@@ -59,21 +59,26 @@ func newSession(format Format, teamA, teamB string, maps []string) (*Session, er
 			TeamA:         teamA,
 			TeamB:         teamB,
 			AvailableMaps: availableMaps,
-			CurrentTurn:   teamA,
 			History:       []VetoEntry{},
 		},
-		sequence:  sequence,
+		steps:     steps,
 		clients:   make(map[*Client]struct{}),
 		createdAt: time.Now(),
 	}
-	session.finalizeIfDone()
+	session.prepareNextStep()
 
 	return session, nil
 }
 
-func (s *Session) finalizeIfDone() {
-	if s.stepIndex < len(s.sequence) {
-		s.state.NextAction = s.sequence[s.stepIndex]
+// prepareNextStep names who acts next, or closes the veto.
+func (s *Session) prepareNextStep() {
+	if s.stepIndex < len(s.steps) {
+		step := s.steps[s.stepIndex]
+		s.state.NextAction = step.Action
+		s.state.CurrentTurn = s.state.TeamB
+		if step.First {
+			s.state.CurrentTurn = s.state.TeamA
+		}
 		return
 	}
 	if len(s.state.AvailableMaps) == 1 {
@@ -137,7 +142,7 @@ func (s *Session) ApplyAction(team string, action ActionType, mapName string) er
 		s.mu.Unlock()
 		return ErrNotYourTurn
 	}
-	if s.sequence[s.stepIndex] != action {
+	if s.steps[s.stepIndex].Action != action {
 		s.mu.Unlock()
 		return ErrWrongActionType
 	}
@@ -158,13 +163,7 @@ func (s *Session) ApplyAction(team string, action ActionType, mapName string) er
 	s.state.History = append(s.state.History, VetoEntry{Team: team, Map: mapName, Action: action})
 	s.stepIndex++
 
-	if team == s.state.TeamA {
-		s.state.CurrentTurn = s.state.TeamB
-	} else {
-		s.state.CurrentTurn = s.state.TeamA
-	}
-
-	s.finalizeIfDone()
+	s.prepareNextStep()
 
 	snapshot := copyState(s.state)
 	clients := make([]*Client, 0, len(s.clients))

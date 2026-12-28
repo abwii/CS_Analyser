@@ -157,18 +157,11 @@ func Build(data matchdata.Dataset) Dossier {
 	d := Dossier{
 		Matches:   data.Demos(),
 		MinSample: MinSample,
-		Rounds:    make([]Round, 0, len(data.Rounds)),
 		T:         []BuyPlan{},
 		CT:        []BuyPlan{},
 	}
-	a := analysis{Dataset: data, attacks: make([]*matchdata.Attack, len(data.Rounds))}
-	for i, round := range data.Rounds {
-		a.attacks[i] = round.Attack()
-		d.Rounds = append(d.Rounds, Round{
-			DemoID: strconv.FormatInt(round.DemoID, 10), Round: round.Number, PlayedAt: round.PlayedAt, MatchType: round.MatchType,
-			Side: round.Side, Buy: round.Buy, EnemyBuy: round.EnemyBuy, Won: round.Won, Duration: round.Duration,
-		})
-	}
+	a := analyse(data)
+	d.Rounds = references(data)
 	for _, buy := range buys {
 		if rounds := a.where(matchdata.T, buy); len(rounds) > 0 {
 			d.T = append(d.T, BuyPlan{Buy: buy, Rounds: rounds, Won: a.won(rounds), Sites: a.sites(rounds), Zones: []ZoneShare{}})
@@ -188,6 +181,25 @@ type analysis struct {
 	matchdata.Dataset
 	// attacks are those of the T team of each round, whichever team it is.
 	attacks []*matchdata.Attack
+}
+
+func analyse(data matchdata.Dataset) analysis {
+	a := analysis{Dataset: data, attacks: make([]*matchdata.Attack, len(data.Rounds))}
+	for i, round := range data.Rounds {
+		a.attacks[i] = round.Attack()
+	}
+	return a
+}
+
+func references(data matchdata.Dataset) []Round {
+	rounds := make([]Round, 0, len(data.Rounds))
+	for _, round := range data.Rounds {
+		rounds = append(rounds, Round{
+			DemoID: strconv.FormatInt(round.DemoID, 10), Round: round.Number, PlayedAt: round.PlayedAt, MatchType: round.MatchType,
+			Side: round.Side, Buy: round.Buy, EnemyBuy: round.EnemyBuy, Won: round.Won, Duration: round.Duration,
+		})
+	}
+	return rounds
 }
 
 // where lists the rounds played on a side, with a buy unless it is empty.
