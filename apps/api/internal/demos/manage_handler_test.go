@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"testing"
 
 	"github.com/aws/aws-sdk-go-v2/service/s3"
@@ -55,18 +56,21 @@ func TestReprocessEnqueuesTheStoredFile(t *testing.T) {
 	}
 }
 
-func TestDeleteRemovesTheDemoAndItsFile(t *testing.T) {
+func TestDeleteRemovesTheDemoAndItsFiles(t *testing.T) {
 	pool := testdb.New(t)
 	id := insertDemo(t, pool, "k1")
 	kept := insertDemo(t, pool, "k2")
+	if _, err := pool.Exec(context.Background(), "UPDATE demos SET replay_key = 'replays/r1' WHERE id = $1", id); err != nil {
+		t.Fatal(err)
+	}
 	storage := &fakeStorage{err: errors.New("storage down")}
 	handler := NewDeleteHandler(pool, storage)
 
 	if code := call(handler, id); code != http.StatusNoContent {
 		t.Fatalf("expected 204, got %d", code)
 	}
-	if len(storage.deleted) != 1 || storage.deleted[0] != "b/k1" {
-		t.Fatalf("expected only b/k1 to be deleted, got %v", storage.deleted)
+	if !slices.Equal(storage.deleted, []string{"b/k1", "b/replays/r1"}) {
+		t.Fatalf("expected the demo and its replay to be deleted, got %v", storage.deleted)
 	}
 	var left string
 	if err := pool.QueryRow(context.Background(), "SELECT string_agg(id::text, ',') FROM demos").Scan(&left); err != nil || left != kept {

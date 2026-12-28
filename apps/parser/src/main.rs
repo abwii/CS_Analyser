@@ -144,8 +144,16 @@ async fn parse_and_save(
     }
 
     let player_stats = stats::compute_player_stats(&data.match_events);
-    let demo_id =
-        db::save_demo(pool, &upload.bucket, &upload.key, &fingerprint, &data, &player_stats).await?;
+    // Named after its content, so that the file in use is never overwritten.
+    let replay_key = format!("replays/{}", uploads::fingerprint(&data.replay.bytes));
+    storage::upload(s3_client, &upload.bucket, &replay_key, data.replay.bytes.clone()).await?;
+    let demo = db::DemoFile { bucket: &upload.bucket, key: &upload.key, fingerprint: &fingerprint, replay_key: &replay_key };
+    let saved = db::save_demo(pool, &demo, &data, &player_stats).await?;
+    if let Some(key) = saved.previous_replay_key.filter(|previous| *previous != replay_key) {
+        if let Err(err) = storage::delete(s3_client, &upload.bucket, &key).await {
+            eprintln!("failed to delete previous replay {key}: {err}");
+        }
+    }
 
     if let Err(err) =
         cache::invalidate_player_profiles(redis_client, player_stats.iter().map(|s| s.player_id)).await
@@ -153,5 +161,5 @@ async fn parse_and_save(
         eprintln!("failed to invalidate player profile cache: {err}");
     }
 
-    Ok(Outcome { status: Status::Processed { demo_id }, map_name: data.map_name, player_count: player_stats.len() })
+    Ok(Outcome { status: Status::Processed { demo_id: saved.demo_id }, map_name: data.map_name, player_count: player_stats.len() })
 }

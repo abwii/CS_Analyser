@@ -67,7 +67,7 @@ function UtilityTable({ habits, onShow }: { habits: DossierHabit[]; onShow: Show
               {formatClock(habit.earliestSeconds)} to {formatClock(habit.latestSeconds)}
             </td>
             <td className={CELL}>
-              <ShareFigure share={habit.share} title={title} onShow={onShow} />
+              <ShareFigure share={habit.share} title={title} seconds={habit.earliestSeconds - 3} onShow={onShow} />
             </td>
           </tr>
         )
@@ -82,7 +82,7 @@ function TeamDossierPage() {
   const [types, setTypes] = useState('')
   const [maps, setMaps] = useState<TeamMapRecord[]>([])
   const [dossier, setDossier] = useState<TeamDossier | null>(null)
-  const [shown, setShown] = useState<{ title: string; rounds: number[] } | null>(null)
+  const [shown, setShown] = useState<{ title: string; rounds: number[]; seconds?: number } | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -112,7 +112,7 @@ function TeamDossierPage() {
     return <div className="p-8 text-sm text-slate-400">Loading dossier</div>
   }
 
-  const show: ShowRounds = (title, rounds) => setShown({ title, rounds })
+  const show: ShowRounds = (title, rounds, seconds) => setShown({ title, rounds, seconds })
   const map = formatMapName(dossier.mapName)
 
   return (
@@ -310,7 +310,12 @@ function TeamDossierPage() {
       </div>
 
       {shown && (
-        <RoundsDialog title={shown.title} rounds={shown.rounds.map((index) => dossier.rounds[index])} onClose={() => setShown(null)} />
+        <RoundsDialog
+          title={shown.title}
+          rounds={shown.rounds.map((index) => dossier.rounds[index])}
+          seconds={shown.seconds}
+          onClose={() => setShown(null)}
+        />
       )}
     </div>
   )

@@ -10,12 +10,14 @@ use crate::spatial::{PositionEvent, Team, Vec3, TICK_RATE};
 use crate::stats::PlayerId;
 
 /// Events to request from the demo, on top of `player_hurt` and `player_death`.
-pub const GRENADE_EVENTS: [&str; 6] = [
+pub const GRENADE_EVENTS: [&str; 8] = [
     "weapon_fire",
     "smokegrenade_detonate",
     "flashbang_detonate",
     "hegrenade_detonate",
     "inferno_startburn",
+    "smokegrenade_expired",
+    "inferno_expire",
     "player_blind",
 ];
 
@@ -64,6 +66,8 @@ pub struct Grenade {
     pub thrown: Option<Spot>,
     /// None when it never went off.
     pub landed: Option<Spot>,
+    /// When the smoke or the fire was gone, in seconds like the rest.
+    pub expired_seconds: Option<f64>,
     /// Health taken from enemies.
     pub damage: i64,
     pub blinds: Vec<Blind>,
@@ -107,7 +111,7 @@ pub fn extract_grenades(
             continue;
         }
         let queue = in_flight.entry((thrower_id, kind)).or_default();
-        let empty = Grenade { round: round.number, kind, thrower_id, team, thrown: None, landed: None, damage: 0, blinds: vec![] };
+        let empty = Grenade { round: round.number, kind, thrower_id, team, thrown: None, landed: None, expired_seconds: None, damage: 0, blinds: vec![] };
 
         if is_throw {
             let mut spot = match spot(event, round, ["user_X", "user_Y", "user_Z"]) {
@@ -148,6 +152,7 @@ pub fn extract_grenades(
         landed.entity_id = field_i64(&event.fields, "entityid");
     }
 
+    add_expiries(&mut tracked, &events);
     add_blinds(&mut tracked, &events, timeline);
     add_damage(&mut tracked, &events, timeline);
     tracked.into_iter().map(|tracked| tracked.grenade).collect()
@@ -196,6 +201,25 @@ fn closest_callout(spot: &Vec3, positions: &[PositionEvent]) -> Option<String> {
         .filter(|(distance, _)| *distance <= MAX_CALLOUT_DISTANCE.powi(2))
         .min_by(|(a, _), (b, _)| a.total_cmp(b))
         .and_then(|(_, p)| p.callout.clone())
+}
+
+fn add_expiries(tracked: &mut [Tracked], events: &[&GameEvent]) {
+    for event in events {
+        let kind = match event.name.as_str() {
+            "smokegrenade_expired" => GrenadeKind::Smoke,
+            "inferno_expire" => GrenadeKind::Molotov,
+            _ => continue,
+        };
+        let entity_id = field_i64(&event.fields, "entityid");
+        // The game reuses the identifier of a grenade once it is gone.
+        let source = tracked.iter_mut().filter(|t| t.grenade.kind == kind && t.entity_id == entity_id).rev();
+        let source = source.into_iter().find(|t| t.landed_tick.is_some_and(|landed| landed <= event.tick));
+        if let Some(Tracked { grenade, landed_tick: Some(landed_tick), .. }) = source {
+            let lasted = (event.tick - *landed_tick) as f64 / TICK_RATE as f64;
+            let landed = grenade.landed.as_ref().map(|landed| landed.seconds);
+            grenade.expired_seconds = grenade.expired_seconds.or(landed.map(|landed| landed + lasted));
+        }
+    }
 }
 
 fn add_blinds(tracked: &mut [Tracked], events: &[&GameEvent], timeline: &Timeline) {
@@ -413,6 +437,21 @@ mod tests {
         assert_eq!(grenades.len(), 1);
         assert_eq!(grenades[0].kind, GrenadeKind::Smoke);
         assert_eq!(grenades[0].landed.as_ref().unwrap().seconds, 103.75);
+    }
+
+    #[test]
+    fn a_smoke_lasts_until_the_game_removes_it() {
+        let expired = |tick, entity| event("smokegrenade_expired", tick, vec![("entityid", Variant::I32(entity))]);
+        let events = [
+            throw(100, "weapon_smokegrenade", 1.0),
+            landing("smokegrenade_detonate", 164, 1.0),
+            expired(1444, 164),
+            // Same entity number, reused later on.
+            expired(5000, 164),
+        ];
+
+        let grenades = extract_grenades(&timeline(), &events, &[]);
+        assert_eq!(grenades[0].expired_seconds, Some(22.5625));
     }
 
     #[test]

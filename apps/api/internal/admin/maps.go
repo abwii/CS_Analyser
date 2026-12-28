@@ -4,13 +4,14 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"log"
 	"net/http"
 	"strconv"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/wbach/cs-analyser/apps/api/internal/radar"
 )
 
 // WorldBounds is the manual world-to-pixel calibration for a map's radar
@@ -29,6 +30,9 @@ type CompetitiveMap struct {
 	Active   bool         `json:"active"`
 	ImageURL string       `json:"imageUrl,omitempty"`
 	Bounds   *WorldBounds `json:"bounds,omitempty"`
+	// HasLowerLevel asks for a second image, of the level below.
+	HasLowerLevel bool   `json:"hasLowerLevel"`
+	LowerImageURL string `json:"lowerImageUrl,omitempty"`
 }
 
 type mapInput struct {
@@ -36,7 +40,7 @@ type mapInput struct {
 	Active bool   `json:"active"`
 }
 
-const mapColumns = "id, name, active, image_key, bounds_min_x, bounds_max_x, bounds_min_y, bounds_max_y"
+const mapColumns = "id, name, active, image_key, lower_image_key, bounds_min_x, bounds_max_x, bounds_min_y, bounds_max_y"
 
 // mapRow mirrors mapColumns; image/bounds fields are nullable since a map
 // may not have a radar image or calibration yet.
@@ -45,6 +49,7 @@ type mapRow struct {
 	Name     string
 	Active   bool
 	ImageKey *string
+	LowerKey *string
 	MinX     *float64
 	MaxX     *float64
 	MinY     *float64
@@ -52,9 +57,17 @@ type mapRow struct {
 }
 
 func (row mapRow) toCompetitiveMap(publicBaseURL string) CompetitiveMap {
-	m := CompetitiveMap{ID: strconv.FormatInt(row.ID, 10), Name: row.Name, Active: row.Active}
+	m := CompetitiveMap{
+		ID:            strconv.FormatInt(row.ID, 10),
+		Name:          row.Name,
+		Active:        row.Active,
+		HasLowerLevel: radar.HasLowerLevel(row.Name),
+	}
 	if row.ImageKey != nil && *row.ImageKey != "" {
-		m.ImageURL = fmt.Sprintf("%s/maps/%s/image", publicBaseURL, m.ID)
+		m.ImageURL = radar.ImageURL(publicBaseURL, row.ID, false)
+	}
+	if row.LowerKey != nil && *row.LowerKey != "" {
+		m.LowerImageURL = radar.ImageURL(publicBaseURL, row.ID, true)
 	}
 	if row.MinX != nil && row.MaxX != nil && row.MinY != nil && row.MaxY != nil {
 		m.Bounds = &WorldBounds{MinX: *row.MinX, MaxX: *row.MaxX, MinY: *row.MinY, MaxY: *row.MaxY}
@@ -64,7 +77,7 @@ func (row mapRow) toCompetitiveMap(publicBaseURL string) CompetitiveMap {
 
 func scanMapRow(scan func(dest ...interface{}) error) (mapRow, error) {
 	var row mapRow
-	err := scan(&row.ID, &row.Name, &row.Active, &row.ImageKey, &row.MinX, &row.MaxX, &row.MinY, &row.MaxY)
+	err := scan(&row.ID, &row.Name, &row.Active, &row.ImageKey, &row.LowerKey, &row.MinX, &row.MaxX, &row.MinY, &row.MaxY)
 	return row, err
 }
 

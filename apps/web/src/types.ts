@@ -18,6 +18,9 @@ export interface CompetitiveMap {
   active: boolean
   imageUrl?: string
   bounds?: WorldBounds
+  /** Such a map needs a second radar image. */
+  hasLowerLevel: boolean
+  lowerImageUrl?: string
 }
 
 export interface Team {
@@ -528,4 +531,87 @@ export interface MatchPreparation extends PlannedMatch {
   veto: { steps: { action: VetoActionType; ours: boolean; mapName: string }[]; remaining: string } | null
   instructions: MatchInstruction[]
   played: PlayedMap[]
+}
+
+/** How a round of a demo went. */
+export interface DemoRound {
+  round: number
+  durationSeconds: number
+  winner: Side | null
+  endReason: string | null
+  bomb: { site: string | null; plantedSeconds: number; defusedSeconds: number | null } | null
+  t: { buy: Buy; equipment: number; money: number }
+  ct: { buy: Buy; equipment: number; money: number }
+}
+
+/** What does not change from one round of a replay to the next. */
+export interface DemoReplay {
+  map: {
+    name: string
+    imageUrl: string
+    bounds: WorldBounds | null
+    lower: { belowZ: number; imageUrl: string } | null
+  }
+  playedAt: string
+  matchType: MatchType
+  players: { steamid: string; name: string }[]
+  rounds: DemoRound[]
+  /** False for a demo processed before replays existed. */
+  available: boolean
+  /** Where players walked, when there is no radar image. */
+  ground: [number, number, number][]
+}
+
+export interface ReplaySpot {
+  seconds: number
+  x: number
+  y: number
+  z: number
+}
+
+/** One round as the worker wrote it. Series hold the difference with the previous value. */
+export interface RoundReplayFile {
+  round: number
+  framesPerSecond: number
+  frameCount: number
+  weapons: string[]
+  players: {
+    steamid: string
+    side: Side
+    /** Frame of the first value. */
+    from: number
+    x: number[]
+    y: number[]
+    z: number[]
+    yaw: number[]
+    health: number[]
+    /** Positions in `weapons`. */
+    weapon: number[]
+  }[]
+  kills: {
+    seconds: number
+    attacker: string | null
+    victim: string
+    assister: string | null
+    flashAssist: boolean
+    weapon: string | null
+    headshot: boolean
+  }[]
+  grenades: {
+    kind: GrenadeKind
+    thrower: string
+    side: Side
+    thrown: ReplaySpot | null
+    landed: ReplaySpot | null
+    /** When the smoke or the fire is gone. */
+    endedSeconds: number | null
+    path: { from: number; x: number[]; y: number[]; z: number[] } | null
+    blinds: { steamid: string; seconds: number }[]
+  }[]
+  bomb: {
+    seconds: number
+    state: 'carried' | 'dropped' | 'planted' | 'defused' | 'exploded'
+    steamid: string | null
+    position: [number, number, number] | null
+  }[]
 }

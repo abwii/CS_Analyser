@@ -1,4 +1,6 @@
 import { useEffect, useRef } from 'react'
+import { Link } from 'react-router-dom'
+import { replayPath } from '../lib/replay'
 import { BUY_LABELS, SIDE_LABELS, formatClock } from '../lib/rounds'
 import { MATCH_TYPE_LABELS } from '../lib/matchTypes'
 import type { RoundReference } from '../types'
@@ -6,11 +8,13 @@ import type { RoundReference } from '../types'
 interface RoundsDialogProps {
   title: string
   rounds: RoundReference[]
+  /** Moment of the round to watch, in seconds. Defaults to its start. */
+  seconds?: number
   onClose: () => void
 }
 
 /** The rounds a figure comes from. */
-export function RoundsDialog({ title, rounds, onClose }: RoundsDialogProps) {
+export function RoundsDialog({ title, rounds, seconds, onClose }: RoundsDialogProps) {
   const dialog = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
@@ -45,6 +49,7 @@ export function RoundsDialog({ title, rounds, onClose }: RoundsDialogProps) {
             <th className="px-4 py-2 font-medium">Against</th>
             <th className="px-4 py-2 font-medium">Result</th>
             <th className="px-4 py-2 font-medium">Length</th>
+            <th className="px-4 py-2 font-medium">Replay</th>
           </tr>
         </thead>
         <tbody>
@@ -59,6 +64,11 @@ export function RoundsDialog({ title, rounds, onClose }: RoundsDialogProps) {
               <td className="px-4 py-2">{BUY_LABELS[round.enemyBuy]}</td>
               <td className={`px-4 py-2 ${round.won ? 'text-emerald-700' : 'text-red-700'}`}>{round.won ? 'Won' : 'Lost'}</td>
               <td className="px-4 py-2">{formatClock(round.durationSeconds)}</td>
+              <td className="px-4 py-2">
+                <Link to={replayPath(round.demoId, round.round, seconds)} className="underline">
+                  Watch
+                </Link>
+              </td>
             </tr>
           ))}
         </tbody>

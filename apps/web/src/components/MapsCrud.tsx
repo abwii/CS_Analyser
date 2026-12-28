@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createMap, deleteMap, fetchMaps, updateMap, updateMapCalibration, uploadMapImage } from '../api/maps'
+import type { MapLevel } from '../api/maps'
 import type { CompetitiveMap } from '../types'
 
 interface EditState {
@@ -38,7 +39,7 @@ export function MapsCrud() {
 
   const [calibrating, setCalibrating] = useState<CalibrationState | null>(null)
   const [calibrationError, setCalibrationError] = useState<string | null>(null)
-  const [uploadingImageId, setUploadingImageId] = useState<string | null>(null)
+  const [uploadingImage, setUploadingImage] = useState<{ mapId: string; level: MapLevel } | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   function loadMaps() {
@@ -98,22 +99,21 @@ export function MapsCrud() {
     setCalibrating(toCalibrationState(map))
   }
 
-  function handleImageButtonClick(mapId: string) {
-    setUploadingImageId(mapId)
+  function handleImageButtonClick(mapId: string, level: MapLevel) {
+    setUploadingImage({ mapId, level })
     fileInputRef.current?.click()
   }
 
   function handleImageSelected(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
-    const mapId = uploadingImageId
     event.target.value = ''
-    if (!file || !mapId) {
+    if (!file || !uploadingImage) {
       return
     }
-    uploadMapImage(mapId, file)
+    uploadMapImage(uploadingImage.mapId, uploadingImage.level, file)
       .then(loadMaps)
       .catch((err: unknown) => setCalibrationError(err instanceof Error ? err.message : 'failed to upload radar image'))
-      .finally(() => setUploadingImageId(null))
+      .finally(() => setUploadingImage(null))
   }
 
   function handleSaveCalibration() {
@@ -231,9 +231,6 @@ export function MapsCrud() {
                       <span className={`h-2.5 w-2.5 rounded-full ${map.active ? 'bg-emerald-500' : 'bg-slate-300'}`} />
                     )}
                     <span className="text-sm text-slate-800">{map.name}</span>
-                    {map.imageUrl && !map.bounds && (
-                      <span className="text-xs text-amber-600">image set, needs calibration</span>
-                    )}
                   </div>
                   <div className="flex gap-2">
                     <button
@@ -269,18 +266,26 @@ export function MapsCrud() {
                 <div className="flex items-center gap-3">
                   <button
                     type="button"
-                    onClick={() => handleImageButtonClick(map.id)}
-                    disabled={uploadingImageId === map.id}
-                    className="rounded border border-slate-300 px-3 py-1 text-xs text-slate-700 disabled:opacity-40"
+                    onClick={() => handleImageButtonClick(map.id, 'upper')}
+                    className="rounded border border-slate-300 px-3 py-1 text-xs text-slate-700"
                   >
-                    {uploadingImageId === map.id ? 'Uploading...' : map.imageUrl ? 'Replace radar image' : 'Upload radar image'}
+                    {map.imageUrl ? 'Replace radar image' : 'Upload radar image'}
                   </button>
+                  {map.hasLowerLevel && (
+                    <button
+                      type="button"
+                      onClick={() => handleImageButtonClick(map.id, 'lower')}
+                      className="rounded border border-slate-300 px-3 py-1 text-xs text-slate-700"
+                    >
+                      {map.lowerImageUrl ? 'Replace lower level image' : 'Upload lower level image'}
+                    </button>
+                  )}
                   <span className="text-xs text-slate-400">PNG, JPEG or WebP, up to 8 MiB</span>
                 </div>
 
                 <p className="text-xs text-slate-500">
-                  World-to-pixel bounds: the game (X, Y) coordinates that map to the radar image's edges, so player
-                  positions project onto the actual image instead of an auto-fit box.
+                  Game coordinates of the edges of the image. Leave them empty for a standard radar image of a map of the
+                  game, whose coordinates are known.
                 </p>
 
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">

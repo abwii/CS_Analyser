@@ -154,6 +154,8 @@ func main() {
 	mux.Handle("PUT /demos/{id}/teams", guard.ManageDemo(demos.NewUpdateTeamsHandler(pool)))
 	mux.Handle("GET /demos/{id}/rounds", guard.ReadDemo(demos.NewRoundsHandler(pool)))
 	mux.Handle("GET /demos/{id}/grenades", guard.ReadDemo(demos.NewGrenadesHandler(pool)))
+	mux.Handle("GET /demos/{id}/replay", guard.ReadDemo(demos.NewReplayHandler(pool, cfg.PublicBaseURL)))
+	mux.Handle("GET /demos/{id}/replay/rounds/{round}", guard.ReadDemo(demos.NewRoundReplayHandler(pool, s3Client)))
 	mux.HandleFunc("GET /maps/{id}/image", admin.NewMapImageHandler(pool, s3Client, cfg.Bucket))
 	mux.Handle("/admin/", auth.RequireAuth(cfg.JWTSecret, auth.ScopeAdmin)(adminMux))
 

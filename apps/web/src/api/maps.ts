@@ -22,8 +22,10 @@ export function deleteMap(id: string): Promise<void> {
   return apiDelete(`/admin/maps/${id}`)
 }
 
-export function uploadMapImage(id: string, file: File): Promise<CompetitiveMap> {
-  return apiUpload<CompetitiveMap>(`/admin/maps/${id}/image`, file)
+export type MapLevel = 'upper' | 'lower'
+
+export function uploadMapImage(id: string, level: MapLevel, file: File): Promise<CompetitiveMap> {
+  return apiUpload<CompetitiveMap>(`/admin/maps/${id}/image?level=${level}`, file)
 }
 
 export function updateMapCalibration(id: string, bounds: WorldBounds): Promise<CompetitiveMap> {
