@@ -80,6 +80,25 @@ func Build(data matchdata.Dataset, strats []string) Report {
 	return report
 }
 
+// IDs lists every measure.
+func IDs() []ID {
+	ids := make([]ID, 0, len(usual))
+	for _, known := range usual {
+		ids = append(ids, known.id)
+	}
+	return ids
+}
+
+// Measures counts what a team did in some rounds, by measure.
+func Measures(rounds []*matchdata.Round) map[ID]Measure {
+	found, _ := measureAll(rounds)
+	list := make(map[ID]Measure, len(found))
+	for id, measure := range found {
+		list[id] = *measure
+	}
+	return list
+}
+
 // gap is how far a measure is from the usual one, in standard errors: the same
 // difference says more over many rounds.
 func gap(measure Measure) float64 {

@@ -10,6 +10,7 @@ import { JoinTeamPage } from './pages/JoinTeamPage'
 import TeamPage from './pages/TeamPage'
 import ReplayPage from './pages/ReplayPage'
 import ReviewPage from './pages/ReviewPage'
+import TrainingPage from './pages/TrainingPage'
 import TeamsPage from './pages/TeamsPage'
 import TeamScoutingPage from './pages/TeamScoutingPage'
 import TeamDossierPage from './pages/TeamDossierPage'
@@ -43,6 +44,7 @@ function App() {
         <Route path="/teams/:teamId" element={<TeamPage />} />
         <Route path="/teams/:teamId/scouting" element={<TeamScoutingPage />} />
         <Route path="/teams/:teamId/dossier/:mapName" element={<TeamDossierPage />} />
+        <Route path="/teams/:teamId/training" element={<TrainingPage />} />
         <Route path="/teams/:teamId/openings/:mapName" element={<OpeningsPage />} />
         <Route path="/teams/:teamId/strats" element={<StratBookPage />} />
         <Route path="/teams/:teamId/strats/sheet" element={<StratSheetPage />} />

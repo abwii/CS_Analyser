@@ -1,6 +1,18 @@
 import { apiDelete, apiGet, apiSend } from './client'
 import { getSteamToken } from '../lib/auth'
-import type { JoinedTeam, Team, TeamDashboard, TeamDossier, TeamInvite, TeamMember, TeamRole, TeamScouting, Teamwork } from '../types'
+import type {
+  GoalInput,
+  JoinedTeam,
+  Progress,
+  Team,
+  TeamDashboard,
+  TeamDossier,
+  TeamInvite,
+  TeamMember,
+  TeamRole,
+  TeamScouting,
+  Teamwork,
+} from '../types'
 
 export interface TeamInput {
   name: string
@@ -60,4 +72,17 @@ export function createInvite(id: string, role: TeamRole): Promise<TeamInvite> {
 /** Joins with the Steam account, even when an administrator is also signed in. */
 export function joinTeam(token: string): Promise<JoinedTeam> {
   return apiSend<JoinedTeam>(`/invites/${token}`, 'POST', undefined, getSteamToken())
+}
+
+/** Curves and goals of a team, or of one of its players. */
+export function fetchProgress(id: string, playerId: string): Promise<Progress> {
+  return apiGet<Progress>(`/teams/${id}/progress${playerId ? `?player=${playerId}` : ''}`)
+}
+
+export function createGoal(id: string, goal: GoalInput & { playerId: string }): Promise<{ id: string }> {
+  return apiSend<{ id: string }>(`/teams/${id}/goals`, 'POST', goal)
+}
+
+export function deleteGoal(id: string, goalId: string): Promise<void> {
+  return apiDelete(`/teams/${id}/goals/${goalId}`)
 }

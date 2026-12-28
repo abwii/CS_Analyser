@@ -28,6 +28,7 @@ import (
 	"github.com/wbach/cs-analyser/apps/api/internal/health"
 	"github.com/wbach/cs-analyser/apps/api/internal/players"
 	"github.com/wbach/cs-analyser/apps/api/internal/preparation"
+	"github.com/wbach/cs-analyser/apps/api/internal/progress"
 	"github.com/wbach/cs-analyser/apps/api/internal/review"
 	"github.com/wbach/cs-analyser/apps/api/internal/steamauth"
 	"github.com/wbach/cs-analyser/apps/api/internal/strats"
@@ -148,6 +149,9 @@ func main() {
 	mux.Handle("POST /teams/{id}/strats/starter", guard.ManageTeam(strats.NewStarterHandler(pool)))
 	mux.Handle("GET /teams/{id}/strats/recognition", demosRateLimiter.Middleware(guard.ReadTeam(strats.NewRecognitionHandler(pool))))
 	mux.Handle("GET /teams/{id}/teamwork", demosRateLimiter.Middleware(guard.ReadTeam(teamwork.NewHandler(pool))))
+	mux.Handle("GET /teams/{id}/progress", demosRateLimiter.Middleware(guard.ReadTeam(progress.NewHandler(pool))))
+	mux.Handle("POST /teams/{id}/goals", guard.ManageTeam(progress.NewCreateGoalHandler(pool)))
+	mux.Handle("DELETE /teams/{id}/goals/{goalId}", guard.ManageTeam(progress.NewDeleteGoalHandler(pool)))
 	mux.Handle("GET /teams/{id}/openings", demosRateLimiter.Middleware(guard.ReadTeam(strats.NewExplorerHandler(pool))))
 	mux.Handle("POST /teams/{id}/strats/group", guard.ManageTeam(strats.NewGroupHandler(pool)))
 	mux.Handle("GET /teams/{id}/strats/accuracy", demosRateLimiter.Middleware(guard.ReadTeam(strats.NewAccuracyHandler(pool))))

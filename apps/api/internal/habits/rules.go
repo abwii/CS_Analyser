@@ -134,8 +134,10 @@ type rule struct {
 	goodLabel string
 	badLabel  string
 	good, bad float64
-	// measure returns false when the sample is too small to judge.
-	measure func(Sample) (float64, bool)
+	// min is the sample under which nothing is concluded, in what measure
+	// returns after the value: rounds, deaths, duels or flashes.
+	min     int
+	measure func(Sample) (value float64, of int)
 }
 
 const (
@@ -147,88 +149,82 @@ const (
 	minBuyRounds    = 8
 )
 
-func perRound(value func(Sample) float64) func(Sample) (float64, bool) {
-	return func(s Sample) (float64, bool) { return value(s), s.Rounds >= minRounds }
+func perRound(value func(Sample) float64) func(Sample) (float64, int) {
+	return func(s Sample) (float64, int) { return value(s), int(s.Rounds) }
 }
 
-func average(total, of, minOf int) (float64, bool) {
-	if of < minOf {
-		return 0, false
-	}
-	return float64(total) / float64(of), true
+func average(total, of int) (float64, int) {
+	return float64(total) / float64(max(1, of)), of
 }
 
-func percentage(part, total, minTotal int) (float64, bool) {
-	if total < minTotal {
-		return 0, false
-	}
-	return float64(part) / float64(total) * 100, true
+func percentage(part, of int) (float64, int) {
+	return float64(part) / float64(max(1, of)) * 100, of
 }
 
 var rules = []rule{
 	{
-		id: RuleKAST, unit: "%", good: 76, bad: 62,
+		id: RuleKAST, unit: "%", good: 76, bad: 62, min: minRounds,
 		goodLabel: "Contributes almost every round", badLabel: "Too many rounds without impact",
 		measure: perRound(func(s Sample) float64 { return s.KAST }),
 	},
 	{
-		id: RuleDamage, unit: "ADR", good: 85, bad: 60,
+		id: RuleDamage, unit: "ADR", good: 85, bad: 60, min: minRounds,
 		goodLabel: "High damage output", badLabel: "Low damage output",
 		measure: perRound(func(s Sample) float64 { return s.ADR }),
 	},
 	{
-		id: RuleSurvival, unit: "deaths per round", good: 0.58, bad: 0.8,
+		id: RuleSurvival, unit: "deaths per round", good: 0.58, bad: 0.8, min: minRounds,
 		goodLabel: "Stays alive", badLabel: "Dies too often",
 		measure: perRound(func(s Sample) float64 { return s.DPR }),
 	},
 	{
-		id: RuleTrades, unit: "%", good: 30, bad: 10,
+		id: RuleTrades, unit: "%", good: 30, bad: 10, min: minDeaths,
 		goodLabel: "Deaths get traded", badLabel: "Dies isolated from teammates",
-		measure: func(s Sample) (float64, bool) { return percentage(s.TradedDeaths, s.Deaths, minDeaths) },
+		measure: func(s Sample) (float64, int) { return percentage(s.TradedDeaths, s.Deaths) },
 	},
 	{
-		id: RuleOpenings, unit: "%", good: 60, bad: 35,
+		id: RuleOpenings, unit: "%", good: 60, bad: 35, min: minOpeningDuels,
 		goodLabel: "Wins opening duels", badLabel: "Loses opening duels",
-		measure: func(s Sample) (float64, bool) {
-			return percentage(s.OpeningKills, s.OpeningKills+s.OpeningDeaths, minOpeningDuels)
+		measure: func(s Sample) (float64, int) {
+			return percentage(s.OpeningKills, s.OpeningKills+s.OpeningDeaths)
 		},
 	},
 	{
-		id: RuleSetups, unit: "%", good: 35, bad: 65,
+		id: RuleSetups, unit: "%", good: 35, bad: 65, min: minSetupRounds,
 		goodLabel: "Varies CT positions", badLabel: "Predictable CT position",
-		measure: func(s Sample) (float64, bool) { return percentage(s.RepeatedSetups, s.SetupRounds, minSetupRounds) },
+		measure: func(s Sample) (float64, int) { return percentage(s.RepeatedSetups, s.SetupRounds) },
 	},
 	// The thresholds below leave out about the middle two thirds of 110 players
 	// measured on 11 real matches.
 	{
-		id: RuleFlashes, unit: "enemies blinded per flash", good: 0.7, bad: 0.15,
-		goodLabel: "Flashes blind enemies", badLabel: "Flashes blind nobody",
-		measure: func(s Sample) (float64, bool) { return average(s.EnemiesBlinded, s.Flashes, minFlashes) },
+		id: RuleFlashes, unit: "enemies blinded per flash", good: 0.95, bad: 0.45, min: minFlashes,
+		goodLabel: "Flashes blind enemies", badLabel: "Flashes blind few enemies",
+		measure: func(s Sample) (float64, int) { return average(s.EnemiesBlinded, s.Flashes) },
 	},
 	{
-		id: RuleFlashKills, unit: "%", good: 15, bad: 2,
+		id: RuleFlashKills, unit: "%", good: 15, bad: 2, min: minFlashes,
 		goodLabel: "Flashes lead to kills", badLabel: "Nobody follows the flashes",
-		measure: func(s Sample) (float64, bool) { return percentage(s.FlashKills, s.Flashes, minFlashes) },
+		measure: func(s Sample) (float64, int) { return percentage(s.FlashKills, s.Flashes) },
 	},
 	{
-		id: RuleTeamFlashes, unit: "teammates blinded per flash", good: 0, bad: 0.35,
-		goodLabel: "Never blinds teammates", badLabel: "Blinds teammates",
-		measure: func(s Sample) (float64, bool) { return average(s.TeammatesBlinded, s.Flashes, minFlashes) },
+		id: RuleTeamFlashes, unit: "teammates blinded per flash", good: 0.1, bad: 0.45, min: minFlashes,
+		goodLabel: "Flashes spare teammates", badLabel: "Blinds teammates",
+		measure: func(s Sample) (float64, int) { return average(s.TeammatesBlinded, s.Flashes) },
 	},
 	{
-		id: RuleUtilityDamage, unit: "utility damage per round", good: 7, bad: 1,
+		id: RuleUtilityDamage, unit: "utility damage per round", good: 7, bad: 1, min: minRounds,
 		goodLabel: "Grenades hurt", badLabel: "Little grenade damage",
-		measure: func(s Sample) (float64, bool) { return average(s.UtilityDamage, s.UtilityRounds, minRounds) },
+		measure: func(s Sample) (float64, int) { return average(s.UtilityDamage, s.UtilityRounds) },
 	},
 	{
-		id: RuleUnusedUtility, unit: "$ of grenades left at death", good: 200, bad: 450,
+		id: RuleUnusedUtility, unit: "$ of grenades left at death", good: 200, bad: 450, min: minDeaths,
 		goodLabel: "Uses their grenades", badLabel: "Dies with their grenades",
-		measure: func(s Sample) (float64, bool) { return average(s.UnusedUtility, s.UtilityDeaths, minDeaths) },
+		measure: func(s Sample) (float64, int) { return average(s.UnusedUtility, s.UtilityDeaths) },
 	},
 	{
-		id: RuleBuys, unit: "%", good: -1, bad: 10,
+		id: RuleBuys, unit: "%", good: -1, bad: 10, min: minBuyRounds,
 		badLabel: "Buys out of step with the team",
-		measure:  func(s Sample) (float64, bool) { return percentage(s.OddBuys, s.BuyRounds, minBuyRounds) },
+		measure:  func(s Sample) (float64, int) { return percentage(s.OddBuys, s.BuyRounds) },
 	},
 }
 
@@ -239,16 +235,55 @@ func rounds(positions []int) []int {
 	return positions
 }
 
+// higherIsBetter is false for the rules whose good threshold is below the bad
+// one.
+func (r rule) higherIsBetter() bool { return r.good > r.bad }
+
+// Value is what a rule measured, whether or not it makes a verdict.
+type Value struct {
+	Rule  RuleID  `json:"rule"`
+	Value float64 `json:"value"`
+	// Of is what it was measured on: rounds, deaths, duels or flashes.
+	Of int `json:"of"`
+}
+
+// Values measures every rule the sample has something for.
+func Values(sample Sample) []Value {
+	values := []Value{}
+	for _, r := range rules {
+		if value, of := r.measure(sample); of > 0 {
+			values = append(values, Value{r.id, value, of})
+		}
+	}
+	return values
+}
+
+// RuleInfo tells how to read the values of a rule.
+type RuleInfo struct {
+	ID             RuleID
+	Unit           string
+	HigherIsBetter bool
+	MinSample      int
+}
+
+// Rules lists every rule.
+func Rules() []RuleInfo {
+	infos := make([]RuleInfo, 0, len(rules))
+	for _, r := range rules {
+		infos = append(infos, RuleInfo{r.id, r.unit, r.higherIsBetter(), r.min})
+	}
+	return infos
+}
+
 // Evaluate applies every rule to a sample.
 func Evaluate(sample Sample) []Verdict {
 	verdicts := []Verdict{}
 	for _, r := range rules {
-		value, ok := r.measure(sample)
-		if !ok {
+		value, of := r.measure(sample)
+		if of < r.min {
 			continue
 		}
-		// For some metrics lower is better: good is then below bad.
-		higherIsBetter := r.good > r.bad
+		higherIsBetter := r.higherIsBetter()
 		switch {
 		case value == r.good || (value > r.good) == higherIsBetter:
 			verdicts = append(verdicts, Verdict{Rule: r.id, Kind: Good, Label: r.goodLabel, Value: value, Threshold: r.good, Unit: r.unit, Rounds: rounds(sample.marks[r.id].good)})
