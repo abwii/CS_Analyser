@@ -68,8 +68,9 @@ type HistoryPlayer struct {
 }
 
 type MatchDetails struct {
-	MatchID string   `json:"match_id"`
-	DemoURL []string `json:"demo_url"`
+	MatchID   string   `json:"match_id"`
+	DemoURL   []string `json:"demo_url"`
+	StartedAt int64    `json:"started_at"`
 }
 
 type matchHistoryResponse struct {

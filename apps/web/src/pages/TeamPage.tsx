@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { fetchTeamDashboard } from '../api/teams'
+import { MatchTypeFilter } from '../components/MatchTypeFilter'
 import { MetricsDashboard } from '../components/MetricsDashboard'
 import { RadarChart } from '../components/RadarChart'
 import { withAuth } from '../hoc/withAuth'
@@ -39,6 +40,7 @@ function TeamPage() {
   const { teamId } = useParams<{ teamId: string }>()
   const [dashboard, setDashboard] = useState<TeamDashboard | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [types, setTypes] = useState('')
   const [playerAId, setPlayerAId] = useState('')
   const [playerBId, setPlayerBId] = useState('')
 
@@ -47,7 +49,7 @@ function TeamPage() {
       return
     }
     let cancelled = false
-    fetchTeamDashboard(teamId)
+    fetchTeamDashboard(teamId, types)
       .then((data) => {
         if (!cancelled) {
           setDashboard(data)
@@ -64,7 +66,7 @@ function TeamPage() {
     return () => {
       cancelled = true
     }
-  }, [teamId])
+  }, [teamId, types])
 
   if (error) {
     return <div className="p-8 text-sm text-red-600">{error}</div>
@@ -80,7 +82,10 @@ function TeamPage() {
     <div className="min-h-screen bg-slate-50 p-8">
       <div className="mx-auto max-w-4xl space-y-6">
         <header>
-          <h1 className="text-xl font-semibold text-slate-900">{dashboard.name}</h1>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h1 className="text-xl font-semibold text-slate-900">{dashboard.name}</h1>
+            <MatchTypeFilter value={types} onChange={setTypes} />
+          </div>
           <p className="text-sm text-slate-500">
             {dashboard.record.matches} matches: {formatRecord(dashboard.record)}
           </p>
@@ -91,7 +96,7 @@ function TeamPage() {
 
         {!dashboard.averages && (
           <p className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-500">
-            No demo is linked to this team yet. Demos with at least 3 roster members are linked automatically, others can be tagged
+            {types ? 'No demo of this type is linked to this team.' : 'No demo is linked to this team yet.'} Demos with at least 3 roster members are linked automatically, others can be tagged
             from the <Link to="/demos" className="underline">demos page</Link>.
           </p>
         )}

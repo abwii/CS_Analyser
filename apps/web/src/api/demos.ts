@@ -1,12 +1,17 @@
 import { API_BASE_URL, apiDelete, apiGet, apiSend, apiUpload } from './client'
 import { getToken } from '../lib/auth'
 import { parseSseEvents } from '../lib/sse'
-import type { DemoProcessedEvent, DemoTeamsInput, PaginatedDemos, UploadResult } from '../types'
+import type { DemoDetailsInput, DemoProcessedEvent, DemoTeamsInput, DemoUpload, MatchType, PaginatedDemos, UploadResult } from '../types'
 
 const reconnectDelayMs = 3000
 
 export function fetchDemos(page: number, pageSize: number): Promise<PaginatedDemos> {
   return apiGet<PaginatedDemos>(`/demos?page=${page}&pageSize=${pageSize}`)
+}
+
+/** Number of the page a demo is on. */
+export async function fetchDemoPage(demoId: string, pageSize: number): Promise<number> {
+  return (await apiGet<PaginatedDemos>(`/demos?demo=${demoId}&pageSize=${pageSize}`)).page
 }
 
 export function updateDemoTeams(demoId: string, input: DemoTeamsInput): Promise<void> {
@@ -21,13 +26,21 @@ export function deleteDemo(demoId: string): Promise<void> {
   return apiDelete(`/admin/demos/${demoId}`)
 }
 
-export function uploadDemo(file: File): Promise<UploadResult> {
-  return apiUpload<UploadResult>('/upload', file)
+export function updateDemoDetails(demoId: string, input: DemoDetailsInput): Promise<void> {
+  return apiSend<void>(`/admin/demos/${demoId}`, 'PUT', input)
+}
+
+export function uploadDemo(file: File, playedAt: Date, matchType: MatchType): Promise<UploadResult> {
+  return apiUpload<UploadResult>('/upload', file, { playedAt: playedAt.toISOString(), matchType })
+}
+
+export function fetchDemoUploads(): Promise<DemoUpload[]> {
+  return apiGet<DemoUpload[]>('/demos/uploads')
 }
 
 /**
  * Subscribes to the /demos/events SSE stream so the UI learns the instant
- * the Rust worker finishes a demo, instead of polling /demos on a timer.
+ * the Rust worker is done with a file, whatever the outcome, instead of polling /demos on a timer.
  * Reconnects with a fixed delay if the stream drops. Returns a function
  * that stops the subscription.
  */

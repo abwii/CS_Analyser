@@ -10,12 +10,12 @@ export function fetchTeams(): Promise<Team[]> {
   return apiGet<Team[]>('/admin/teams')
 }
 
-export function fetchTeamDashboard(id: string): Promise<TeamDashboard> {
-  return apiGet<TeamDashboard>(`/admin/teams/${id}/dashboard`)
+export function fetchTeamDashboard(id: string, types: string): Promise<TeamDashboard> {
+  return apiGet<TeamDashboard>(`/admin/teams/${id}/dashboard?types=${types}`)
 }
 
-export function fetchTeamScouting(id: string): Promise<TeamScouting> {
-  return apiGet<TeamScouting>(`/admin/teams/${id}/scouting`)
+export function fetchTeamScouting(id: string, types: string): Promise<TeamScouting> {
+  return apiGet<TeamScouting>(`/admin/teams/${id}/scouting?types=${types}`)
 }
 
 export function createTeam(input: TeamInput): Promise<Team> {

@@ -6,3 +6,8 @@ pub async fn download(client: &S3Client, bucket: &str, key: &str) -> Result<Vec<
     let bytes = output.body.collect().await?.into_bytes();
     Ok(bytes.to_vec())
 }
+
+pub async fn delete(client: &S3Client, bucket: &str, key: &str) -> Result<(), BoxError> {
+    client.delete_object().bucket(bucket).key(key).send().await?;
+    Ok(())
+}

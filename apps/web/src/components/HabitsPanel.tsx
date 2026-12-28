@@ -60,7 +60,7 @@ export function HabitsPanel({ playerId }: { playerId: string }) {
               {habits.matches.map((match) => (
                 <li key={match.demoId} className="space-y-1 border-t border-slate-100 pt-3">
                   <p className="text-xs text-slate-500">
-                    {match.mapName || 'Unknown map'}, {new Date(match.createdAt).toLocaleDateString()}
+                    {match.mapName || 'Unknown map'}, {new Date(match.playedAt).toLocaleDateString()}
                   </p>
                   <HabitVerdictList verdicts={match.verdicts} />
                 </li>

@@ -5,16 +5,21 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
+	"mime/multipart"
 	"net/http"
 	"path/filepath"
+	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/feature/s3/manager"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/sqs"
+
+	"github.com/wbach/cs-analyser/apps/api/internal/matchtype"
 )
 
 type S3Uploader interface {
@@ -29,18 +34,23 @@ type SQSPublisher interface {
 type Handler struct {
 	Uploader  S3Uploader
 	SQSClient SQSPublisher
+	Recorder  Recorder
 	Bucket    string
 	QueueURL  string
 }
 
-func NewHandler(uploader S3Uploader, sqsClient SQSPublisher, bucket, queueURL string) *Handler {
+func NewHandler(uploader S3Uploader, sqsClient SQSPublisher, recorder Recorder, bucket, queueURL string) *Handler {
 	return &Handler{
 		Uploader:  uploader,
 		SQSClient: sqsClient,
+		Recorder:  recorder,
 		Bucket:    bucket,
 		QueueURL:  queueURL,
 	}
 }
+
+// maxFieldSize bounds the text fields sent along with the file.
+const maxFieldSize = 64
 
 type Message struct {
 	Bucket string `json:"bucket"`
@@ -59,7 +69,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var key string
+	upload := Upload{Bucket: h.Bucket, PlayedAt: time.Now(), MatchType: matchtype.Official}
 
 	for {
 		part, err := reader.NextPart()
@@ -72,18 +82,24 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 
 		if part.FormName() != "file" {
+			err := upload.readField(part)
 			part.Close()
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+				return
+			}
 			continue
 		}
 
-		key, err = GenerateKey(part.FileName())
+		upload.FileName = part.FileName()
+		upload.Key, err = GenerateKey(part.FileName())
 		if err != nil {
 			part.Close()
 			http.Error(w, "failed to generate object key", http.StatusInternalServerError)
 			return
 		}
 
-		_, err = h.PublishForParsing(r.Context(), key, part)
+		_, err = h.PublishForParsing(r.Context(), upload, part)
 		part.Close()
 		if err != nil {
 			log.Printf("%v", err)
@@ -94,12 +110,12 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		break
 	}
 
-	if key == "" {
+	if upload.Key == "" {
 		http.Error(w, "missing file field", http.StatusBadRequest)
 		return
 	}
 
-	body, err := json.Marshal(Message{Bucket: h.Bucket, Key: key})
+	body, err := json.Marshal(Message{Bucket: h.Bucket, Key: upload.Key})
 	if err != nil {
 		http.Error(w, "failed to encode message", http.StatusInternalServerError)
 		return
@@ -112,24 +128,54 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// PublishForParsing uploads body to S3 under key and publishes an SQS
-// message pointing the Rust worker at it. Shared by the multipart upload
+// readField reads one of the fields that must come before the file.
+func (u *Upload) readField(part *multipart.Part) error {
+	name := part.FormName()
+	if name != "playedAt" && name != "matchType" {
+		return nil
+	}
+	raw, err := io.ReadAll(io.LimitReader(part, maxFieldSize))
+	if err != nil {
+		return errors.New("failed to read multipart data")
+	}
+	value := string(raw)
+	if name == "matchType" {
+		if !matchtype.Valid(value) {
+			return matchtype.ErrInvalid
+		}
+		u.MatchType = value
+		return nil
+	}
+	playedAt, err := time.Parse(time.RFC3339, value)
+	if err != nil {
+		return errors.New("playedAt must be an RFC 3339 date")
+	}
+	u.PlayedAt = playedAt
+	return nil
+}
+
+// PublishForParsing uploads body to S3 under the upload's key, records it and
+// publishes an SQS message pointing the Rust worker at it. Shared by the multipart upload
 // endpoint and anything else that ingests a demo file (e.g. a FACEIT demo
 // URL downloaded server-side).
-func (h *Handler) PublishForParsing(ctx context.Context, key string, body io.Reader) (Message, error) {
+func (h *Handler) PublishForParsing(ctx context.Context, upload Upload, body io.Reader) (Message, error) {
+	upload.Bucket = h.Bucket
 	_, err := h.Uploader.Upload(ctx, &s3.PutObjectInput{
 		Bucket: aws.String(h.Bucket),
-		Key:    aws.String(key),
+		Key:    aws.String(upload.Key),
 		Body:   body,
 	})
 	if err != nil {
 		return Message{}, fmt.Errorf("s3 upload failed: %w", err)
 	}
 
-	if err := h.Enqueue(ctx, h.Bucket, key); err != nil {
+	if err := h.Recorder.Record(ctx, upload); err != nil {
+		return Message{}, fmt.Errorf("failed to record upload: %w", err)
+	}
+	if err := h.Enqueue(ctx, h.Bucket, upload.Key); err != nil {
 		return Message{}, err
 	}
-	return Message{Bucket: h.Bucket, Key: key}, nil
+	return Message{Bucket: h.Bucket, Key: upload.Key}, nil
 }
 
 // Enqueue publishes the SQS message that makes the worker parse a stored demo.

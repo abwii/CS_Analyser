@@ -79,7 +79,7 @@ export function MatchHistoryPanel({ playerId }: MatchHistoryPanelProps) {
             <tbody>
               {matches.map((match) => (
                 <tr key={match.demoId} className="border-b border-slate-100 last:border-0">
-                  <td className="px-4 py-2 text-slate-600">{formatDate(match.createdAt)}</td>
+                  <td className="px-4 py-2 text-slate-600">{formatDate(match.playedAt)}</td>
                   <td className="px-4 py-2 text-slate-800">{match.mapName || 'Unknown map'}</td>
                   <td className="px-4 py-2 text-slate-600">
                     {match.teamTScore} - {match.teamCtScore}

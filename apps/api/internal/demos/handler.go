@@ -3,11 +3,13 @@ package demos
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log"
 	"net/http"
 	"strconv"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/wbach/cs-analyser/apps/api/internal/pagination"
@@ -36,7 +38,8 @@ type Demo struct {
 	TeamTScore  int       `json:"teamTScore"`
 	TeamCTScore int       `json:"teamCtScore"`
 	PlayerCount int       `json:"playerCount"`
-	CreatedAt   time.Time `json:"createdAt"`
+	PlayedAt    time.Time `json:"playedAt"`
+	MatchType   string    `json:"matchType"`
 	T           DemoSide  `json:"t"`
 	CT          DemoSide  `json:"ct"`
 }
@@ -53,6 +56,24 @@ func NewListHandler(pool *pgxpool.Pool) http.HandlerFunc {
 		page := pagination.ParsePositiveInt(r.URL.Query().Get("page"), 1)
 		pageSize := pagination.Clamp(pagination.ParsePositiveInt(r.URL.Query().Get("pageSize"), defaultPageSize), maxPageSize)
 
+		if raw := r.URL.Query().Get("demo"); raw != "" {
+			demoID, err := strconv.ParseInt(raw, 10, 64)
+			if err != nil {
+				http.Error(w, "invalid demo id", http.StatusBadRequest)
+				return
+			}
+			page, err = findDemoPage(r.Context(), pool, demoID, pageSize)
+			if errors.Is(err, pgx.ErrNoRows) {
+				http.Error(w, "demo not found", http.StatusNotFound)
+				return
+			}
+			if err != nil {
+				log.Printf("failed to find demo: %v", err)
+				http.Error(w, "failed to load demos", http.StatusInternalServerError)
+				return
+			}
+		}
+
 		result, err := loadDemos(r.Context(), pool, page, pageSize)
 		if err != nil {
 			log.Printf("failed to load demos: %v", err)
@@ -67,6 +88,17 @@ func NewListHandler(pool *pgxpool.Pool) http.HandlerFunc {
 	}
 }
 
+func findDemoPage(ctx context.Context, pool *pgxpool.Pool, demoID int64, pageSize int) (page int, err error) {
+	err = pool.QueryRow(
+		ctx,
+		`SELECT (SELECT count(*) FROM demos before WHERE (before.played_at, before.id) > (d.played_at, d.id)) / $2 + 1
+		FROM demos d
+		WHERE d.id = $1`,
+		demoID, pageSize,
+	).Scan(&page)
+	return page, err
+}
+
 func loadDemos(ctx context.Context, pool *pgxpool.Pool, page, pageSize int) (PaginatedDemos, error) {
 	var total int
 	if err := pool.QueryRow(ctx, "SELECT count(*) FROM demos").Scan(&total); err != nil {
@@ -76,9 +108,9 @@ func loadDemos(ctx context.Context, pool *pgxpool.Pool, page, pageSize int) (Pag
 	rows, err := pool.Query(
 		ctx,
 		`SELECT id, coalesce(map_name, ''), coalesce(winner, ''), team_t_score, team_ct_score,
-			jsonb_array_length(players), created_at, players
+			jsonb_array_length(players), played_at, match_type, players
 		FROM demos
-		ORDER BY created_at DESC
+		ORDER BY played_at DESC, id DESC
 		LIMIT $1 OFFSET $2`,
 		pageSize,
 		pagination.Offset(page, pageSize),
@@ -93,7 +125,7 @@ func loadDemos(ctx context.Context, pool *pgxpool.Pool, page, pageSize int) (Pag
 		var id int64
 		var demo Demo
 		var players []demoPlayer
-		if err := rows.Scan(&id, &demo.MapName, &demo.Winner, &demo.TeamTScore, &demo.TeamCTScore, &demo.PlayerCount, &demo.CreatedAt, &players); err != nil {
+		if err := rows.Scan(&id, &demo.MapName, &demo.Winner, &demo.TeamTScore, &demo.TeamCTScore, &demo.PlayerCount, &demo.PlayedAt, &demo.MatchType, &players); err != nil {
 			return PaginatedDemos{}, err
 		}
 		demo.T = DemoSide{Players: playerNames(players, teamNumberT), Teams: []DemoTeam{}}

@@ -168,7 +168,7 @@ export interface HabitVerdict {
 export interface HabitMatch {
   demoId: string
   mapName: string
-  createdAt: string
+  playedAt: string
   verdicts: HabitVerdict[]
 }
 
@@ -181,7 +181,7 @@ export interface PlayerHabits {
 export interface MatchPerformance {
   demoId: string
   mapName: string
-  createdAt: string
+  playedAt: string
   winner?: string
   teamTScore: number
   teamCtScore: number
@@ -262,6 +262,22 @@ export interface SteamSummary {
   avatarUrl?: string
 }
 
+export type MatchType = 'official' | 'scrim' | 'matchmaking'
+
+export interface DemoDetailsInput {
+  playedAt: string
+  matchType: MatchType
+}
+
+export interface DemoUpload {
+  id: string
+  fileName: string
+  status: 'queued' | 'processing' | 'processed' | 'duplicate' | 'failed'
+  error: string | null
+  demoId: string | null
+  createdAt: string
+}
+
 export interface Demo {
   id: string
   mapName: string
@@ -269,7 +285,8 @@ export interface Demo {
   teamTScore: number
   teamCtScore: number
   playerCount: number
-  createdAt: string
+  playedAt: string
+  matchType: MatchType
   t: DemoSide
   ct: DemoSide
 }
@@ -303,10 +320,11 @@ export interface UploadResult {
 }
 
 export interface DemoProcessedEvent {
-  demoId: string
+  status: 'processed' | 'duplicate' | 'failed'
+  demoId: string | null
   bucket: string
   key: string
-  mapName?: string
+  mapName: string | null
   playerCount: number
 }
 

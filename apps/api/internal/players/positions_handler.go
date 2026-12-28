@@ -153,7 +153,7 @@ func loadPlayedMaps(ctx context.Context, pool *pgxpool.Pool, steamID int64) ([]s
 		WHERE ps.steamid = $1 AND d.map_name IS NOT NULL
 			AND EXISTS (SELECT 1 FROM player_positions pp WHERE pp.demo_id = d.id AND pp.steamid = $1)
 		GROUP BY d.map_name
-		ORDER BY max(d.created_at) DESC, d.map_name`,
+		ORDER BY max(d.played_at) DESC, d.map_name`,
 		steamID,
 	)
 	if err != nil {

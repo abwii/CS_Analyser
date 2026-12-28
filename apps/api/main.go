@@ -77,8 +77,8 @@ func main() {
 	}
 	defer redisClient.Close()
 
-	uploadHandler := upload.NewHandler(uploader, sqsClient, cfg.Bucket, cfg.QueueURL)
-	uploadRateLimiter := auth.NewRateLimiter(1, 3, cfg.TrustProxy)
+	uploadHandler := upload.NewHandler(uploader, sqsClient, upload.Store{Pool: pool}, cfg.Bucket, cfg.QueueURL)
+	uploadRateLimiter := auth.NewRateLimiter(1, 10, cfg.TrustProxy)
 	demosRateLimiter := auth.NewRateLimiter(5, 20, cfg.TrustProxy)
 	loginRateLimiter := auth.NewRateLimiter(1, 5, cfg.TrustProxy)
 	challengeRateLimiter := auth.NewRateLimiter(0.1, 5, cfg.TrustProxy)
@@ -109,6 +109,7 @@ func main() {
 	adminMux.HandleFunc("GET /admin/teams/{id}/scouting", teams.NewScoutingHandler(pool, admin.ActiveMapNames(pool)))
 	adminMux.HandleFunc("POST /admin/demos/{id}/reprocess", demos.NewReprocessHandler(pool, uploadHandler.Enqueue))
 	adminMux.HandleFunc("DELETE /admin/demos/{id}", demos.NewDeleteHandler(pool, s3Client))
+	adminMux.HandleFunc("PUT /admin/demos/{id}", demos.NewUpdateDetailsHandler(pool))
 	adminMux.HandleFunc("PUT /admin/demos/{id}/teams", demos.NewUpdateTeamsHandler(pool))
 
 	mux := http.NewServeMux()
@@ -128,6 +129,7 @@ func main() {
 	mux.HandleFunc("GET /players/{id}/faceit-matches", players.NewRecentMatchesHandler(faceitClient, redisClient))
 	mux.Handle("POST /players/{id}/faceit-matches/{matchId}/import", auth.RequireAuth(cfg.JWTSecret, auth.ScopeAdmin)(players.NewFaceitImportHandler(faceitClient, uploadHandler)))
 	mux.Handle("GET /demos", demosRateLimiter.Middleware(auth.RequireAuth(cfg.JWTSecret, auth.ScopeAdmin)(demos.NewListHandler(pool))))
+	mux.Handle("GET /demos/uploads", auth.RequireAuth(cfg.JWTSecret, auth.ScopeAdmin)(demos.NewUploadsHandler(pool)))
 	mux.Handle("GET /demos/events", auth.RequireAuth(cfg.JWTSecret, auth.ScopeAdmin)(demos.NewEventsHandler(redisClient)))
 	mux.Handle("GET /demos/{id}/rounds", auth.RequireAuth(cfg.JWTSecret, auth.ScopeAdmin)(demos.NewRoundsHandler(pool)))
 	mux.Handle("GET /demos/{id}/grenades", auth.RequireAuth(cfg.JWTSecret, auth.ScopeAdmin)(demos.NewGrenadesHandler(pool)))

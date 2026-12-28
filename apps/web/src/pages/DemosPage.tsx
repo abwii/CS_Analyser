@@ -1,25 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { deleteDemo, fetchDemos, reprocessDemo, subscribeToDemoEvents, uploadDemo } from '../api/demos'
+import { deleteDemo, fetchDemoPage, fetchDemos, reprocessDemo, subscribeToDemoEvents } from '../api/demos'
 import { fetchTeams } from '../api/teams'
+import { DemoDetailsCell } from '../components/DemoDetailsCell'
 import { DemoTeamsCell } from '../components/DemoTeamsCell'
+import { DemoUploader } from '../components/DemoUploader'
 import { withAuth } from '../hoc/withAuth'
-import type { Demo, DemoProcessedEvent, Team } from '../types'
+import type { Demo, Team } from '../types'
 
 const PAGE_SIZE = 20
-
-interface PendingUpload {
-  fileName: string
-  bucket: string
-  key: string
-}
 
 interface DemoGroup {
   mapName: string
   demos: Demo[]
-}
-
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleString()
 }
 
 function groupByMap(demos: Demo[]): DemoGroup[] {
@@ -36,10 +28,10 @@ function groupByMap(demos: Demo[]): DemoGroup[] {
 
   const result: DemoGroup[] = Array.from(groups.entries()).map(([mapName, mapDemos]) => ({
     mapName,
-    demos: [...mapDemos].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    demos: [...mapDemos].sort((a, b) => b.playedAt.localeCompare(a.playedAt)),
   }))
 
-  result.sort((a, b) => b.demos[0].createdAt.localeCompare(a.demos[0].createdAt))
+  result.sort((a, b) => b.demos[0].playedAt.localeCompare(a.demos[0].playedAt))
   return result
 }
 
@@ -50,10 +42,9 @@ function DemosPage() {
   const [page, setPage] = useState(1)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
-  const [dragActive, setDragActive] = useState(false)
-  const [uploadStatus, setUploadStatus] = useState<string | null>(null)
-  const fileInputRef = useRef<HTMLInputElement>(null)
-  const pendingUploadRef = useRef<PendingUpload | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [eventCount, setEventCount] = useState(0)
+  const [shownDemoId, setShownDemoId] = useState<string | null>(null)
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
@@ -87,40 +78,19 @@ function DemosPage() {
   // processing should refresh whatever page is on screen, in real time,
   // instead of the frontend polling /demos on a fixed interval.
   useEffect(() => {
-    function handleEvent(event: DemoProcessedEvent) {
-      const pending = pendingUploadRef.current
-      if (pending && pending.bucket === event.bucket && pending.key === event.key) {
-        setUploadStatus(`${pending.fileName} processed (${event.mapName || 'unknown map'})`)
-        pendingUploadRef.current = null
-      }
+    return subscribeToDemoEvents(() => {
+      setEventCount((count) => count + 1)
       void loadDemosRef.current()
-    }
-
-    return subscribeToDemoEvents(handleEvent)
+    })
   }, [])
-
-  async function handleFiles(files: FileList | null) {
-    if (!files || files.length === 0) {
-      return
-    }
-    const file = files[0]
-    setUploadStatus(`Uploading ${file.name}`)
-    try {
-      const result = await uploadDemo(file)
-      pendingUploadRef.current = { fileName: file.name, bucket: result.bucket, key: result.key }
-      setUploadStatus(`${file.name} uploaded, waiting for processing`)
-      setPage(1)
-    } catch (err) {
-      setUploadStatus(err instanceof Error ? err.message : 'upload failed')
-    }
-  }
 
   async function handleReprocess(demo: Demo) {
     try {
       await reprocessDemo(demo.id)
-      setUploadStatus('Demo queued, its stats will update once processed')
+      setNotice('Demo queued, its stats will update once processed')
+      setEventCount((count) => count + 1)
     } catch (err) {
-      setUploadStatus(err instanceof Error ? err.message : 'failed to reprocess demo')
+      setNotice(err instanceof Error ? err.message : 'failed to reprocess demo')
     }
   }
 
@@ -130,30 +100,24 @@ function DemosPage() {
     }
     try {
       await deleteDemo(demo.id)
-      setUploadStatus('Demo deleted')
+      setNotice('Demo deleted')
       if (demos.length === 1 && page > 1) {
         setPage(page - 1)
       } else {
         await loadDemos()
       }
     } catch (err) {
-      setUploadStatus(err instanceof Error ? err.message : 'failed to delete demo')
+      setNotice(err instanceof Error ? err.message : 'failed to delete demo')
     }
   }
 
-  function handleDrop(event: React.DragEvent<HTMLDivElement>) {
-    event.preventDefault()
-    setDragActive(false)
-    void handleFiles(event.dataTransfer.files)
-  }
-
-  function handleDragOver(event: React.DragEvent<HTMLDivElement>) {
-    event.preventDefault()
-    setDragActive(true)
-  }
-
-  function handleDragLeave() {
-    setDragActive(false)
+  async function showDemo(demoId: string) {
+    try {
+      setPage(await fetchDemoPage(demoId, PAGE_SIZE))
+      setShownDemoId(demoId)
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : 'failed to find the demo')
+    }
   }
 
   const groups = groupByMap(demos)
@@ -166,27 +130,9 @@ function DemosPage() {
           <p className="text-sm text-slate-500">Upload demo files and browse processed matches</p>
         </header>
 
-        <div
-          onDrop={handleDrop}
-          onDragOver={handleDragOver}
-          onDragLeave={handleDragLeave}
-          onClick={() => fileInputRef.current?.click()}
-          className={`flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed px-4 py-10 text-center transition-colors ${
-            dragActive ? 'border-slate-500 bg-slate-100' : 'border-slate-300 bg-white'
-          }`}
-        >
-          <p className="text-sm font-medium text-slate-700">Drag and drop a demo file here</p>
-          <p className="mt-1 text-xs text-slate-400">or click to browse (.dem, .zst, .zip, .7z)</p>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".dem,.zst,.zip,.7z"
-            className="hidden"
-            onChange={(event) => void handleFiles(event.target.files)}
-          />
-        </div>
+        <DemoUploader refreshKey={eventCount} onShowDemo={(demoId) => void showDemo(demoId)} />
 
-        {uploadStatus && <p className="text-sm text-slate-600">{uploadStatus}</p>}
+        {notice && <p className="text-sm text-slate-600">{notice}</p>}
 
         <div className="rounded-lg border border-slate-200 bg-white">
           <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
@@ -227,8 +173,14 @@ function DemosPage() {
                   </thead>
                   <tbody>
                     {group.demos.map((demo) => (
-                      <tr key={demo.id} className="border-b border-slate-100 last:border-0">
-                        <td className="px-4 py-2 text-slate-600">{formatDate(demo.createdAt)}</td>
+                      <tr
+                        key={demo.id}
+                        ref={demo.id === shownDemoId ? (row) => row?.scrollIntoView({ block: 'center' }) : undefined}
+                        className={`border-b border-slate-100 last:border-0 ${demo.id === shownDemoId ? 'bg-amber-50' : ''}`}
+                      >
+                        <td className="px-4 py-2 text-slate-600">
+                          <DemoDetailsCell demo={demo} onSaved={() => void loadDemos()} />
+                        </td>
                         <td className="px-4 py-2 text-slate-600">
                           <DemoTeamsCell demo={demo} teams={teams} onSaved={() => void loadDemos()} />
                         </td>
