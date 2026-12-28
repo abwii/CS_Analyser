@@ -1,0 +1,247 @@
+[
+  {"mapName": "de_ancient", "side": "t", "type": "default", "buy": "full", "name": "Middle control into a call", "description": "Take middle and wait for a pick or a rotation before choosing a site.", "roles": [
+    {"name": "AWP", "zone": "TopofMid", "task": "Hold middle and look for the first pick", "steps": [{"seconds": 8, "kind": "smoke", "place": "House"}, {"seconds": 20, "kind": "move", "place": "TopofMid"}]},
+    {"name": "Middle support", "zone": "Middle", "task": "Trade the AWP, then keep middle", "steps": [{"seconds": 8, "kind": "flash", "place": "Middle"}, {"seconds": 15, "kind": "move", "place": "Middle"}]},
+    {"name": "A main", "zone": "MainHall", "task": "Take A main and keep it quiet", "steps": [{"seconds": 15, "kind": "flash", "place": "MainHall"}, {"seconds": 20, "kind": "move", "place": "MainHall"}]},
+    {"name": "B ramp", "zone": "Ramp", "task": "Take the ramp space and hold for a push", "steps": [{"seconds": 10, "kind": "smoke", "place": "SideEntrance"}, {"seconds": 20, "kind": "move", "place": "Ramp"}]},
+    {"name": "Lurk", "zone": "TSideLower", "task": "Hold the B side alone and listen for rotations", "steps": [{"seconds": 15, "kind": "move", "place": "TSideLower"}]}
+  ]},
+  {"mapName": "de_ancient", "side": "t", "type": "execute", "buy": "full", "name": "A execute from main", "description": "Two smokes cut the site from its rotations, everyone enters from A main.", "roles": [
+    {"name": "Entry", "zone": "MainHall", "task": "First in, clear the close side of the site", "steps": [{"seconds": 30, "kind": "move", "place": "MainHall"}, {"seconds": 42, "kind": "move", "place": "BombsiteA"}]},
+    {"name": "Second entry", "zone": "MainHall", "task": "Trade the entry and clear the back", "steps": [{"seconds": 30, "kind": "move", "place": "MainHall"}, {"seconds": 43, "kind": "move", "place": "BombsiteA"}]},
+    {"name": "Smoke", "zone": "Outside", "task": "Block the rotation from the CT spawn", "steps": [{"seconds": 36, "kind": "smoke", "place": "CTSpawn"}, {"seconds": 38, "kind": "smoke", "place": "Alley"}, {"seconds": 46, "kind": "move", "place": "BombsiteA"}]},
+    {"name": "Flash", "zone": "Outside", "task": "Flash over the site when the smokes land", "steps": [{"seconds": 40, "kind": "flash", "place": "BombsiteA"}, {"seconds": 42, "kind": "flash", "place": "BombsiteA"}, {"seconds": 47, "kind": "move", "place": "BombsiteA"}]},
+    {"name": "Lurk", "zone": "Middle", "task": "Stop the players who rotate through middle", "steps": [{"seconds": 30, "kind": "move", "place": "Middle"}]}
+  ]},
+  {"mapName": "de_ancient", "side": "t", "type": "execute", "buy": "full", "name": "B execute from ramp", "description": "Cut the side entrance and the alley, then enter from the ramp.", "roles": [
+    {"name": "Entry", "zone": "Ramp", "task": "First in, clear the close side", "steps": [{"seconds": 30, "kind": "move", "place": "Ramp"}, {"seconds": 42, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Second entry", "zone": "Ramp", "task": "Trade the entry and take the back of the site", "steps": [{"seconds": 30, "kind": "move", "place": "Ramp"}, {"seconds": 43, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Smoke", "zone": "Ruins", "task": "Block the side entrance and the alley", "steps": [{"seconds": 36, "kind": "smoke", "place": "SideEntrance"}, {"seconds": 38, "kind": "smoke", "place": "Alley"}, {"seconds": 46, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Molotov", "zone": "TSideLower", "task": "Burn the usual close corner, then flash", "steps": [{"seconds": 38, "kind": "molotov", "place": "BombsiteB"}, {"seconds": 41, "kind": "flash", "place": "BombsiteB"}, {"seconds": 47, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Lurk", "zone": "Middle", "task": "Hold middle and punish the rotation", "steps": [{"seconds": 30, "kind": "move", "place": "Middle"}]}
+  ]},
+  {"mapName": "de_ancient", "side": "t", "type": "rush", "buy": "pistol", "name": "B rush on the pistol", "description": "Everyone on the ramp at once, no stop before the plant.", "roles": [
+    {"name": "Entry", "zone": "Ramp", "task": "Run in and never stop", "steps": [{"seconds": 10, "kind": "move", "place": "Ramp"}, {"seconds": 15, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Second entry", "zone": "Ramp", "task": "Right behind the entry", "steps": [{"seconds": 10, "kind": "move", "place": "Ramp"}, {"seconds": 15, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Flash", "zone": "Ramp", "task": "Flash over the site while running", "steps": [{"seconds": 12, "kind": "flash", "place": "BombsiteB"}, {"seconds": 16, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Bomb", "zone": "Ramp", "task": "Plant as soon as the site is clear", "steps": [{"seconds": 11, "kind": "move", "place": "Ramp"}, {"seconds": 17, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Last", "zone": "SideEntrance", "task": "Watch the side entrance while the bomb goes down", "steps": [{"seconds": 12, "kind": "move", "place": "Ramp"}, {"seconds": 18, "kind": "move", "place": "SideEntrance"}]}
+  ]},
+  {"mapName": "de_ancient", "side": "ct", "type": "default", "buy": "full", "name": "Two A, one middle, two B", "description": "Standard setup. Middle calls early and falls back rather than dying.", "roles": [
+    {"name": "A anchor", "zone": "BombsiteA", "task": "Hold A alive until help comes", "steps": [{"seconds": 10, "kind": "move", "place": "BombsiteA"}]},
+    {"name": "A support", "zone": "MainHall", "task": "Contest A main early, then fall back", "steps": [{"seconds": 8, "kind": "flash", "place": "MainHall"}, {"seconds": 20, "kind": "move", "place": "Alley"}]},
+    {"name": "Middle", "zone": "Middle", "task": "Hold middle and call the rotation", "steps": [{"seconds": 8, "kind": "smoke", "place": "TopofMid"}, {"seconds": 12, "kind": "move", "place": "Middle"}]},
+    {"name": "B anchor", "zone": "BombsiteB", "task": "Hold B alive until help comes", "steps": [{"seconds": 10, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "B support", "zone": "SideEntrance", "task": "Cross the ramp, rotate first", "steps": [{"seconds": 10, "kind": "molotov", "place": "Ramp"}, {"seconds": 12, "kind": "move", "place": "SideEntrance"}]}
+  ]},
+  {"mapName": "de_anubis", "side": "t", "type": "default", "buy": "full", "name": "Middle and canal control", "description": "Take middle first: both sites open from there.", "roles": [
+    {"name": "AWP", "zone": "Middle", "task": "Look for a pick in middle", "steps": [{"seconds": 8, "kind": "smoke", "place": "Connector"}, {"seconds": 15, "kind": "move", "place": "Middle"}]},
+    {"name": "Middle support", "zone": "Middle", "task": "Trade the AWP, then take the canal", "steps": [{"seconds": 10, "kind": "flash", "place": "Middle"}, {"seconds": 20, "kind": "move", "place": "Canal"}]},
+    {"name": "A main", "zone": "Main", "task": "Take A main and hold it", "steps": [{"seconds": 15, "kind": "flash", "place": "Main"}, {"seconds": 20, "kind": "move", "place": "Main"}]},
+    {"name": "B side", "zone": "OutsideLong", "task": "Hold the B side and listen", "steps": [{"seconds": 15, "kind": "move", "place": "OutsideLong"}]},
+    {"name": "Lurk", "zone": "Ruins", "task": "Take space towards B without being seen", "steps": [{"seconds": 25, "kind": "move", "place": "Ruins"}]}
+  ]},
+  {"mapName": "de_anubis", "side": "t", "type": "execute", "buy": "full", "name": "A execute from main and middle", "description": "Main and middle enter together behind the smokes.", "roles": [
+    {"name": "Entry", "zone": "Main", "task": "First in from main", "steps": [{"seconds": 30, "kind": "move", "place": "Main"}, {"seconds": 42, "kind": "move", "place": "BombsiteA"}]},
+    {"name": "Second entry", "zone": "Main", "task": "Trade the entry", "steps": [{"seconds": 30, "kind": "move", "place": "Main"}, {"seconds": 43, "kind": "move", "place": "BombsiteA"}]},
+    {"name": "Smoke", "zone": "Middle", "task": "Block the walkway and the connector", "steps": [{"seconds": 36, "kind": "smoke", "place": "Walkway"}, {"seconds": 38, "kind": "smoke", "place": "Connector"}, {"seconds": 46, "kind": "move", "place": "Walkway"}]},
+    {"name": "Flash", "zone": "Canal", "task": "Flash the site when the smokes land", "steps": [{"seconds": 40, "kind": "flash", "place": "BombsiteA"}, {"seconds": 42, "kind": "flash", "place": "BombsiteA"}, {"seconds": 47, "kind": "move", "place": "BombsiteA"}]},
+    {"name": "Lurk", "zone": "OutsideLong", "task": "Keep the B defenders busy", "steps": [{"seconds": 30, "kind": "move", "place": "OutsideLong"}, {"seconds": 38, "kind": "flash", "place": "BombsiteB"}]}
+  ]},
+  {"mapName": "de_anubis", "side": "t", "type": "execute", "buy": "full", "name": "B execute from the ruins", "description": "Isolate the site from the connector and the palace, then enter together.", "roles": [
+    {"name": "Entry", "zone": "Ruins", "task": "First in, clear the close side", "steps": [{"seconds": 30, "kind": "move", "place": "Ruins"}, {"seconds": 42, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Second entry", "zone": "Ruins", "task": "Trade the entry", "steps": [{"seconds": 30, "kind": "move", "place": "Ruins"}, {"seconds": 43, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Smoke", "zone": "OutsideLong", "task": "Block the connector and the palace", "steps": [{"seconds": 36, "kind": "smoke", "place": "Connector"}, {"seconds": 38, "kind": "smoke", "place": "PalaceInterior"}, {"seconds": 46, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Flash", "zone": "OutsideLong", "task": "Burn the back of the site, then flash", "steps": [{"seconds": 38, "kind": "molotov", "place": "BackofB"}, {"seconds": 41, "kind": "flash", "place": "BombsiteB"}, {"seconds": 47, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Lurk", "zone": "Canal", "task": "Cut the rotation from A", "steps": [{"seconds": 30, "kind": "move", "place": "Canal"}]}
+  ]},
+  {"mapName": "de_anubis", "side": "t", "type": "rush", "buy": "pistol", "name": "B rush on the pistol", "description": "Five players through the ruins, no stop before the plant.", "roles": [
+    {"name": "Entry", "zone": "Ruins", "task": "Run in and never stop", "steps": [{"seconds": 12, "kind": "move", "place": "Ruins"}, {"seconds": 17, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Second entry", "zone": "Ruins", "task": "Right behind the entry", "steps": [{"seconds": 12, "kind": "move", "place": "Ruins"}, {"seconds": 17, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Flash", "zone": "Ruins", "task": "Flash the site while running", "steps": [{"seconds": 14, "kind": "flash", "place": "BombsiteB"}, {"seconds": 18, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Bomb", "zone": "Ruins", "task": "Plant as soon as the site is clear", "steps": [{"seconds": 13, "kind": "move", "place": "Ruins"}, {"seconds": 19, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Last", "zone": "OutsideLong", "task": "Watch the back during the plant", "steps": [{"seconds": 14, "kind": "move", "place": "Ruins"}, {"seconds": 20, "kind": "move", "place": "BombsiteB"}]}
+  ]},
+  {"mapName": "de_anubis", "side": "ct", "type": "default", "buy": "full", "name": "Two B, one middle, two A", "description": "Standard setup, the middle player rotates first.", "roles": [
+    {"name": "B anchor", "zone": "BombsiteB", "task": "Hold B alive until help comes", "steps": [{"seconds": 10, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "B support", "zone": "PalaceInterior", "task": "Cross with the anchor", "steps": [{"seconds": 10, "kind": "molotov", "place": "Ruins"}, {"seconds": 12, "kind": "move", "place": "PalaceInterior"}]},
+    {"name": "Middle", "zone": "Connector", "task": "Hold middle from the connector", "steps": [{"seconds": 8, "kind": "smoke", "place": "Middle"}, {"seconds": 12, "kind": "move", "place": "Connector"}]},
+    {"name": "A anchor", "zone": "BombsiteA", "task": "Hold A alive until help comes", "steps": [{"seconds": 10, "kind": "move", "place": "BombsiteA"}]},
+    {"name": "A support", "zone": "Walkway", "task": "Watch main and the walkway", "steps": [{"seconds": 10, "kind": "flash", "place": "Main"}, {"seconds": 12, "kind": "move", "place": "Walkway"}]}
+  ]},
+  {"mapName": "de_cache", "side": "t", "type": "default", "buy": "full", "name": "Mid control into a call", "description": "Win mid, then attack the site that lost its rotation.", "roles": [
+    {"name": "AWP", "zone": "Garage", "task": "Look for a pick in mid", "steps": [{"seconds": 10, "kind": "move", "place": "Garage"}]},
+    {"name": "Mid support", "zone": "Garage", "task": "Smoke the connector and take mid", "steps": [{"seconds": 8, "kind": "smoke", "place": "Connector"}, {"seconds": 15, "kind": "flash", "place": "Mid"}, {"seconds": 20, "kind": "move", "place": "Mid"}]},
+    {"name": "A main", "zone": "AMain", "task": "Hold A main and listen", "steps": [{"seconds": 15, "kind": "move", "place": "AMain"}]},
+    {"name": "B main", "zone": "BMain", "task": "Hold B main and listen", "steps": [{"seconds": 15, "kind": "move", "place": "BMain"}]},
+    {"name": "Lurk", "zone": "Squeaky", "task": "Make noise at the door late in the round", "steps": [{"seconds": 25, "kind": "move", "place": "Squeaky"}]}
+  ]},
+  {"mapName": "de_cache", "side": "t", "type": "execute", "buy": "full", "name": "A execute from main", "description": "Smokes on the site cut the crosses, main and squeaky enter together.", "roles": [
+    {"name": "Entry", "zone": "AMain", "task": "First in, clear the fork lift", "steps": [{"seconds": 30, "kind": "move", "place": "AMain"}, {"seconds": 40, "kind": "move", "place": "BombsiteA"}]},
+    {"name": "Second entry", "zone": "AMain", "task": "Trade the entry and clear the back of the site", "steps": [{"seconds": 30, "kind": "move", "place": "AMain"}, {"seconds": 41, "kind": "move", "place": "BombsiteA"}]},
+    {"name": "Smoke", "zone": "AMain", "task": "Block the truck and the cat walk", "steps": [{"seconds": 34, "kind": "smoke", "place": "Truck"}, {"seconds": 35, "kind": "smoke", "place": "Catwalk"}, {"seconds": 43, "kind": "move", "place": "BombsiteA"}]},
+    {"name": "Flash", "zone": "AHalls", "task": "Flash over the site when the smokes land", "steps": [{"seconds": 38, "kind": "flash", "place": "BombsiteA"}, {"seconds": 40, "kind": "flash", "place": "BombsiteA"}, {"seconds": 44, "kind": "move", "place": "BombsiteA"}]},
+    {"name": "Lurk", "zone": "Squeaky", "task": "Open the door on contact", "steps": [{"seconds": 30, "kind": "move", "place": "Squeaky"}, {"seconds": 40, "kind": "move", "place": "BombsiteA"}]}
+  ]},
+  {"mapName": "de_cache", "side": "t", "type": "execute", "buy": "full", "name": "B execute from main", "description": "Block the tree room and heaven, then enter from B main.", "roles": [
+    {"name": "Entry", "zone": "BMain", "task": "First in, clear the close side", "steps": [{"seconds": 30, "kind": "move", "place": "BMain"}, {"seconds": 38, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Second entry", "zone": "BMain", "task": "Trade the entry and clear the back", "steps": [{"seconds": 30, "kind": "move", "place": "BMain"}, {"seconds": 39, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Smoke", "zone": "BHalls", "task": "Block the tree room and heaven", "steps": [{"seconds": 32, "kind": "smoke", "place": "TreeRoom"}, {"seconds": 34, "kind": "smoke", "place": "Heaven"}, {"seconds": 41, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Flash", "zone": "BHalls", "task": "Burn the corner, then flash the site", "steps": [{"seconds": 34, "kind": "molotov", "place": "Corner"}, {"seconds": 36, "kind": "flash", "place": "BombsiteB"}, {"seconds": 42, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Lurk", "zone": "Mid", "task": "Cut the rotation in mid", "steps": [{"seconds": 30, "kind": "move", "place": "Mid"}]}
+  ]},
+  {"mapName": "de_cache", "side": "t", "type": "rush", "buy": "pistol", "name": "B rush on the pistol", "description": "Everyone through B main at once.", "roles": [
+    {"name": "Entry", "zone": "BMain", "task": "Run in and never stop", "steps": [{"seconds": 10, "kind": "move", "place": "BMain"}, {"seconds": 15, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Second entry", "zone": "BMain", "task": "Right behind the entry", "steps": [{"seconds": 10, "kind": "move", "place": "BMain"}, {"seconds": 15, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Flash", "zone": "BMain", "task": "Flash the site while running", "steps": [{"seconds": 12, "kind": "flash", "place": "BombsiteB"}, {"seconds": 16, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Bomb", "zone": "BMain", "task": "Plant as soon as the site is clear", "steps": [{"seconds": 11, "kind": "move", "place": "BMain"}, {"seconds": 17, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Last", "zone": "Checkers", "task": "Watch the way from mid during the plant", "steps": [{"seconds": 12, "kind": "move", "place": "BMain"}, {"seconds": 18, "kind": "move", "place": "Checkers"}]}
+  ]},
+  {"mapName": "de_cache", "side": "ct", "type": "default", "buy": "full", "name": "Two A, one mid, two B", "description": "Standard setup, mid falls back to the connector when it is lost.", "roles": [
+    {"name": "A anchor", "zone": "BombsiteA", "task": "Hold A alive until help comes", "steps": [{"seconds": 10, "kind": "move", "place": "BombsiteA"}]},
+    {"name": "A support", "zone": "ForkLift", "task": "Cross main with the anchor", "steps": [{"seconds": 10, "kind": "molotov", "place": "AMain"}, {"seconds": 12, "kind": "move", "place": "ForkLift"}]},
+    {"name": "Mid", "zone": "Highway", "task": "Contest mid, then call the rotation", "steps": [{"seconds": 8, "kind": "flash", "place": "Mid"}, {"seconds": 12, "kind": "move", "place": "Highway"}]},
+    {"name": "B anchor", "zone": "BombsiteB", "task": "Hold B alive until help comes", "steps": [{"seconds": 10, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "B support", "zone": "Checkers", "task": "Watch B main and mid", "steps": [{"seconds": 10, "kind": "smoke", "place": "BMain"}, {"seconds": 12, "kind": "move", "place": "Checkers"}]}
+  ]},
+  {"mapName": "de_dust2", "side": "t", "type": "default", "buy": "full", "name": "Mid pick and long control", "description": "Take long and mid early, then choose with the information.", "roles": [
+    {"name": "AWP", "zone": "TopofMid", "task": "Look for the pick at the mid doors", "steps": [{"seconds": 5, "kind": "move", "place": "TopofMid"}]},
+    {"name": "Long entry", "zone": "LongDoors", "task": "Take long with the flash", "steps": [{"seconds": 10, "kind": "move", "place": "LongDoors"}, {"seconds": 20, "kind": "move", "place": "LongA"}]},
+    {"name": "Long support", "zone": "OutsideLong", "task": "Flash long and trade", "steps": [{"seconds": 10, "kind": "flash", "place": "LongDoors"}, {"seconds": 14, "kind": "smoke", "place": "LongA"}, {"seconds": 20, "kind": "move", "place": "LongDoors"}]},
+    {"name": "Tunnels", "zone": "UpperTunnel", "task": "Hold the tunnels and listen", "steps": [{"seconds": 15, "kind": "move", "place": "UpperTunnel"}]},
+    {"name": "Lurk", "zone": "LowerTunnel", "task": "Watch short from the lower tunnels", "steps": [{"seconds": 20, "kind": "move", "place": "LowerTunnel"}]}
+  ]},
+  {"mapName": "de_dust2", "side": "t", "type": "split", "buy": "full", "name": "A split from long and short", "description": "Long and short enter together, the CT cross is smoked.", "roles": [
+    {"name": "Long entry", "zone": "LongA", "task": "First in from long", "steps": [{"seconds": 30, "kind": "move", "place": "LongA"}, {"seconds": 45, "kind": "move", "place": "BombsiteA"}]},
+    {"name": "Long support", "zone": "LongA", "task": "Trade the entry from long", "steps": [{"seconds": 30, "kind": "move", "place": "LongA"}, {"seconds": 40, "kind": "flash", "place": "BombsiteA"}, {"seconds": 46, "kind": "move", "place": "ARamp"}]},
+    {"name": "Short entry", "zone": "ShortStairs", "task": "First in from short, clear the site", "steps": [{"seconds": 35, "kind": "move", "place": "ShortStairs"}, {"seconds": 45, "kind": "move", "place": "BombsiteA"}]},
+    {"name": "Short support", "zone": "Catwalk", "task": "Smoke the CT spawn and flash for short", "steps": [{"seconds": 38, "kind": "smoke", "place": "CTSpawn"}, {"seconds": 42, "kind": "flash", "place": "BombsiteA"}, {"seconds": 47, "kind": "move", "place": "ExtendedA"}]},
+    {"name": "Lurk", "zone": "UpperTunnel", "task": "Make noise at B, then hold the rotation", "steps": [{"seconds": 35, "kind": "flash", "place": "BombsiteB"}, {"seconds": 40, "kind": "move", "place": "UpperTunnel"}]}
+  ]},
+  {"mapName": "de_dust2", "side": "t", "type": "execute", "buy": "full", "name": "B execute from tunnels", "description": "Smoke the doors, then enter from the upper tunnels.", "roles": [
+    {"name": "Entry", "zone": "UpperTunnel", "task": "First in, clear the close side", "steps": [{"seconds": 30, "kind": "move", "place": "UpperTunnel"}, {"seconds": 40, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Second entry", "zone": "UpperTunnel", "task": "Trade the entry and clear the back", "steps": [{"seconds": 30, "kind": "move", "place": "UpperTunnel"}, {"seconds": 41, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Smoke", "zone": "OutsideTunnel", "task": "Smoke the B doors", "steps": [{"seconds": 33, "kind": "smoke", "place": "BDoors"}, {"seconds": 43, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Flash", "zone": "UpperTunnel", "task": "Flash the site twice", "steps": [{"seconds": 37, "kind": "flash", "place": "BombsiteB"}, {"seconds": 39, "kind": "flash", "place": "BombsiteB"}, {"seconds": 44, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Mid", "zone": "MidDoors", "task": "Pressure the doors to cut the rotation", "steps": [{"seconds": 28, "kind": "smoke", "place": "MidDoors"}, {"seconds": 40, "kind": "move", "place": "MidDoors"}]}
+  ]},
+  {"mapName": "de_dust2", "side": "t", "type": "rush", "buy": "pistol", "name": "B rush on the pistol", "description": "Five players through the tunnels, no stop before the plant.", "roles": [
+    {"name": "Entry", "zone": "UpperTunnel", "task": "Run in and never stop", "steps": [{"seconds": 11, "kind": "move", "place": "UpperTunnel"}, {"seconds": 16, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Second entry", "zone": "UpperTunnel", "task": "Right behind the entry", "steps": [{"seconds": 11, "kind": "move", "place": "UpperTunnel"}, {"seconds": 16, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Flash", "zone": "UpperTunnel", "task": "Flash the site while running", "steps": [{"seconds": 13, "kind": "flash", "place": "BombsiteB"}, {"seconds": 17, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Bomb", "zone": "UpperTunnel", "task": "Plant as soon as the site is clear", "steps": [{"seconds": 12, "kind": "move", "place": "UpperTunnel"}, {"seconds": 18, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Last", "zone": "BDoors", "task": "Hold the doors during the plant", "steps": [{"seconds": 13, "kind": "move", "place": "UpperTunnel"}, {"seconds": 20, "kind": "move", "place": "BDoors"}]}
+  ]},
+  {"mapName": "de_dust2", "side": "ct", "type": "default", "buy": "full", "name": "Two long, one mid, two B", "description": "Standard setup, the mid player helps short or B.", "roles": [
+    {"name": "Long", "zone": "LongA", "task": "Hold long with the support", "steps": [{"seconds": 8, "kind": "flash", "place": "LongDoors"}, {"seconds": 12, "kind": "move", "place": "LongA"}]},
+    {"name": "Long support", "zone": "UnderA", "task": "Cover long, then short", "steps": [{"seconds": 12, "kind": "move", "place": "UnderA"}]},
+    {"name": "Mid", "zone": "MidDoors", "task": "Watch the crossing and call it", "steps": [{"seconds": 5, "kind": "move", "place": "MidDoors"}]},
+    {"name": "B anchor", "zone": "BombsiteB", "task": "Hold B alive until help comes", "steps": [{"seconds": 10, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "B support", "zone": "BDoors", "task": "Watch the doors, rotate first", "steps": [{"seconds": 10, "kind": "smoke", "place": "UpperTunnel"}, {"seconds": 14, "kind": "move", "place": "BDoors"}]}
+  ]},
+  {"mapName": "de_inferno", "side": "t", "type": "default", "buy": "full", "name": "Banana control into a call", "description": "Win banana, keep mid quiet, then decide.", "roles": [
+    {"name": "Banana entry", "zone": "Banana", "task": "Take banana with the utility", "steps": [{"seconds": 8, "kind": "molotov", "place": "Banana"}, {"seconds": 12, "kind": "flash", "place": "Banana"}, {"seconds": 18, "kind": "move", "place": "Banana"}]},
+    {"name": "Banana support", "zone": "Banana", "task": "Trade the entry and keep the control", "steps": [{"seconds": 10, "kind": "smoke", "place": "Banana"}, {"seconds": 18, "kind": "move", "place": "Banana"}]},
+    {"name": "AWP", "zone": "TopofMid", "task": "Hold mid and look for a pick", "steps": [{"seconds": 15, "kind": "move", "place": "TopofMid"}]},
+    {"name": "Apartments", "zone": "Apartments", "task": "Clear the apartments slowly", "steps": [{"seconds": 25, "kind": "move", "place": "Apartments"}]},
+    {"name": "Lurk", "zone": "SecondMid", "task": "Hold second mid and listen", "steps": [{"seconds": 20, "kind": "move", "place": "SecondMid"}]}
+  ]},
+  {"mapName": "de_inferno", "side": "t", "type": "execute", "buy": "full", "name": "A execute from mid and apartments", "description": "Smoke the CT side, both groups enter together.", "roles": [
+    {"name": "Entry", "zone": "TopofMid", "task": "First in from mid, clear the pit side", "steps": [{"seconds": 35, "kind": "move", "place": "TopofMid"}, {"seconds": 47, "kind": "move", "place": "BombsiteA"}]},
+    {"name": "Second entry", "zone": "TopofMid", "task": "Trade the entry", "steps": [{"seconds": 35, "kind": "move", "place": "TopofMid"}, {"seconds": 48, "kind": "move", "place": "BombsiteA"}]},
+    {"name": "Smoke", "zone": "Middle", "task": "Block the arch and the library", "steps": [{"seconds": 40, "kind": "smoke", "place": "Arch"}, {"seconds": 41, "kind": "smoke", "place": "Library"}, {"seconds": 50, "kind": "move", "place": "BombsiteA"}]},
+    {"name": "Apartments", "zone": "Apartments", "task": "Come out of the balcony on the flash", "steps": [{"seconds": 35, "kind": "move", "place": "Apartments"}, {"seconds": 47, "kind": "move", "place": "Balcony"}]},
+    {"name": "Flash", "zone": "SecondMid", "task": "Burn the pit, then flash the site", "steps": [{"seconds": 42, "kind": "molotov", "place": "Pit"}, {"seconds": 45, "kind": "flash", "place": "BombsiteA"}, {"seconds": 51, "kind": "move", "place": "BombsiteA"}]}
+  ]},
+  {"mapName": "de_inferno", "side": "t", "type": "execute", "buy": "full", "name": "B execute from banana", "description": "Smoke the CT spawn, burn the site corners, everyone from banana.", "roles": [
+    {"name": "Entry", "zone": "Banana", "task": "First in, clear the close side", "steps": [{"seconds": 35, "kind": "move", "place": "Banana"}, {"seconds": 47, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Second entry", "zone": "Banana", "task": "Trade the entry and clear the back", "steps": [{"seconds": 35, "kind": "move", "place": "Banana"}, {"seconds": 48, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Smoke", "zone": "Banana", "task": "Block the CT spawn and the ruins", "steps": [{"seconds": 40, "kind": "smoke", "place": "CTSpawn"}, {"seconds": 42, "kind": "smoke", "place": "Ruins"}, {"seconds": 50, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Molotov", "zone": "Banana", "task": "Burn the usual corner, then flash", "steps": [{"seconds": 42, "kind": "molotov", "place": "BombsiteB"}, {"seconds": 45, "kind": "flash", "place": "BombsiteB"}, {"seconds": 51, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Lurk", "zone": "TopofMid", "task": "Hold mid and punish the rotation", "steps": [{"seconds": 35, "kind": "move", "place": "TopofMid"}]}
+  ]},
+  {"mapName": "de_inferno", "side": "t", "type": "rush", "buy": "pistol", "name": "B rush on the pistol", "description": "Five players through banana, no stop before the plant.", "roles": [
+    {"name": "Entry", "zone": "Banana", "task": "Run in and never stop", "steps": [{"seconds": 12, "kind": "move", "place": "Banana"}, {"seconds": 18, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Second entry", "zone": "Banana", "task": "Right behind the entry", "steps": [{"seconds": 12, "kind": "move", "place": "Banana"}, {"seconds": 18, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Flash", "zone": "Banana", "task": "Flash the site while running", "steps": [{"seconds": 14, "kind": "flash", "place": "BombsiteB"}, {"seconds": 19, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Bomb", "zone": "Banana", "task": "Plant as soon as the site is clear", "steps": [{"seconds": 13, "kind": "move", "place": "Banana"}, {"seconds": 20, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Last", "zone": "CTSpawn", "task": "Hold the CT spawn during the plant", "steps": [{"seconds": 14, "kind": "move", "place": "Banana"}, {"seconds": 22, "kind": "move", "place": "CTSpawn"}]}
+  ]},
+  {"mapName": "de_inferno", "side": "ct", "type": "default", "buy": "full", "name": "Two B, one arch, two A", "description": "Standard setup, banana is contested early with utility.", "roles": [
+    {"name": "Banana", "zone": "Banana", "task": "Contest banana, then fall back alive", "steps": [{"seconds": 6, "kind": "molotov", "place": "Banana"}, {"seconds": 9, "kind": "flash", "place": "Banana"}, {"seconds": 20, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "B anchor", "zone": "BombsiteB", "task": "Hold B alive until help comes", "steps": [{"seconds": 10, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Arch", "zone": "Arch", "task": "Hold mid from the arch, rotate first", "steps": [{"seconds": 12, "kind": "move", "place": "Arch"}]},
+    {"name": "Pit", "zone": "Pit", "task": "Hold A from the pit", "steps": [{"seconds": 12, "kind": "move", "place": "Pit"}]},
+    {"name": "Apartments", "zone": "Apartments", "task": "Delay the apartments, then fall back", "steps": [{"seconds": 10, "kind": "smoke", "place": "TopofMid"}, {"seconds": 14, "kind": "move", "place": "Apartments"}]}
+  ]},
+  {"mapName": "de_mirage", "side": "t", "type": "default", "buy": "full", "name": "Mid control into a call", "description": "Smoke the window, take the connector or the catwalk, then decide.", "roles": [
+    {"name": "AWP", "zone": "TopofMid", "task": "Look for a pick in mid", "steps": [{"seconds": 10, "kind": "move", "place": "TopofMid"}]},
+    {"name": "Mid smoke", "zone": "TopofMid", "task": "Smoke the window and flash for mid", "steps": [{"seconds": 8, "kind": "smoke", "place": "SnipersNest"}, {"seconds": 14, "kind": "flash", "place": "Middle"}, {"seconds": 20, "kind": "move", "place": "Middle"}]},
+    {"name": "Mid entry", "zone": "Middle", "task": "Take the connector or the catwalk", "steps": [{"seconds": 18, "kind": "move", "place": "Middle"}, {"seconds": 28, "kind": "move", "place": "Catwalk"}]},
+    {"name": "A side", "zone": "TRamp", "task": "Hold the ramp and listen", "steps": [{"seconds": 15, "kind": "move", "place": "TRamp"}]},
+    {"name": "Lurk", "zone": "Apartments", "task": "Hold the apartments and listen", "steps": [{"seconds": 20, "kind": "move", "place": "Apartments"}]}
+  ]},
+  {"mapName": "de_mirage", "side": "t", "type": "execute", "buy": "full", "name": "A execute from ramp and palace", "description": "Three smokes cut the site from CT, jungle and stairs.", "roles": [
+    {"name": "Entry", "zone": "TRamp", "task": "First in from the ramp", "steps": [{"seconds": 30, "kind": "move", "place": "TRamp"}, {"seconds": 42, "kind": "move", "place": "BombsiteA"}]},
+    {"name": "Second entry", "zone": "TRamp", "task": "Trade the entry, smoke the stairs", "steps": [{"seconds": 34, "kind": "smoke", "place": "Stairs"}, {"seconds": 43, "kind": "move", "place": "BombsiteA"}]},
+    {"name": "Smoke", "zone": "TSpawn", "task": "Block the CT spawn and the jungle", "steps": [{"seconds": 33, "kind": "smoke", "place": "CTSpawn"}, {"seconds": 35, "kind": "smoke", "place": "Jungle"}, {"seconds": 46, "kind": "move", "place": "BombsiteA"}]},
+    {"name": "Palace", "zone": "PalaceInterior", "task": "Come out of the palace on the flash", "steps": [{"seconds": 30, "kind": "move", "place": "PalaceInterior"}, {"seconds": 42, "kind": "move", "place": "BombsiteA"}]},
+    {"name": "Flash", "zone": "TRamp", "task": "Flash over the site, then plant", "steps": [{"seconds": 39, "kind": "flash", "place": "BombsiteA"}, {"seconds": 41, "kind": "flash", "place": "BombsiteA"}, {"seconds": 46, "kind": "move", "place": "BombsiteA"}]}
+  ]},
+  {"mapName": "de_mirage", "side": "t", "type": "split", "buy": "full", "name": "B split from apartments and catwalk", "description": "Apartments and short enter together behind the market smokes.", "roles": [
+    {"name": "Apartments entry", "zone": "Apartments", "task": "First in from the apartments", "steps": [{"seconds": 32, "kind": "move", "place": "Apartments"}, {"seconds": 44, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Apartments support", "zone": "Apartments", "task": "Flash the site and trade", "steps": [{"seconds": 40, "kind": "flash", "place": "BombsiteB"}, {"seconds": 42, "kind": "flash", "place": "BombsiteB"}, {"seconds": 45, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Short entry", "zone": "Catwalk", "task": "Enter from short at the same time", "steps": [{"seconds": 34, "kind": "move", "place": "Catwalk"}, {"seconds": 44, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Smoke", "zone": "Middle", "task": "Smoke the window and the market", "steps": [{"seconds": 30, "kind": "smoke", "place": "SnipersNest"}, {"seconds": 38, "kind": "smoke", "place": "Shop"}, {"seconds": 46, "kind": "move", "place": "Catwalk"}]},
+    {"name": "Lurk", "zone": "TRamp", "task": "Keep the A defenders busy", "steps": [{"seconds": 35, "kind": "flash", "place": "BombsiteA"}, {"seconds": 38, "kind": "move", "place": "TRamp"}]}
+  ]},
+  {"mapName": "de_mirage", "side": "t", "type": "rush", "buy": "pistol", "name": "B rush on the pistol", "description": "Five players through the apartments, no stop before the plant.", "roles": [
+    {"name": "Entry", "zone": "Apartments", "task": "Run in and never stop", "steps": [{"seconds": 12, "kind": "move", "place": "Apartments"}, {"seconds": 18, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Second entry", "zone": "Apartments", "task": "Right behind the entry", "steps": [{"seconds": 12, "kind": "move", "place": "Apartments"}, {"seconds": 18, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Flash", "zone": "Apartments", "task": "Flash the site while running", "steps": [{"seconds": 14, "kind": "flash", "place": "BombsiteB"}, {"seconds": 19, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Bomb", "zone": "Apartments", "task": "Plant as soon as the site is clear", "steps": [{"seconds": 13, "kind": "move", "place": "Apartments"}, {"seconds": 20, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Last", "zone": "Shop", "task": "Hold the market during the plant", "steps": [{"seconds": 14, "kind": "move", "place": "Apartments"}, {"seconds": 22, "kind": "move", "place": "Shop"}]}
+  ]},
+  {"mapName": "de_mirage", "side": "ct", "type": "default", "buy": "full", "name": "Two A, two mid, one B", "description": "Standard setup, the window and the connector work together.", "roles": [
+    {"name": "A anchor", "zone": "BombsiteA", "task": "Hold A alive until help comes", "steps": [{"seconds": 10, "kind": "move", "place": "BombsiteA"}]},
+    {"name": "A support", "zone": "Stairs", "task": "Cross the ramp with the anchor", "steps": [{"seconds": 10, "kind": "molotov", "place": "TRamp"}, {"seconds": 12, "kind": "move", "place": "Stairs"}]},
+    {"name": "Window", "zone": "SnipersNest", "task": "Hold mid from the window", "steps": [{"seconds": 6, "kind": "move", "place": "SnipersNest"}]},
+    {"name": "Connector", "zone": "Connector", "task": "Hold the connector, help A first", "steps": [{"seconds": 10, "kind": "smoke", "place": "TopofMid"}, {"seconds": 12, "kind": "move", "place": "Connector"}]},
+    {"name": "B anchor", "zone": "BombsiteB", "task": "Hold B alive until help comes", "steps": [{"seconds": 10, "kind": "move", "place": "BombsiteB"}]}
+  ]},
+  {"mapName": "de_nuke", "side": "t", "type": "default", "buy": "full", "name": "Outside and lobby control", "description": "Threaten outside and the upper site, then choose between A and secret.", "roles": [
+    {"name": "AWP", "zone": "Outside", "task": "Look for a pick outside", "steps": [{"seconds": 10, "kind": "move", "place": "Outside"}]},
+    {"name": "Outside smoke", "zone": "Outside", "task": "Smoke the crossing to the garage", "steps": [{"seconds": 12, "kind": "smoke", "place": "Garage"}, {"seconds": 22, "kind": "move", "place": "Outside"}]},
+    {"name": "Lobby", "zone": "Lobby", "task": "Hold the lobby and the squeaky door", "steps": [{"seconds": 10, "kind": "move", "place": "Lobby"}]},
+    {"name": "Ramp", "zone": "Ramp", "task": "Hold the ramp entrance and listen", "steps": [{"seconds": 15, "kind": "move", "place": "Ramp"}]},
+    {"name": "Lurk", "zone": "Hut", "task": "Pressure the hut", "steps": [{"seconds": 20, "kind": "molotov", "place": "Hut"}, {"seconds": 25, "kind": "move", "place": "Hut"}]}
+  ]},
+  {"mapName": "de_nuke", "side": "t", "type": "execute", "buy": "full", "name": "A execute from the lobby", "description": "Hut and squeaky open together, heaven is smoked.", "roles": [
+    {"name": "Hut entry", "zone": "Hut", "task": "First in from the hut", "steps": [{"seconds": 35, "kind": "move", "place": "Hut"}, {"seconds": 42, "kind": "move", "place": "BombsiteA"}]},
+    {"name": "Hut support", "zone": "Lobby", "task": "Trade the entry from the hut", "steps": [{"seconds": 35, "kind": "move", "place": "Lobby"}, {"seconds": 43, "kind": "move", "place": "BombsiteA"}]},
+    {"name": "Squeaky", "zone": "Squeaky", "task": "Open the door on contact", "steps": [{"seconds": 35, "kind": "move", "place": "Squeaky"}, {"seconds": 42, "kind": "move", "place": "BombsiteA"}]},
+    {"name": "Smoke", "zone": "Lobby", "task": "Smoke heaven and flash the site", "steps": [{"seconds": 37, "kind": "smoke", "place": "Heaven"}, {"seconds": 40, "kind": "flash", "place": "BombsiteA"}, {"seconds": 45, "kind": "move", "place": "BombsiteA"}]},
+    {"name": "Lurk", "zone": "Outside", "task": "Hold outside and cut the rotation", "steps": [{"seconds": 30, "kind": "move", "place": "Outside"}]}
+  ]},
+  {"mapName": "de_nuke", "side": "t", "type": "execute", "buy": "full", "name": "B through secret", "description": "Cross outside behind a wall of smokes, go down and enter B.", "roles": [
+    {"name": "Entry", "zone": "Outside", "task": "First across, first down", "steps": [{"seconds": 25, "kind": "move", "place": "Outside"}, {"seconds": 45, "kind": "move", "place": "Secret"}, {"seconds": 55, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Second entry", "zone": "Outside", "task": "Trade the entry", "steps": [{"seconds": 25, "kind": "move", "place": "Outside"}, {"seconds": 46, "kind": "move", "place": "Secret"}, {"seconds": 56, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Smoke", "zone": "Outside", "task": "Smoke the crossing outside", "steps": [{"seconds": 28, "kind": "smoke", "place": "Outside"}, {"seconds": 30, "kind": "smoke", "place": "Garage"}, {"seconds": 48, "kind": "move", "place": "Secret"}]},
+    {"name": "Bomb", "zone": "Outside", "task": "Follow with the bomb", "steps": [{"seconds": 30, "kind": "move", "place": "Outside"}, {"seconds": 48, "kind": "move", "place": "Secret"}, {"seconds": 58, "kind": "move", "place": "BombsiteB"}]},
+    {"name": "Lurk", "zone": "Lobby", "task": "Keep the upper site busy", "steps": [{"seconds": 30, "kind": "flash", "place": "BombsiteA"}, {"seconds": 35, "kind": "move", "place": "Lobby"}]}
+  ]},
+  {"mapName": "de_nuke", "side": "t", "type": "rush", "buy": "pistol", "name": "A rush through the hut", "description": "Everyone through the hut and squeaky at once.", "roles": [
+    {"name": "Entry", "zone": "Hut", "task": "Run in and never stop", "steps": [{"seconds": 10, "kind": "move", "place": "Hut"}, {"seconds": 14, "kind": "move", "place": "BombsiteA"}]},
+    {"name": "Second entry", "zone": "Hut", "task": "Right behind the entry", "steps": [{"seconds": 10, "kind": "move", "place": "Hut"}, {"seconds": 14, "kind": "move", "place": "BombsiteA"}]},
+    {"name": "Squeaky", "zone": "Squeaky", "task": "Open the door at the same time", "steps": [{"seconds": 10, "kind": "move", "place": "Squeaky"}, {"seconds": 14, "kind": "move", "place": "BombsiteA"}]},
+    {"name": "Flash", "zone": "Lobby", "task": "Flash the site while running", "steps": [{"seconds": 11, "kind": "flash", "place": "BombsiteA"}, {"seconds": 16, "kind": "move", "place": "BombsiteA"}]},
+    {"name": "Bomb", "zone": "Lobby", "task": "Plant as soon as the site is clear", "steps": [{"seconds": 10, "kind": "move", "place": "Lobby"}, {"seconds": 17, "kind": "move", "place": "BombsiteA"}]}
+  ]},
+  {"mapName": "de_nuke", "side": "ct", "type": "default", "buy": "full", "name": "One ramp, two A, two outside", "description": "Standard setup, outside calls the crossing early.", "roles": [
+    {"name": "Ramp", "zone": "Ramp", "task": "Hold the ramp alive until help comes", "steps": [{"seconds": 10, "kind": "smoke", "place": "Ramp"}, {"seconds": 14, "kind": "move", "place": "Ramp"}]},
+    {"name": "A anchor", "zone": "BombsiteA", "task": "Hold the site and the hut", "steps": [{"seconds": 10, "kind": "molotov", "place": "Hut"}, {"seconds": 12, "kind": "move", "place": "BombsiteA"}]},
+    {"name": "Heaven", "zone": "Heaven", "task": "Cover A and outside", "steps": [{"seconds": 12, "kind": "move", "place": "Heaven"}]},
+    {"name": "Outside", "zone": "Outside", "task": "Call the crossing, fall back alive", "steps": [{"seconds": 12, "kind": "move", "place": "Garage"}]},
+    {"name": "Secret", "zone": "Secret", "task": "Hold secret, rotate to B first", "steps": [{"seconds": 15, "kind": "move", "place": "Secret"}]}
+  ]}
+]

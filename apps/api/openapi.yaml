@@ -310,6 +310,159 @@ paths:
         "401":
           description: Missing or invalid bearer token.
 
+  /teams/{id}/strats:
+    get:
+      tags: [teams]
+      operationId: getStratBook
+      summary: Strat book of a team, or what an opponent plays
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+      responses:
+        "200":
+          description: Strats by map and side, and the names of the areas of each map.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StratBook" }
+        "401":
+          description: Missing or invalid bearer token.
+        "404":
+          description: Team not found, or not one of the viewer.
+    post:
+      tags: [teams]
+      operationId: createStrat
+      summary: Add a strat to the book
+      description: For captains and coaches. A source the viewer cannot see is left out.
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StratInput" }
+      responses:
+        "201":
+          description: Strat created.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: string }
+        "400":
+          description: Invalid strat.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Only captains and coaches can do this.
+        "404":
+          description: Team not found, or not one of the viewer.
+
+  /teams/{id}/strats/draft:
+    get:
+      tags: [teams]
+      operationId: draftStrat
+      summary: What a side played in a round, as a strat ready to be corrected and saved
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+        - name: demo
+          in: query
+          required: true
+          schema: { type: integer }
+        - name: round
+          in: query
+          required: true
+          schema: { type: integer }
+        - name: side
+          in: query
+          required: true
+          schema: { type: string, enum: [t, ct] }
+      responses:
+        "200":
+          description: Strat that is not saved yet.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StratInput" }
+        "400":
+          description: Missing demo, round or side.
+        "401":
+          description: Missing or invalid bearer token.
+        "404":
+          description: Team or round not found, or not shared with the viewer.
+
+  /teams/{id}/strats/starter:
+    post:
+      tags: [teams]
+      operationId: addClassicStrats
+      summary: Copy the classic plans of a map that the book does not have yet
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                mapName: { type: string }
+              required: [mapName]
+      responses:
+        "200":
+          description: Plans added.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  added: { type: integer }
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Only captains and coaches can do this.
+        "404":
+          description: Team not found, or no classic plan for this map.
+
+  /teams/{id}/strats/{stratId}:
+    put:
+      tags: [teams]
+      operationId: updateStrat
+      summary: Replace a strat
+      description: Its source stays the same.
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+        - $ref: "#/components/parameters/StratId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StratInput" }
+      responses:
+        "204":
+          description: Strat saved.
+        "400":
+          description: Invalid strat.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Only captains and coaches can do this.
+        "404":
+          description: Strat not found in this book.
+    delete:
+      tags: [teams]
+      operationId: deleteStrat
+      summary: Remove a strat from the book
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+        - $ref: "#/components/parameters/StratId"
+      responses:
+        "204":
+          description: Strat removed.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Only captains and coaches can do this.
+        "404":
+          description: Strat not found in this book.
+
   /teams/{id}/notes:
     post:
       tags: [teams]
@@ -1785,6 +1938,11 @@ components:
       in: path
       required: true
       schema: { type: integer }
+    StratId:
+      name: stratId
+      in: path
+      required: true
+      schema: { type: integer }
     MapLevel:
       name: level
       in: query
@@ -1956,6 +2114,71 @@ components:
         playerName: { type: string }
         metrics: { $ref: "#/components/schemas/Metrics" }
 
+    GamePoint:
+      type: object
+      properties:
+        x: { type: number }
+        y: { type: number }
+        z: { type: number }
+
+    StratInput:
+      type: object
+      properties:
+        mapName: { type: string }
+        side: { type: string, enum: [t, ct] }
+        type: { type: string, enum: [default, execute, split, rush, fake, retake, anti_eco] }
+        buy: { type: string, enum: ["", pistol, eco, force, full], description: Empty for any buy. }
+        name: { type: string, minLength: 1, maxLength: 80 }
+        description: { type: string, maxLength: 500 }
+        roles:
+          type: array
+          maxItems: 5
+          items:
+            type: object
+            properties:
+              name: { type: string }
+              playerId: { type: string, description: Empty until the role is given to someone. }
+              zone: { type: string }
+              task: { type: string }
+              steps:
+                type: array
+                maxItems: 15
+                items:
+                  type: object
+                  properties:
+                    seconds: { type: number, minimum: 0, maximum: 160 }
+                    kind: { type: string, enum: [move, smoke, flash, he, molotov] }
+                    place: { type: string }
+                    from: { $ref: "#/components/schemas/GamePoint" }
+                    to: { $ref: "#/components/schemas/GamePoint" }
+                  required: [seconds, kind, place]
+        source:
+          type: object
+          nullable: true
+          description: Round the strat was written from.
+          properties:
+            demoId: { type: string }
+            round: { type: integer }
+      required: [mapName, side, type, name]
+
+    StratBook:
+      type: object
+      properties:
+        strats:
+          type: array
+          items:
+            allOf:
+              - $ref: "#/components/schemas/StratInput"
+              - type: object
+                properties:
+                  id: { type: string }
+                  updatedAt: { type: string, format: date-time }
+        places:
+          type: object
+          additionalProperties:
+            type: array
+            items: { type: string }
+
     ReviewStatus:
       type: string
       enum: [to_review, seen, fixed]
@@ -2035,6 +2258,20 @@ components:
                   properties:
                     id: { type: string }
                     name: { type: string }
+        books:
+          type: array
+          description: Strat books the viewer can change. Those of the teams that played come first.
+          items:
+            type: object
+            properties:
+              teamId: { type: string }
+              teamName: { type: string }
+              opponent: { type: boolean }
+              played: { type: boolean }
+              tRounds:
+                type: array
+                description: Rounds of the team on the T side when it played.
+                items: { type: integer }
 
     ReplaySpot:
       type: object

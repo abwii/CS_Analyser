@@ -5,7 +5,10 @@ describe('formatCallout', () => {
   it('splits the words of the game', () => {
     expect(formatCallout('BombsiteA')).toBe('Bombsite A')
     expect(formatCallout('LongDoors')).toBe('Long Doors')
-    expect(formatCallout('CTSpawn')).toBe('CTSpawn')
+    expect(formatCallout('CTSpawn')).toBe('CT Spawn')
+    expect(formatCallout('ARamp')).toBe('A Ramp')
+    expect(formatCallout('TopofMid')).toBe('Top of Mid')
+    expect(formatCallout('Top of Mid')).toBe('Top of Mid')
     expect(formatCallout('Pit')).toBe('Pit')
   })
 })

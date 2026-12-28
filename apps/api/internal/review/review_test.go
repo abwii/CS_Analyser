@@ -213,8 +213,13 @@ func TestDemoReviewOffersTheTeamsOfTheViewer(t *testing.T) {
 		viewer access.Viewer
 		want   string
 	}{
-		{player, `[{"id":"1","name":"Us","players":[{"id":"11","name":"11"},{"id":"13","name":"13"},{"id":"12","name":"twelve"}]}]`},
-		{stranger, `[{"id":"3","name":"Others","players":[{"id":"31","name":"31"}]}]`},
+		// Captains can also write in the books of the team and its opponents.
+		{captain, `[{"id":"1","name":"Us","players":[{"id":"11","name":"11"},{"id":"13","name":"13"},{"id":"12","name":"twelve"}]}],` +
+			`"books":[{"teamId":"1","teamName":"Us","opponent":false,"played":false,"tRounds":[]},` +
+			`{"teamId":"2","teamName":"Them","opponent":true,"played":false,"tRounds":[]}]`},
+		{player, `[{"id":"1","name":"Us","players":[{"id":"11","name":"11"},{"id":"13","name":"13"},{"id":"12","name":"twelve"}]}],"books":[]`},
+		{stranger, `[{"id":"3","name":"Others","players":[{"id":"31","name":"31"}]}],` +
+			`"books":[{"teamId":"3","teamName":"Others","opponent":false,"played":false,"tRounds":[]}]`},
 	} {
 		response := send(tc.viewer, NewDemoHandler(pool), "1", "", "", "")
 		if want := `{"moments":[],"teams":` + tc.want + "}\n"; response.Body.String() != want {

@@ -30,6 +30,7 @@ import (
 	"github.com/wbach/cs-analyser/apps/api/internal/preparation"
 	"github.com/wbach/cs-analyser/apps/api/internal/review"
 	"github.com/wbach/cs-analyser/apps/api/internal/steamauth"
+	"github.com/wbach/cs-analyser/apps/api/internal/strats"
 	"github.com/wbach/cs-analyser/apps/api/internal/teams"
 	"github.com/wbach/cs-analyser/apps/api/internal/upload"
 	"github.com/wbach/cs-analyser/apps/api/internal/veto"
@@ -140,6 +141,12 @@ func main() {
 	mux.Handle("GET /teams/{id}/dashboard", guard.ReadTeam(teams.NewDashboardHandler(pool)))
 	mux.Handle("GET /teams/{id}/scouting", guard.ReadTeam(teams.NewScoutingHandler(pool, admin.ActiveMapNames(pool))))
 	mux.Handle("GET /teams/{id}/dossier", demosRateLimiter.Middleware(guard.ReadTeam(teams.NewDossierHandler(pool))))
+	mux.Handle("GET /teams/{id}/strats", guard.ReadTeam(strats.NewBookHandler(pool)))
+	mux.Handle("POST /teams/{id}/strats", guard.ManageTeam(strats.NewCreateHandler(pool)))
+	mux.Handle("GET /teams/{id}/strats/draft", demosRateLimiter.Middleware(guard.ReadTeam(strats.NewDraftHandler(pool))))
+	mux.Handle("POST /teams/{id}/strats/starter", guard.ManageTeam(strats.NewStarterHandler(pool)))
+	mux.Handle("PUT /teams/{id}/strats/{stratId}", guard.ManageTeam(strats.NewUpdateHandler(pool)))
+	mux.Handle("DELETE /teams/{id}/strats/{stratId}", guard.ManageTeam(strats.NewDeleteHandler(pool)))
 	mux.Handle("GET /matches", guard.SignedIn(preparation.NewListHandler(pool)))
 	mux.Handle("POST /teams/{id}/matches", guard.ManageTeam(preparation.NewCreateHandler(pool)))
 	mux.Handle("GET /teams/{id}/matches/{matchId}", demosRateLimiter.Middleware(guard.ReadTeam(preparation.NewHandler(pool, admin.ActiveMapNames(pool)))))

@@ -123,6 +123,10 @@ function TeamScoutingPage() {
             <Link to={`/teams/${scouting.id}`} className="underline">
               Team stats
             </Link>
+            ,{' '}
+            <Link to={`/teams/${scouting.id}/strats`} className="underline">
+              strats seen
+            </Link>
           </p>
         </header>
 
