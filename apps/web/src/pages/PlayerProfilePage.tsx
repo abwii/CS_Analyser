@@ -1,18 +1,23 @@
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { fetchPlayerProfile } from '../api/players'
 import { FaceitRecentMatchesPanel } from '../components/FaceitRecentMatchesPanel'
 import { FaceitStatsPanel } from '../components/FaceitStatsPanel'
 import { HabitsPanel } from '../components/HabitsPanel'
+import { PlayerSearch } from '../components/PlayerSearch'
+import { ProfileSharing } from '../components/ProfileSharing'
 import { MatchHistoryPanel } from '../components/MatchHistoryPanel'
 import { MetricsDashboard } from '../components/MetricsDashboard'
 import { PositionsPanel } from '../components/PositionsPanel'
+import { getSessionToken, getSteamId } from '../lib/auth'
 import type { PlayerProfile } from '../types'
 
 export function PlayerProfilePage() {
   const { playerId } = useParams<{ playerId: string }>()
   const [profile, setProfile] = useState<PlayerProfile | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const navigate = useNavigate()
+  const own = playerId !== undefined && playerId === getSteamId()
 
   useEffect(() => {
     if (!playerId) {
@@ -24,6 +29,7 @@ export function PlayerProfilePage() {
       .then((data) => {
         if (!cancelled) {
           setProfile(data)
+          setError(null)
         }
       })
       .catch((err: unknown) => {
@@ -42,7 +48,12 @@ export function PlayerProfilePage() {
   }
 
   if (error) {
-    return <div className="p-8 text-sm text-red-600">{error}</div>
+    return (
+      <div className="mx-auto max-w-4xl space-y-6 p-8">
+        <p className="text-sm text-slate-600">{own ? 'No demo you played in has been added yet.' : error}</p>
+        {own && <ProfileSharing />}
+      </div>
+    )
   }
 
   if (!profile) {
@@ -52,9 +63,17 @@ export function PlayerProfilePage() {
   return (
     <div className="min-h-screen bg-slate-50 p-8">
       <div className="mx-auto max-w-4xl space-y-6">
-        <header>
+        <header className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-xl font-semibold text-slate-900">{profile.playerName}</h1>
+          {getSessionToken() && (
+            <PlayerSearch
+              placeholder="Compare with a player"
+              onSelect={(otherId) => navigate(`/compare/${profile.playerId}/${otherId}`)}
+            />
+          )}
         </header>
+
+        {own && <ProfileSharing />}
 
         <MetricsDashboard metrics={profile.metrics} />
 

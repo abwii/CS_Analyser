@@ -44,9 +44,11 @@ export function DemoTeamsCell({ demo, teams, onSaved }: DemoTeamsCellProps) {
         <span title={`T: ${demo.t.players.join(', ')}\nCT: ${demo.ct.players.join(', ')}`}>
           {sideLabel(demo.t)} vs {sideLabel(demo.ct)}
         </span>
-        <button type="button" onClick={startEdit} className="rounded border border-slate-300 px-2 py-0.5 text-xs text-slate-700">
-          Tag
-        </button>
+        {demo.canManage && (
+          <button type="button" onClick={startEdit} className="rounded border border-slate-300 px-2 py-0.5 text-xs text-slate-700">
+            Tag
+          </button>
+        )}
       </div>
     )
   }

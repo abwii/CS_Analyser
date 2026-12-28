@@ -6,7 +6,9 @@ import { NewVetoPage } from './pages/NewVetoPage'
 import { VetoPage } from './pages/VetoPage'
 import { PlayerProfilePage } from './pages/PlayerProfilePage'
 import { ComparisonPage } from './pages/ComparisonPage'
+import { JoinTeamPage } from './pages/JoinTeamPage'
 import TeamPage from './pages/TeamPage'
+import TeamsPage from './pages/TeamsPage'
 import TeamScoutingPage from './pages/TeamScoutingPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import DemosPage from './pages/DemosPage'
@@ -27,6 +29,8 @@ function App() {
         <Route path="/auth/steam/callback" element={<SteamCallbackPage />} />
         <Route path="/veto" element={<NewVetoPage />} />
         <Route path="/veto/:sessionId" element={<VetoPage />} />
+        <Route path="/teams" element={<TeamsPage />} />
+        <Route path="/join/:token" element={<JoinTeamPage />} />
         <Route path="/teams/:teamId" element={<TeamPage />} />
         <Route path="/teams/:teamId/scouting" element={<TeamScoutingPage />} />
         <Route path="/players/:playerId" element={<PlayerProfilePage />} />

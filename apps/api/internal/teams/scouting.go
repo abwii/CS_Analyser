@@ -10,6 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/wbach/cs-analyser/apps/api/internal/access"
 	"github.com/wbach/cs-analyser/apps/api/internal/matchtype"
 )
 
@@ -63,7 +64,7 @@ func NewScoutingHandler(pool *pgxpool.Pool, activeMaps ActiveMapsFunc) http.Hand
 			return
 		}
 
-		scouting, err := loadScouting(r.Context(), pool, activeMaps, teamID, types)
+		scouting, err := loadScouting(r.Context(), pool, activeMaps, teamID, demoFilter{types, access.FromContext(r.Context()).DemoFilter()})
 		if errors.Is(err, errTeamNotFound) {
 			http.Error(w, "team not found", http.StatusNotFound)
 			return
@@ -77,7 +78,7 @@ func NewScoutingHandler(pool *pgxpool.Pool, activeMaps ActiveMapsFunc) http.Hand
 	}
 }
 
-func loadScouting(ctx context.Context, pool *pgxpool.Pool, activeMaps ActiveMapsFunc, teamID int64, types []string) (Scouting, error) {
+func loadScouting(ctx context.Context, pool *pgxpool.Pool, activeMaps ActiveMapsFunc, teamID int64, filter demoFilter) (Scouting, error) {
 	name, err := loadTeamName(ctx, pool, teamID)
 	if err != nil {
 		return Scouting{}, err
@@ -86,11 +87,11 @@ func loadScouting(ctx context.Context, pool *pgxpool.Pool, activeMaps ActiveMaps
 	if err != nil {
 		return Scouting{}, err
 	}
-	records, err := loadMapRecords(ctx, pool, teamID, types)
+	records, err := loadMapRecords(ctx, pool, teamID, filter)
 	if err != nil {
 		return Scouting{}, err
 	}
-	players, err := loadPlayerLines(ctx, pool, teamID, types)
+	players, err := loadPlayerLines(ctx, pool, teamID, filter)
 	if err != nil {
 		return Scouting{}, err
 	}

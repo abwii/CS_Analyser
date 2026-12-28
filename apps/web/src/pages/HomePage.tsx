@@ -4,7 +4,7 @@ import { steamLoginUrl } from '../api/auth'
 const FEATURES = [
   { title: 'Player stats', text: 'KPR, DPR, KAST, impact and ADR from your demos, with positions on the map radar.' },
   { title: 'Habits', text: 'What a player does well and what to work on, from rules you can check.' },
-  { title: 'Team prep', text: 'Results per map, player comparison, and the maps an opponent is likely to pick.' },
+  { title: 'Team space', text: "Demos, opponents and results that only your team can see. Join with your captain's link." },
 ]
 
 export function HomePage() {

@@ -2,8 +2,10 @@ package players
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"time"
@@ -25,6 +27,17 @@ var ErrNoDemoAvailable = errors.New("faceit did not expose a downloadable demo f
 // notification stream covers it too.
 func NewFaceitImportHandler(faceitClient *faceit.Client, uploadHandler *upload.Handler) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		var input struct {
+			TeamID string `json:"teamId"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&input); err != nil && !errors.Is(err, io.EOF) {
+			http.Error(w, "invalid request body", http.StatusBadRequest)
+			return
+		}
+		teamID, ok := uploadHandler.AuthorizeTeam(w, r, input.TeamID)
+		if !ok {
+			return
+		}
 		matchID := r.PathValue("matchId")
 		if matchID == "" {
 			http.Error(w, "missing match id", http.StatusBadRequest)
@@ -47,7 +60,7 @@ func NewFaceitImportHandler(faceitClient *faceit.Client, uploadHandler *upload.H
 			return
 		}
 
-		msg, err := downloadAndPublishDemo(ctx, uploadHandler, demoURL, matchID, playedAt(details))
+		msg, err := downloadAndPublishDemo(ctx, uploadHandler, demoURL, matchID, playedAt(details), teamID)
 		if err != nil {
 			log.Printf("failed to import faceit demo for match %s: %v", matchID, err)
 			http.Error(w, "failed to import demo", http.StatusInternalServerError)
@@ -73,7 +86,7 @@ func demoURLFromMatch(details *faceit.MatchDetails) (string, error) {
 	return details.DemoURL[0], nil
 }
 
-func downloadAndPublishDemo(ctx context.Context, uploadHandler *upload.Handler, demoURL, matchID string, playedAt time.Time) (upload.Message, error) {
+func downloadAndPublishDemo(ctx context.Context, uploadHandler *upload.Handler, demoURL, matchID string, playedAt time.Time, teamID *int64) (upload.Message, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, demoURL, nil)
 	if err != nil {
 		return upload.Message{}, fmt.Errorf("building demo download request: %w", err)
@@ -99,5 +112,6 @@ func downloadAndPublishDemo(ctx context.Context, uploadHandler *upload.Handler, 
 		FileName:  fmt.Sprintf("FACEIT match %s", matchID),
 		PlayedAt:  playedAt,
 		MatchType: matchtype.Matchmaking,
+		TeamID:    teamID,
 	}, resp.Body)
 }

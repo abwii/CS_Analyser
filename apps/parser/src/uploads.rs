@@ -1,7 +1,7 @@
 use crate::error::BoxError;
 use crate::queue::UploadMessage;
 use sha2::{Digest, Sha256};
-use sqlx::PgPool;
+use sqlx::{PgExecutor, PgPool};
 
 /// Progress of an uploaded file, shown to the person who sent it.
 #[derive(Debug, PartialEq)]
@@ -77,6 +77,21 @@ pub async fn find_duplicate(pool: &PgPool, upload: &UploadMessage, fingerprint: 
     .fetch_optional(pool)
     .await?;
     Ok(demo_id)
+}
+
+/// Lets the team the file was sent for see the demo.
+pub async fn share<'c>(db: impl PgExecutor<'c>, bucket: &str, key: &str, demo_id: i64) -> Result<(), BoxError> {
+    sqlx::query(
+        "INSERT INTO demo_access (demo_id, team_id)
+         SELECT $3, team_id FROM demo_uploads WHERE s3_bucket = $1 AND s3_key = $2 AND team_id IS NOT NULL
+         ON CONFLICT DO NOTHING",
+    )
+    .bind(bucket)
+    .bind(key)
+    .bind(demo_id)
+    .execute(db)
+    .await?;
+    Ok(())
 }
 
 /// Whether a stored demo still relies on this file.

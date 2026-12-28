@@ -10,6 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/wbach/cs-analyser/apps/api/internal/access"
 	"github.com/wbach/cs-analyser/apps/api/internal/testdb"
 )
 
@@ -48,17 +49,21 @@ func insertTeam(t *testing.T, pool *pgxpool.Pool, name string, members ...int64)
 	return id
 }
 
+func asAdmin(req *http.Request) *http.Request {
+	return req.WithContext(access.WithViewer(req.Context(), access.Viewer{Admin: true}))
+}
+
 func putTeams(pool *pgxpool.Pool, demoID, body string) int {
 	req := httptest.NewRequest(http.MethodPut, "/admin/demos/"+demoID+"/teams", strings.NewReader(body))
 	req.SetPathValue("id", demoID)
 	recorder := httptest.NewRecorder()
-	NewUpdateTeamsHandler(pool)(recorder, req)
+	NewUpdateTeamsHandler(pool)(recorder, asAdmin(req))
 	return recorder.Code
 }
 
 func sides(t *testing.T, pool *pgxpool.Pool) (tSide, ctSide string) {
 	t.Helper()
-	page, err := loadDemos(context.Background(), pool, 1, 20)
+	page, err := loadDemos(context.Background(), pool, access.Viewer{Admin: true}, 1, 20)
 	if err != nil {
 		t.Fatal(err)
 	}

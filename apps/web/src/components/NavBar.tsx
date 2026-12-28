@@ -2,31 +2,18 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { steamLoginUrl } from '../api/auth'
 import { fetchSteamSummary } from '../api/players'
-import { clearSteamToken, clearToken, getSteamId, getToken, isTokenValid } from '../lib/auth'
+import { clearSteamToken, clearToken, getSessionToken, getSteamId, isAdmin } from '../lib/auth'
 import type { SteamSummary } from '../types'
-
-function extractSteamId64(rawInput: string): string | null {
-  const input = rawInput.trim()
-  if (/^\d+$/.test(input)) {
-    return input
-  }
-  const profileUrlMatch = input.match(/steamcommunity\.com\/profiles\/(\d+)/)
-  if (profileUrlMatch) {
-    return profileUrlMatch[1]
-  }
-  return null
-}
+import { PlayerSearch } from './PlayerSearch'
 
 export function NavBar() {
   const navigate = useNavigate()
-  const [playerId, setPlayerId] = useState('')
-  const [compareA, setCompareA] = useState('')
-  const [compareB, setCompareB] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const [steamId, setSteamId] = useState(getSteamId())
   const [steamSummary, setSteamSummary] = useState<SteamSummary | null>(null)
 
-  const loggedIn = isTokenValid(getToken())
+  // Read again at every navigation, signing in or out included.
+  const steamId = getSteamId()
+  const admin = isAdmin()
+  const signedIn = getSessionToken() !== null
 
   useEffect(() => {
     if (!steamId) {
@@ -59,30 +46,7 @@ export function NavBar() {
 
   function handleSteamLogout() {
     clearSteamToken()
-    setSteamId(null)
-  }
-
-  function goToPlayer(event: React.FormEvent) {
-    event.preventDefault()
-    const id = extractSteamId64(playerId)
-    if (!id) {
-      setError('Profile: enter a numeric SteamID64, not a profile URL or nickname')
-      return
-    }
-    setError(null)
-    navigate(`/players/${id}`)
-  }
-
-  function goToCompare(event: React.FormEvent) {
-    event.preventDefault()
-    const idA = extractSteamId64(compareA)
-    const idB = extractSteamId64(compareB)
-    if (!idA || !idB) {
-      setError('Compare: both fields need a numeric SteamID64')
-      return
-    }
-    setError(null)
-    navigate(`/compare/${idA}/${idB}`)
+    navigate('/')
   }
 
   return (
@@ -94,54 +58,36 @@ export function NavBar() {
           <Link to="/" className="text-slate-600 hover:text-slate-900">
             Home
           </Link>
-          <Link to="/admin" className="text-slate-600 hover:text-slate-900">
-            Admin
-          </Link>
-          <Link to="/demos" className="text-slate-600 hover:text-slate-900">
-            Demos
-          </Link>
+          {signedIn && (
+            <>
+              <Link to="/teams" className="text-slate-600 hover:text-slate-900">
+                Teams
+              </Link>
+              <Link to="/demos" className="text-slate-600 hover:text-slate-900">
+                Demos
+              </Link>
+            </>
+          )}
           <Link to="/veto" className="text-slate-600 hover:text-slate-900">
             Veto
           </Link>
-          {loggedIn ? (
+          {admin && (
+            <Link to="/admin" className="text-slate-600 hover:text-slate-900">
+              Admin
+            </Link>
+          )}
+          {admin && (
             <button type="button" onClick={handleLogout} className="text-slate-600 hover:text-slate-900">
               Logout
             </button>
-          ) : (
+          )}
+          {!signedIn && (
             <Link to="/login" className="text-slate-600 hover:text-slate-900">
               Login
             </Link>
           )}
 
-          <form onSubmit={goToPlayer} className="flex items-center gap-1">
-            <input
-              value={playerId}
-              onChange={(event) => setPlayerId(event.target.value)}
-              placeholder="SteamID64 (numbers only)"
-              className="w-44 rounded border border-slate-300 px-2 py-1 text-xs"
-            />
-            <button type="submit" className="rounded border border-slate-300 px-2 py-1 text-xs text-slate-700">
-              Profile
-            </button>
-          </form>
-
-          <form onSubmit={goToCompare} className="flex items-center gap-1">
-            <input
-              value={compareA}
-              onChange={(event) => setCompareA(event.target.value)}
-              placeholder="SteamID64 a"
-              className="w-28 rounded border border-slate-300 px-2 py-1 text-xs"
-            />
-            <input
-              value={compareB}
-              onChange={(event) => setCompareB(event.target.value)}
-              placeholder="SteamID64 b"
-              className="w-28 rounded border border-slate-300 px-2 py-1 text-xs"
-            />
-            <button type="submit" className="rounded border border-slate-300 px-2 py-1 text-xs text-slate-700">
-              Compare
-            </button>
-          </form>
+          {signedIn && <PlayerSearch placeholder="Find a player by nickname" onSelect={(playerId) => navigate(`/players/${playerId}`)} />}
         </div>
 
         <div className="flex items-center gap-2">
@@ -175,7 +121,6 @@ export function NavBar() {
         </div>
       </div>
 
-      {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
     </nav>
   )
 }

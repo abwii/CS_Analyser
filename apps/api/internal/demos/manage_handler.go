@@ -11,6 +11,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/wbach/cs-analyser/apps/api/internal/access"
 )
 
 // EnqueueFunc asks the worker to parse a demo file already in storage.
@@ -50,9 +52,34 @@ func NewReprocessHandler(pool *pgxpool.Pool, enqueue EnqueueFunc) http.HandlerFu
 }
 
 // NewDeleteHandler removes a demo with its stats, then its file. A file that
-// cannot be deleted is only logged: nothing refers to it anymore.
+// cannot be deleted is only logged: nothing refers to it anymore. A demo that
+// other teams also use is only taken away from the teams of the viewer.
 func NewDeleteHandler(pool *pgxpool.Pool, storage ObjectDeleter) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		if viewer := access.FromContext(r.Context()); !viewer.Admin {
+			var shared bool
+			err := pool.QueryRow(
+				r.Context(),
+				`WITH removed AS (
+					DELETE FROM demo_access da USING team_members tm
+					WHERE da.demo_id::text = $1 AND tm.team_id = da.team_id AND tm.steamid = $2 AND tm.role IN ('captain', 'coach')
+					RETURNING da.team_id
+				)
+				SELECT EXISTS (
+					SELECT 1 FROM demo_access WHERE demo_id::text = $1 AND team_id NOT IN (SELECT team_id FROM removed)
+				)`,
+				r.PathValue("id"), viewer.SteamID,
+			).Scan(&shared)
+			if err != nil {
+				log.Printf("failed to remove demo access: %v", err)
+				http.Error(w, "failed to delete demo", http.StatusInternalServerError)
+				return
+			}
+			if shared {
+				w.WriteHeader(http.StatusNoContent)
+				return
+			}
+		}
 		bucket, key, ok := findDemoFile(w, r, pool, "DELETE FROM demos WHERE id = $1 RETURNING s3_bucket, s3_key")
 		if !ok {
 			return

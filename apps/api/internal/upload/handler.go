@@ -12,6 +12,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"path/filepath"
+	"strconv"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -19,6 +20,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/sqs"
 
+	"github.com/wbach/cs-analyser/apps/api/internal/access"
 	"github.com/wbach/cs-analyser/apps/api/internal/matchtype"
 )
 
@@ -31,19 +33,24 @@ type SQSPublisher interface {
 	SendMessage(ctx context.Context, input *sqs.SendMessageInput, opts ...func(*sqs.Options)) (*sqs.SendMessageOutput, error)
 }
 
+// TeamRoleFunc returns what someone can do in a team.
+type TeamRoleFunc func(ctx context.Context, viewer access.Viewer, teamID int64) (access.Role, error)
+
 type Handler struct {
 	Uploader  S3Uploader
 	SQSClient SQSPublisher
 	Recorder  Recorder
+	TeamRole  TeamRoleFunc
 	Bucket    string
 	QueueURL  string
 }
 
-func NewHandler(uploader S3Uploader, sqsClient SQSPublisher, recorder Recorder, bucket, queueURL string) *Handler {
+func NewHandler(uploader S3Uploader, sqsClient SQSPublisher, recorder Recorder, teamRole TeamRoleFunc, bucket, queueURL string) *Handler {
 	return &Handler{
 		Uploader:  uploader,
 		SQSClient: sqsClient,
 		Recorder:  recorder,
+		TeamRole:  teamRole,
 		Bucket:    bucket,
 		QueueURL:  queueURL,
 	}
@@ -69,7 +76,8 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	upload := Upload{Bucket: h.Bucket, PlayedAt: time.Now(), MatchType: matchtype.Official}
+	fields := uploadFields{playedAt: time.Now(), matchType: matchtype.Official}
+	var sent *Message
 
 	for {
 		part, err := reader.NextPart()
@@ -82,7 +90,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 
 		if part.FormName() != "file" {
-			err := upload.readField(part)
+			err := fields.read(part)
 			part.Close()
 			if err != nil {
 				http.Error(w, err.Error(), http.StatusBadRequest)
@@ -91,7 +99,13 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 
-		upload.FileName = part.FileName()
+		// Checked before reading the file, which may weigh hundreds of megabytes.
+		teamID, ok := h.AuthorizeTeam(w, r, fields.teamID)
+		if !ok {
+			part.Close()
+			return
+		}
+		upload := Upload{FileName: part.FileName(), PlayedAt: fields.playedAt, MatchType: fields.matchType, TeamID: teamID}
 		upload.Key, err = GenerateKey(part.FileName())
 		if err != nil {
 			part.Close()
@@ -99,23 +113,24 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		_, err = h.PublishForParsing(r.Context(), upload, part)
+		message, err := h.PublishForParsing(r.Context(), upload, part)
 		part.Close()
 		if err != nil {
 			log.Printf("%v", err)
 			http.Error(w, "failed to process upload", http.StatusInternalServerError)
 			return
 		}
+		sent = &message
 
 		break
 	}
 
-	if upload.Key == "" {
+	if sent == nil {
 		http.Error(w, "missing file field", http.StatusBadRequest)
 		return
 	}
 
-	body, err := json.Marshal(Message{Bucket: h.Bucket, Key: upload.Key})
+	body, err := json.Marshal(sent)
 	if err != nil {
 		http.Error(w, "failed to encode message", http.StatusInternalServerError)
 		return
@@ -128,29 +143,63 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// readField reads one of the fields that must come before the file.
-func (u *Upload) readField(part *multipart.Part) error {
-	name := part.FormName()
-	if name != "playedAt" && name != "matchType" {
-		return nil
+// AuthorizeTeam checks that the viewer can add demos to a team. Only an
+// administrator can leave the team out. It writes the error response itself
+// when it returns false.
+func (h *Handler) AuthorizeTeam(w http.ResponseWriter, r *http.Request, rawTeamID string) (teamID *int64, ok bool) {
+	viewer := access.FromContext(r.Context())
+	if rawTeamID == "" {
+		if !viewer.Admin {
+			http.Error(w, "choose the team this demo is for", http.StatusBadRequest)
+		}
+		return nil, viewer.Admin
 	}
+	id, err := strconv.ParseInt(rawTeamID, 10, 64)
+	if err != nil {
+		http.Error(w, "invalid team id", http.StatusBadRequest)
+		return nil, false
+	}
+	role, err := h.TeamRole(r.Context(), viewer, id)
+	if err != nil && !errors.Is(err, access.ErrNoAccess) {
+		log.Printf("failed to check team access: %v", err)
+		http.Error(w, "failed to check access", http.StatusInternalServerError)
+		return nil, false
+	}
+	if !role.CanManage() {
+		http.Error(w, "only captains and coaches can add demos to a team", http.StatusForbidden)
+		return nil, false
+	}
+	return &id, true
+}
+
+// uploadFields are the text fields of the form, which come before the file.
+type uploadFields struct {
+	playedAt  time.Time
+	matchType string
+	teamID    string
+}
+
+func (f *uploadFields) read(part *multipart.Part) error {
 	raw, err := io.ReadAll(io.LimitReader(part, maxFieldSize))
 	if err != nil {
 		return errors.New("failed to read multipart data")
 	}
 	value := string(raw)
-	if name == "matchType" {
+	switch part.FormName() {
+	case "teamId":
+		f.teamID = value
+	case "matchType":
 		if !matchtype.Valid(value) {
 			return matchtype.ErrInvalid
 		}
-		u.MatchType = value
-		return nil
+		f.matchType = value
+	case "playedAt":
+		playedAt, err := time.Parse(time.RFC3339, value)
+		if err != nil {
+			return errors.New("playedAt must be an RFC 3339 date")
+		}
+		f.playedAt = playedAt
 	}
-	playedAt, err := time.Parse(time.RFC3339, value)
-	if err != nil {
-		return errors.New("playedAt must be an RFC 3339 date")
-	}
-	u.PlayedAt = playedAt
 	return nil
 }
 

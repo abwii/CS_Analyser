@@ -44,12 +44,13 @@ flowchart LR
 * **Habitudes de jeu :** verdicts (bonnes et mauvaises habitudes) issus de règles métier à seuils explicites, par match et sur les 20 derniers, avec un rapport rédigé à partir de ces verdicts.
 * **Détail des rounds :** vainqueur, raison de fin, site et moment du plant, équipement et type d'achat de chaque équipe (pistol, eco, force ou full), consultables par l'API.
 * **Utilitaire :** chaque smoke, flash, HE et molotov avec son lanceur, son point de lancer, sa zone d'impact, les dégâts infligés et les joueurs aveuglés, consultables par round dans l'API.
+* **Espaces d'équipe :** chaque équipe ne voit que ses démos et ses adversaires. Un capitaine invite ses joueurs par un lien et une connexion Steam ; capitaine et coach gèrent, un joueur consulte. Le profil d'un joueur est privé par défaut, et lui seul peut le rendre public. La recherche se fait par pseudo.
 * **Équipes :** rattachement des démos aux équipes (détection par roster ou tag manuel) et tableau de bord coach : bilan, moyennes, résultats par carte et comparaison entre joueurs.
 * **Scouting adverse :** page de pré-match par équipe : probabilité de pick estimée par carte, cartes évitées, comparaison avec sa propre équipe et joueurs à surveiller. Les démos ne contiennent pas les vetos : ces estimations viennent des cartes jouées et gagnées.
 * **Profilage spatial :** analyse de la télémétrie 3D (X, Y, Z) échantillonnée toutes les 2 secondes, de la fin du freeze time à la fin du round et tant que le joueur est en vie, avec le nom de zone donné par le jeu, pour déterminer les zones occupées par chaque joueur et repérer les positions trop répétitives. Restitution sur le radar réel de la carte (image uploadée et calibrée par un admin), en points individuels ou en heatmap de densité, avec un filtre par carte, par côté (T ou CT) et par moment du round.
 * **Veto en direct :** système de sélection/bannissement de cartes en temps réel via WebSocket, pour les formats BO1 et BO3, créé par un simple lien à partager, sans compte.
 * **Intégrations externes :** connexion Steam (OpenID), agrégation des statistiques FACEIT par carte, et import direct de la démo d'un match FACEIT récent dans le pipeline de traitement quand FACEIT expose son URL (rare en matchmaking standard).
-* **Administration :** gestion des utilisateurs, des cartes compétitives et supervision de la file de traitement.
+* **Administration :** gestion des utilisateurs, des cartes compétitives, de toutes les équipes, du partage des démos entre elles, et supervision de la file de traitement.
 
 ## Roadmap
 

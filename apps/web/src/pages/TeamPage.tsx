@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { fetchTeamDashboard } from '../api/teams'
+import { fetchTeamDashboard, fetchTeams } from '../api/teams'
 import { MatchTypeFilter } from '../components/MatchTypeFilter'
 import { MetricsDashboard } from '../components/MetricsDashboard'
 import { RadarChart } from '../components/RadarChart'
+import { TeamMembersPanel } from '../components/TeamMembersPanel'
 import { withAuth } from '../hoc/withAuth'
-import type { TeamDashboard, TeamPlayerLine, TeamRecord } from '../types'
+import type { Team, TeamDashboard, TeamPlayerLine, TeamRecord } from '../types'
 
 function formatRecord(record: TeamRecord): string {
   const draws = record.draws > 0 ? `, ${record.draws} drawn` : ''
@@ -41,6 +42,7 @@ function TeamPage() {
   const [dashboard, setDashboard] = useState<TeamDashboard | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [types, setTypes] = useState('')
+  const [team, setTeam] = useState<Team | null>(null)
   const [playerAId, setPlayerAId] = useState('')
   const [playerBId, setPlayerBId] = useState('')
 
@@ -68,6 +70,21 @@ function TeamPage() {
     }
   }, [teamId, types])
 
+  useEffect(() => {
+    let cancelled = false
+    fetchTeams()
+      .then((teams) => {
+        if (!cancelled) {
+          setTeam(teams.find((item) => item.id === teamId) ?? null)
+        }
+      })
+      // The stats above already report a team that cannot be opened.
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [teamId])
+
   if (error) {
     return <div className="p-8 text-sm text-red-600">{error}</div>
   }
@@ -89,9 +106,11 @@ function TeamPage() {
           <p className="text-sm text-slate-500">
             {dashboard.record.matches} matches: {formatRecord(dashboard.record)}
           </p>
-          <Link to={`/teams/${dashboard.id}/scouting`} className="text-sm text-slate-600 underline">
-            Prepare a match against this team
-          </Link>
+          {team?.ownerTeamId && (
+            <Link to={`/teams/${dashboard.id}/scouting`} className="text-sm text-slate-600 underline">
+              Prepare a match against this team
+            </Link>
+          )}
         </header>
 
         {!dashboard.averages && (
@@ -165,6 +184,8 @@ function TeamPage() {
             </section>
           </>
         )}
+
+        {team && !team.ownerTeamId && <TeamMembersPanel key={team.id} team={team} />}
       </div>
     </div>
   )

@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 
+	"github.com/wbach/cs-analyser/apps/api/internal/access"
 	"github.com/wbach/cs-analyser/apps/api/internal/cache"
 	"github.com/wbach/cs-analyser/apps/api/internal/pagination"
 )
@@ -50,7 +51,8 @@ func NewMatchesHandler(pool *pgxpool.Pool, redisClient *redis.Client) http.Handl
 		pageSize := pagination.Clamp(pagination.ParsePositiveInt(r.URL.Query().Get("pageSize"), defaultMatchesPageSize), maxMatchesPageSize)
 
 		ctx := r.Context()
-		key := matchesCacheKey(steamID, page, pageSize)
+		filter := access.PlayerDemoFilter(ctx)
+		key := matchesCacheKey(steamID, page, pageSize) + cacheScope(filter)
 
 		if cached, hit, err := cache.GetJSON[PaginatedMatches](ctx, redisClient, key); err != nil {
 			log.Printf("failed to read player matches cache: %v", err)
@@ -59,7 +61,7 @@ func NewMatchesHandler(pool *pgxpool.Pool, redisClient *redis.Client) http.Handl
 			return
 		}
 
-		result, err := loadMatchPerformances(ctx, pool, steamID, page, pageSize)
+		result, err := loadMatchPerformances(ctx, pool, steamID, filter, page, pageSize)
 		if err != nil {
 			log.Printf("failed to load player matches: %v", err)
 			http.Error(w, "failed to load player matches", http.StatusInternalServerError)
@@ -79,9 +81,9 @@ func matchesCacheKey(steamID int64, page, pageSize int) string {
 		":" + strconv.Itoa(page) + ":" + strconv.Itoa(pageSize)
 }
 
-func loadMatchPerformances(ctx context.Context, pool *pgxpool.Pool, steamID int64, page, pageSize int) (PaginatedMatches, error) {
+func loadMatchPerformances(ctx context.Context, pool *pgxpool.Pool, steamID int64, filter *int64, page, pageSize int) (PaginatedMatches, error) {
 	var total int
-	if err := pool.QueryRow(ctx, "SELECT count(*) FROM player_stats WHERE steamid = $1", steamID).Scan(&total); err != nil {
+	if err := pool.QueryRow(ctx, "SELECT count(*) FROM player_stats WHERE steamid = $1 AND can_see_demo(demo_id, $2)", steamID, filter).Scan(&total); err != nil {
 		return PaginatedMatches{}, err
 	}
 
@@ -91,12 +93,13 @@ func loadMatchPerformances(ctx context.Context, pool *pgxpool.Pool, steamID int6
 		        ps.kpr, ps.dpr, ps.kast, ps.impact, ps.adr
 		 FROM player_stats ps
 		 JOIN demos d ON d.id = ps.demo_id
-		 WHERE ps.steamid = $1
+		 WHERE ps.steamid = $1 AND can_see_demo(d.id, $4)
 		 ORDER BY d.played_at DESC, d.id DESC
 		 LIMIT $2 OFFSET $3`,
 		steamID,
 		pageSize,
 		pagination.Offset(page, pageSize),
+		filter,
 	)
 	if err != nil {
 		return PaginatedMatches{}, err

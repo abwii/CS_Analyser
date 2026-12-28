@@ -4,6 +4,7 @@ use crate::grenades::Grenade;
 use crate::spatial::PositionEvent;
 use crate::stats::PlayerStats;
 use crate::summary::RoundSummary;
+use crate::uploads;
 use sqlx::{PgConnection, PgPool};
 
 /// Stores everything read from a demo at once, so that a demo never shows up
@@ -26,6 +27,7 @@ pub async fn save_demo(
     insert_positions(&mut tx, demo_id, &data.positions).await?;
     insert_rounds(&mut tx, demo_id, &data.rounds).await?;
     insert_grenades(&mut tx, demo_id, &data.grenades).await?;
+    uploads::share(&mut *tx, bucket, key, demo_id).await?;
     tx.commit().await?;
     Ok(demo_id)
 }

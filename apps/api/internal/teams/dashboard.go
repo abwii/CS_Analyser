@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/wbach/cs-analyser/apps/api/internal/access"
 	"github.com/wbach/cs-analyser/apps/api/internal/matchtype"
 )
 
@@ -54,6 +55,13 @@ type Dashboard struct {
 	Players  []PlayerLine `json:"players"`
 }
 
+// demoFilter picks the demos behind the numbers of a team.
+type demoFilter struct {
+	types []string
+	// viewer is the second argument of can_see_demo.
+	viewer *int64
+}
+
 var errTeamNotFound = errors.New("team not found")
 
 // NewDashboardHandler aggregates every demo affiliated to a team. Player
@@ -73,7 +81,7 @@ func NewDashboardHandler(pool *pgxpool.Pool) http.HandlerFunc {
 			return
 		}
 
-		dashboard, err := loadDashboard(r.Context(), pool, teamID, types)
+		dashboard, err := loadDashboard(r.Context(), pool, teamID, demoFilter{types, access.FromContext(r.Context()).DemoFilter()})
 		if errors.Is(err, errTeamNotFound) {
 			http.Error(w, "team not found", http.StatusNotFound)
 			return
@@ -87,16 +95,16 @@ func NewDashboardHandler(pool *pgxpool.Pool) http.HandlerFunc {
 	}
 }
 
-func loadDashboard(ctx context.Context, pool *pgxpool.Pool, teamID int64, types []string) (Dashboard, error) {
+func loadDashboard(ctx context.Context, pool *pgxpool.Pool, teamID int64, filter demoFilter) (Dashboard, error) {
 	name, err := loadTeamName(ctx, pool, teamID)
 	if err != nil {
 		return Dashboard{}, err
 	}
-	maps, err := loadMapRecords(ctx, pool, teamID, types)
+	maps, err := loadMapRecords(ctx, pool, teamID, filter)
 	if err != nil {
 		return Dashboard{}, err
 	}
-	players, err := loadPlayerLines(ctx, pool, teamID, types)
+	players, err := loadPlayerLines(ctx, pool, teamID, filter)
 	if err != nil {
 		return Dashboard{}, err
 	}
@@ -120,7 +128,7 @@ func loadTeamName(ctx context.Context, pool *pgxpool.Pool, teamID int64) (string
 	return name, err
 }
 
-func loadMapRecords(ctx context.Context, pool *pgxpool.Pool, teamID int64, types []string) ([]MapRecord, error) {
+func loadMapRecords(ctx context.Context, pool *pgxpool.Pool, teamID int64, filter demoFilter) ([]MapRecord, error) {
 	rows, err := pool.Query(
 		ctx,
 		`SELECT map_name, count(*), count(*) FILTER (WHERE own > other),
@@ -131,11 +139,11 @@ func loadMapRecords(ctx context.Context, pool *pgxpool.Pool, teamID int64, types
 				CASE a.team_number WHEN 2 THEN d.team_ct_score ELSE d.team_t_score END AS other
 			FROM demo_team_affiliations a
 			JOIN demos d ON d.id = a.demo_id
-			WHERE a.team_id = $1 AND d.match_type = ANY($2)
+			WHERE a.team_id = $1 AND d.match_type = ANY($2) AND can_see_demo(d.id, $3)
 		) AS results
 		GROUP BY map_name
 		ORDER BY count(*) DESC, map_name`,
-		teamID, types,
+		teamID, filter.types, filter.viewer,
 	)
 	if err != nil {
 		return nil, err
@@ -153,7 +161,7 @@ func loadMapRecords(ctx context.Context, pool *pgxpool.Pool, teamID int64, types
 	return records, rows.Err()
 }
 
-func loadPlayerLines(ctx context.Context, pool *pgxpool.Pool, teamID int64, types []string) ([]PlayerLine, error) {
+func loadPlayerLines(ctx context.Context, pool *pgxpool.Pool, teamID int64, filter demoFilter) ([]PlayerLine, error) {
 	rows, err := pool.Query(
 		ctx,
 		`SELECT ps.steamid::text,
@@ -164,10 +172,10 @@ func loadPlayerLines(ctx context.Context, pool *pgxpool.Pool, teamID int64, type
 		JOIN demos d ON d.id = a.demo_id
 		CROSS JOIN LATERAL jsonb_array_elements(d.players) AS p (value)
 		JOIN player_stats ps ON ps.demo_id = d.id AND ps.steamid = (p.value ->> 'steamid')::bigint
-		WHERE a.team_id = $1 AND d.match_type = ANY($2) AND (p.value ->> 'team_number')::int = a.team_number
+		WHERE a.team_id = $1 AND d.match_type = ANY($2) AND can_see_demo(d.id, $3) AND (p.value ->> 'team_number')::int = a.team_number
 		GROUP BY ps.steamid
 		ORDER BY member DESC, avg(ps.adr) DESC`,
-		teamID, types,
+		teamID, filter.types, filter.viewer,
 	)
 	if err != nil {
 		return nil, err

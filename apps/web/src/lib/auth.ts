@@ -35,6 +35,15 @@ export function getSteamId(): string | null {
   return typeof steamId === 'string' ? steamId : null
 }
 
+/** Token sent with every request: the administrator's first, it sees more. */
+export function getSessionToken(): string | null {
+  return [getToken(), getSteamToken()].find(isTokenValid) ?? null
+}
+
+export function isAdmin(): boolean {
+  return isTokenValid(getToken())
+}
+
 export function getVetoTeam(token: string): string | null {
   const team = decodeJwtPayload(token)?.team
   return typeof team === 'string' ? team : null

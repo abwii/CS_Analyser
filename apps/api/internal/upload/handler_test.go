@@ -15,6 +15,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/feature/s3/manager"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/sqs"
+
+	"github.com/wbach/cs-analyser/apps/api/internal/access"
 )
 
 type fakeUploader struct {
@@ -48,6 +50,20 @@ func (f *fakeSQSPublisher) SendMessage(_ context.Context, input *sqs.SendMessage
 	return &sqs.SendMessageOutput{}, nil
 }
 
+// teamRole makes everyone the coach of team 1, a player of team 2 and a
+// stranger to the others.
+func teamRole(_ context.Context, viewer access.Viewer, teamID int64) (access.Role, error) {
+	switch {
+	case viewer.Admin:
+		return access.Captain, nil
+	case teamID == 1:
+		return access.Coach, nil
+	case teamID == 2:
+		return access.Player, nil
+	}
+	return "", access.ErrNoAccess
+}
+
 type fakeRecorder struct {
 	recorded []Upload
 }
@@ -60,7 +76,7 @@ func (f *fakeRecorder) Record(_ context.Context, upload Upload) error {
 func TestPublishForParsingUploadsAndPublishes(t *testing.T) {
 	uploader := &fakeUploader{}
 	sqsClient := &fakeSQSPublisher{}
-	handler := NewHandler(uploader, sqsClient, &fakeRecorder{}, "test-bucket", "test-queue")
+	handler := NewHandler(uploader, sqsClient, &fakeRecorder{}, teamRole, "test-bucket", "test-queue")
 
 	msg, err := handler.PublishForParsing(context.Background(), Upload{Key: "uploads/abc.dem"}, bytes.NewReader([]byte("demo bytes")))
 	if err != nil {
@@ -88,7 +104,7 @@ func TestPublishForParsingUploadsAndPublishes(t *testing.T) {
 func TestPublishForParsingReturnsErrorOnS3Failure(t *testing.T) {
 	uploader := &fakeUploader{err: errors.New("s3 down")}
 	sqsClient := &fakeSQSPublisher{}
-	handler := NewHandler(uploader, sqsClient, &fakeRecorder{}, "test-bucket", "test-queue")
+	handler := NewHandler(uploader, sqsClient, &fakeRecorder{}, teamRole, "test-bucket", "test-queue")
 
 	_, err := handler.PublishForParsing(context.Background(), Upload{Key: "uploads/abc.dem"}, bytes.NewReader(nil))
 	if err == nil {
@@ -102,7 +118,7 @@ func TestPublishForParsingReturnsErrorOnS3Failure(t *testing.T) {
 func TestPublishForParsingReturnsErrorOnSQSFailure(t *testing.T) {
 	uploader := &fakeUploader{}
 	sqsClient := &fakeSQSPublisher{err: errors.New("sqs down")}
-	handler := NewHandler(uploader, sqsClient, &fakeRecorder{}, "test-bucket", "test-queue")
+	handler := NewHandler(uploader, sqsClient, &fakeRecorder{}, teamRole, "test-bucket", "test-queue")
 
 	_, err := handler.PublishForParsing(context.Background(), Upload{Key: "uploads/abc.dem"}, bytes.NewReader(nil))
 	if err == nil {
@@ -132,13 +148,13 @@ func multipartUploadRequest(t *testing.T, fieldName, fileName string, content []
 
 	req := httptest.NewRequest(http.MethodPost, "/upload", &buf)
 	req.Header.Set("Content-Type", writer.FormDataContentType())
-	return req
+	return req.WithContext(access.WithViewer(req.Context(), access.Viewer{Admin: true}))
 }
 
 func TestServeHTTPUploadsFileAndReturnsMessage(t *testing.T) {
 	uploader := &fakeUploader{}
 	sqsClient := &fakeSQSPublisher{}
-	handler := NewHandler(uploader, sqsClient, &fakeRecorder{}, "test-bucket", "test-queue")
+	handler := NewHandler(uploader, sqsClient, &fakeRecorder{}, teamRole, "test-bucket", "test-queue")
 
 	req := multipartUploadRequest(t, "file", "match.dem", []byte("demo bytes"))
 	recorder := httptest.NewRecorder()
@@ -164,7 +180,7 @@ func TestServeHTTPUploadsFileAndReturnsMessage(t *testing.T) {
 func TestServeHTTPRejectsMissingFileField(t *testing.T) {
 	uploader := &fakeUploader{}
 	sqsClient := &fakeSQSPublisher{}
-	handler := NewHandler(uploader, sqsClient, &fakeRecorder{}, "test-bucket", "test-queue")
+	handler := NewHandler(uploader, sqsClient, &fakeRecorder{}, teamRole, "test-bucket", "test-queue")
 
 	req := multipartUploadRequest(t, "not-file", "match.dem", []byte("demo bytes"))
 	recorder := httptest.NewRecorder()
@@ -177,7 +193,7 @@ func TestServeHTTPRejectsMissingFileField(t *testing.T) {
 }
 
 func TestServeHTTPRejectsNonPostMethod(t *testing.T) {
-	handler := NewHandler(&fakeUploader{}, &fakeSQSPublisher{}, &fakeRecorder{}, "test-bucket", "test-queue")
+	handler := NewHandler(&fakeUploader{}, &fakeSQSPublisher{}, &fakeRecorder{}, teamRole, "test-bucket", "test-queue")
 
 	req := httptest.NewRequest(http.MethodGet, "/upload", nil)
 	recorder := httptest.NewRecorder()
@@ -204,7 +220,7 @@ func TestGenerateKeyPreservesExtension(t *testing.T) {
 
 func TestServeHTTPRecordsTheMatchDetails(t *testing.T) {
 	recorder := &fakeRecorder{}
-	handler := NewHandler(&fakeUploader{}, &fakeSQSPublisher{}, recorder, "test-bucket", "test-queue")
+	handler := NewHandler(&fakeUploader{}, &fakeSQSPublisher{}, recorder, teamRole, "test-bucket", "test-queue")
 	send := func(fields ...string) int {
 		response := httptest.NewRecorder()
 		handler.ServeHTTP(response, multipartUploadRequest(t, "file", "match.dem", []byte("demo"), fields...))
@@ -225,5 +241,49 @@ func TestServeHTTPRecordsTheMatchDetails(t *testing.T) {
 	}
 	if send("playedAt", "yesterday") != http.StatusBadRequest || send("matchType", "friendly") != http.StatusBadRequest {
 		t.Error("expected invalid details to be refused")
+	}
+}
+
+func TestUploadsNeedATeamTheViewerManages(t *testing.T) {
+	player := access.Viewer{SteamID: 7}
+	cases := []struct {
+		name, teamID string
+		viewer       access.Viewer
+		want         int
+	}{
+		{"coach", "1", player, http.StatusOK},
+		{"player", "2", player, http.StatusForbidden},
+		{"stranger", "3", player, http.StatusForbidden},
+		{"no team", "", player, http.StatusBadRequest},
+		{"bad team", "x", player, http.StatusBadRequest},
+		{"administrator without a team", "", access.Viewer{Admin: true}, http.StatusOK},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var body bytes.Buffer
+			form := multipart.NewWriter(&body)
+			_ = form.WriteField("teamId", tc.teamID)
+			file, _ := form.CreateFormFile("file", "match.dem")
+			_, _ = file.Write([]byte("demo"))
+			_ = form.Close()
+
+			uploader := &fakeUploader{}
+			recorder := &fakeRecorder{}
+			req := httptest.NewRequest(http.MethodPost, "/upload", &body)
+			req.Header.Set("Content-Type", form.FormDataContentType())
+			req = req.WithContext(access.WithViewer(req.Context(), tc.viewer))
+			response := httptest.NewRecorder()
+			NewHandler(uploader, &fakeSQSPublisher{}, recorder, teamRole, "b", "q").ServeHTTP(response, req)
+
+			if response.Code != tc.want {
+				t.Fatalf("expected %d, got %d: %s", tc.want, response.Code, response.Body)
+			}
+			if (uploader.uploaded != nil) != (tc.want == http.StatusOK) {
+				t.Fatal("the file must be stored only when the upload is accepted")
+			}
+			if tc.teamID == "1" && (len(recorder.recorded) != 1 || *recorder.recorded[0].TeamID != 1) {
+				t.Fatalf("expected the team to be recorded, got %+v", recorder.recorded)
+			}
+		})
 	}
 }

@@ -1,35 +1,55 @@
 import { apiDelete, apiGet, apiSend } from './client'
-import type { Team, TeamDashboard, TeamScouting } from '../types'
+import { getSteamToken } from '../lib/auth'
+import type { JoinedTeam, Team, TeamDashboard, TeamInvite, TeamMember, TeamRole, TeamScouting } from '../types'
 
 export interface TeamInput {
   name: string
   members: string[]
+  /** Team that follows this one as an opponent. */
+  ownerTeamId?: string
 }
 
 export function fetchTeams(): Promise<Team[]> {
-  return apiGet<Team[]>('/admin/teams')
+  return apiGet<Team[]>('/teams')
 }
 
 export function fetchTeamDashboard(id: string, types: string): Promise<TeamDashboard> {
-  return apiGet<TeamDashboard>(`/admin/teams/${id}/dashboard?types=${types}`)
+  return apiGet<TeamDashboard>(`/teams/${id}/dashboard?types=${types}`)
 }
 
 export function fetchTeamScouting(id: string, types: string): Promise<TeamScouting> {
-  return apiGet<TeamScouting>(`/admin/teams/${id}/scouting?types=${types}`)
+  return apiGet<TeamScouting>(`/teams/${id}/scouting?types=${types}`)
 }
 
 export function createTeam(input: TeamInput): Promise<Team> {
-  return apiSend<Team>('/admin/teams', 'POST', input)
+  return apiSend<Team>('/teams', 'POST', input)
 }
 
-export function renameTeam(id: string, name: string): Promise<{ id: string; name: string }> {
-  return apiSend<{ id: string; name: string }>(`/admin/teams/${id}`, 'PUT', { name })
-}
-
-export function updateTeamMembers(id: string, members: string[]): Promise<{ id: string; members: string[] }> {
-  return apiSend<{ id: string; members: string[] }>(`/admin/teams/${id}/members`, 'PUT', { members })
+export function updateTeam(id: string, input: TeamInput): Promise<void> {
+  return apiSend<void>(`/teams/${id}`, 'PUT', input)
 }
 
 export function deleteTeam(id: string): Promise<void> {
-  return apiDelete(`/admin/teams/${id}`)
+  return apiDelete(`/teams/${id}`)
+}
+
+export function fetchTeamMembers(id: string): Promise<TeamMember[]> {
+  return apiGet<TeamMember[]>(`/teams/${id}/members`)
+}
+
+export function setMemberRole(id: string, playerId: string, role: TeamRole): Promise<void> {
+  return apiSend<void>(`/teams/${id}/members/${playerId}`, 'PUT', { role })
+}
+
+export function removeMember(id: string, playerId: string): Promise<void> {
+  return apiDelete(`/teams/${id}/members/${playerId}`)
+}
+
+export function createInvite(id: string, role: TeamRole): Promise<TeamInvite> {
+  return apiSend<TeamInvite>(`/teams/${id}/invites`, 'POST', { role })
+}
+
+/** Joins with the Steam account, even when an administrator is also signed in. */
+export function joinTeam(token: string): Promise<JoinedTeam> {
+  return apiSend<JoinedTeam>(`/invites/${token}`, 'POST', undefined, getSteamToken())
 }

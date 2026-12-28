@@ -14,6 +14,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/sqs"
 
+	"github.com/wbach/cs-analyser/apps/api/internal/access"
 	"github.com/wbach/cs-analyser/apps/api/internal/faceit"
 	"github.com/wbach/cs-analyser/apps/api/internal/upload"
 )
@@ -34,6 +35,10 @@ func (f *fakeUploader) Upload(_ context.Context, input *s3.PutObjectInput, _ ...
 	}
 	f.uploaded = buf
 	return &manager.UploadOutput{}, nil
+}
+
+func adminOnly(context.Context, access.Viewer, int64) (access.Role, error) {
+	return "", access.ErrNoAccess
 }
 
 type noRecorder struct{}
@@ -80,9 +85,9 @@ func TestDownloadAndPublishDemoUploadsAndPublishes(t *testing.T) {
 
 	uploader := &fakeUploader{}
 	sqsClient := &fakeSQSPublisher{}
-	uploadHandler := upload.NewHandler(uploader, sqsClient, noRecorder{}, "test-bucket", "test-queue")
+	uploadHandler := upload.NewHandler(uploader, sqsClient, noRecorder{}, adminOnly, "test-bucket", "test-queue")
 
-	msg, err := downloadAndPublishDemo(context.Background(), uploadHandler, server.URL, "match-1", time.Now())
+	msg, err := downloadAndPublishDemo(context.Background(), uploadHandler, server.URL, "match-1", time.Now(), nil)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -111,9 +116,9 @@ func TestDownloadAndPublishDemoReturnsErrorOnNonOKStatus(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 
-	uploadHandler := upload.NewHandler(&fakeUploader{}, &fakeSQSPublisher{}, noRecorder{}, "test-bucket", "test-queue")
+	uploadHandler := upload.NewHandler(&fakeUploader{}, &fakeSQSPublisher{}, noRecorder{}, adminOnly, "test-bucket", "test-queue")
 
-	if _, err := downloadAndPublishDemo(context.Background(), uploadHandler, server.URL, "match-1", time.Now()); err == nil {
+	if _, err := downloadAndPublishDemo(context.Background(), uploadHandler, server.URL, "match-1", time.Now(), nil); err == nil {
 		t.Fatal("expected an error")
 	}
 }
@@ -126,12 +131,13 @@ func TestNewFaceitImportHandlerReturns404WhenNoDemoAvailable(t *testing.T) {
 	t.Cleanup(faceitServer.Close)
 
 	faceitClient := faceit.NewClientWithBaseURL("test-key", faceitServer.URL)
-	uploadHandler := upload.NewHandler(&fakeUploader{}, &fakeSQSPublisher{}, noRecorder{}, "test-bucket", "test-queue")
+	uploadHandler := upload.NewHandler(&fakeUploader{}, &fakeSQSPublisher{}, noRecorder{}, adminOnly, "test-bucket", "test-queue")
 
 	handler := NewFaceitImportHandler(faceitClient, uploadHandler)
 
 	req := httptest.NewRequest(http.MethodPost, "/players/1/faceit-matches/match-1/import", nil)
 	req.SetPathValue("matchId", "match-1")
+	req = req.WithContext(access.WithViewer(req.Context(), access.Viewer{Admin: true}))
 	recorder := httptest.NewRecorder()
 
 	handler(recorder, req)

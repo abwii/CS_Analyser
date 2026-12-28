@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { fetchTeams } from '../api/teams'
 import { fetchFaceitRecentMatches, importFaceitMatch } from '../api/players'
-import type { FaceitRecentMatches } from '../types'
+import { getSessionToken } from '../lib/auth'
+import { canManage } from '../lib/teamRoles'
+import type { FaceitRecentMatches, Team } from '../types'
 
 interface FaceitRecentMatchesPanelProps {
   playerId: string
@@ -12,6 +15,8 @@ type ImportState = 'idle' | 'importing' | 'queued' | 'error'
 export function FaceitRecentMatchesPanel({ playerId }: FaceitRecentMatchesPanelProps) {
   const [matches, setMatches] = useState<FaceitRecentMatches | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [teams, setTeams] = useState<Team[]>([])
+  const [chosenTeamId, setChosenTeamId] = useState<string | null>(null)
   const [importState, setImportState] = useState<Record<string, ImportState>>({})
 
   useEffect(() => {
@@ -34,9 +39,29 @@ export function FaceitRecentMatchesPanel({ playerId }: FaceitRecentMatchesPanelP
     }
   }, [playerId])
 
+  useEffect(() => {
+    if (!getSessionToken()) {
+      return
+    }
+    let cancelled = false
+    fetchTeams()
+      .then((data) => {
+        if (!cancelled) {
+          setTeams(data.filter((team) => !team.ownerTeamId && canManage(team.role)))
+        }
+      })
+      // The matches stay readable without the import buttons.
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const teamId = chosenTeamId ?? teams[0]?.id ?? ''
+
   function handleImport(matchId: string) {
     setImportState((current) => ({ ...current, [matchId]: 'importing' }))
-    importFaceitMatch(playerId, matchId)
+    importFaceitMatch(playerId, matchId, teamId)
       .then(() => setImportState((current) => ({ ...current, [matchId]: 'queued' })))
       .catch(() => setImportState((current) => ({ ...current, [matchId]: 'error' })))
   }
@@ -47,6 +72,22 @@ export function FaceitRecentMatchesPanel({ playerId }: FaceitRecentMatchesPanelP
         <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Faceit recent matches</h2>
         {matches?.available && matches.faceitNickname && (
           <span className="text-sm text-slate-500">{matches.faceitNickname}</span>
+        )}
+        {teams.length > 1 && (
+          <label className="text-xs text-slate-500">
+            Import for
+            <select
+              value={teamId}
+              onChange={(event) => setChosenTeamId(event.target.value)}
+              className="ml-2 rounded border border-slate-300 bg-white px-2 py-1"
+            >
+              {teams.map((team) => (
+                <option key={team.id} value={team.id}>
+                  {team.name}
+                </option>
+              ))}
+            </select>
+          </label>
         )}
       </div>
 
@@ -82,7 +123,7 @@ export function FaceitRecentMatchesPanel({ playerId }: FaceitRecentMatchesPanelP
                       {match.won ? 'Won' : 'Lost'}
                     </td>
                     <td className="px-4 py-2 text-right">
-                      {match.demoAvailable ? (
+                      {teams.length === 0 ? null : match.demoAvailable ? (
                         state === 'queued' ? (
                           <Link to="/demos" className="text-xs text-emerald-600 hover:underline">
                             Queued, see Demos
@@ -94,7 +135,7 @@ export function FaceitRecentMatchesPanel({ playerId }: FaceitRecentMatchesPanelP
                             onClick={() => handleImport(match.matchId)}
                             className="rounded border border-slate-300 px-2 py-1 text-xs text-slate-700 hover:bg-slate-50 disabled:opacity-40"
                           >
-                            {state === 'importing' ? 'Importing...' : state === 'error' ? 'Retry import' : 'Analyser'}
+                            {state === 'importing' ? 'Importing...' : state === 'error' ? 'Retry import' : 'Analyse'}
                           </button>
                         )
                       ) : (
@@ -103,7 +144,7 @@ export function FaceitRecentMatchesPanel({ playerId }: FaceitRecentMatchesPanelP
                           title="Faceit did not expose a direct demo download for this match - upload the .dem manually"
                           className="rounded border border-slate-300 px-2 py-1 text-xs text-slate-700 hover:bg-slate-50"
                         >
-                          Analyser
+                          Analyse
                         </Link>
                       )}
                     </td>

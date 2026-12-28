@@ -4,6 +4,7 @@ import { fetchTeams } from '../api/teams'
 import { DemoDetailsCell } from '../components/DemoDetailsCell'
 import { DemoTeamsCell } from '../components/DemoTeamsCell'
 import { DemoUploader } from '../components/DemoUploader'
+import { canManage } from '../lib/teamRoles'
 import { withAuth } from '../hoc/withAuth'
 import type { Demo, Team } from '../types'
 
@@ -95,7 +96,7 @@ function DemosPage() {
   }
 
   async function handleDelete(demo: Demo) {
-    if (!window.confirm('Delete this demo, its stats and its file? This cannot be undone.')) {
+    if (!window.confirm('Delete this demo and its stats? This cannot be undone. Other teams that use it keep it.')) {
       return
     }
     try {
@@ -121,6 +122,7 @@ function DemosPage() {
   }
 
   const groups = groupByMap(demos)
+  const managedTeams = teams.filter((team) => !team.ownerTeamId && canManage(team.role))
 
   return (
     <div className="min-h-screen bg-slate-50 p-8">
@@ -130,7 +132,7 @@ function DemosPage() {
           <p className="text-sm text-slate-500">Upload demo files and browse processed matches</p>
         </header>
 
-        <DemoUploader refreshKey={eventCount} onShowDemo={(demoId) => void showDemo(demoId)} />
+        <DemoUploader teams={managedTeams} refreshKey={eventCount} onShowDemo={(demoId) => void showDemo(demoId)} />
 
         {notice && <p className="text-sm text-slate-600">{notice}</p>}
 
@@ -151,7 +153,9 @@ function DemosPage() {
           {!error && loading && <p className="px-4 py-3 text-sm text-slate-400">Loading demos</p>}
 
           {!error && !loading && demos.length === 0 && (
-            <p className="px-4 py-3 text-sm text-slate-400">No processed demos yet</p>
+            <p className="px-4 py-3 text-sm text-slate-400">
+              {teams.length === 0 ? 'You are not in a team yet: ask your captain for an invitation link.' : 'No processed demos yet'}
+            </p>
           )}
 
           {!error &&
@@ -179,10 +183,10 @@ function DemosPage() {
                         className={`border-b border-slate-100 last:border-0 ${demo.id === shownDemoId ? 'bg-amber-50' : ''}`}
                       >
                         <td className="px-4 py-2 text-slate-600">
-                          <DemoDetailsCell demo={demo} onSaved={() => void loadDemos()} />
+                          <DemoDetailsCell demo={demo} teams={managedTeams} onSaved={() => void loadDemos()} />
                         </td>
                         <td className="px-4 py-2 text-slate-600">
-                          <DemoTeamsCell demo={demo} teams={teams} onSaved={() => void loadDemos()} />
+                          <DemoTeamsCell demo={demo} teams={teams.filter((team) => canManage(team.role))} onSaved={() => void loadDemos()} />
                         </td>
                         <td className="px-4 py-2 text-slate-600">
                           {demo.teamTScore} - {demo.teamCtScore}
@@ -190,12 +194,16 @@ function DemosPage() {
                         <td className="px-4 py-2 text-slate-600">{demo.winner || 'Unknown'}</td>
                         <td className="px-4 py-2 text-slate-600">{demo.playerCount}</td>
                         <td className="space-x-2 whitespace-nowrap px-4 py-2 text-xs">
-                          <button type="button" onClick={() => void handleReprocess(demo)} className="text-slate-600 underline">
-                            Reprocess
-                          </button>
-                          <button type="button" onClick={() => void handleDelete(demo)} className="text-red-600 underline">
-                            Delete
-                          </button>
+                          {demo.canManage && (
+                            <>
+                              <button type="button" onClick={() => void handleReprocess(demo)} className="text-slate-600 underline">
+                                Reprocess
+                              </button>
+                              <button type="button" onClick={() => void handleDelete(demo)} className="text-red-600 underline">
+                                Delete
+                              </button>
+                            </>
+                          )}
                         </td>
                       </tr>
                     ))}

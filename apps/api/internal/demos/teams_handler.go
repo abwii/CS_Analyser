@@ -9,8 +9,9 @@ import (
 	"strconv"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/wbach/cs-analyser/apps/api/internal/access"
 )
 
 const (
@@ -18,9 +19,10 @@ const (
 	teamNumberCT = 3
 )
 
-const foreignKeyViolation = "23503"
-
-var errDemoNotFound = errors.New("demo not found")
+var (
+	errDemoNotFound = errors.New("demo not found")
+	errTeamNotFound = errors.New("team not found")
+)
 
 // demoTeamsInput tags each side of a demo with a team id. A null or missing
 // side clears its manual tag, falling back to roster detection.
@@ -47,7 +49,8 @@ func (input demoTeamsInput) parse() (map[int]int64, error) {
 	return tags, nil
 }
 
-// NewUpdateTeamsHandler replaces the manual team tags of a demo.
+// NewUpdateTeamsHandler replaces the manual team tags of a demo, among the
+// teams of the viewer.
 func NewUpdateTeamsHandler(pool *pgxpool.Pool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		demoID, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
@@ -66,12 +69,11 @@ func NewUpdateTeamsHandler(pool *pgxpool.Pool) http.HandlerFunc {
 			return
 		}
 
-		if err := replaceTeamTags(r.Context(), pool, demoID, tags); err != nil {
-			var pgErr *pgconn.PgError
+		if err := replaceTeamTags(r.Context(), pool, access.FromContext(r.Context()), demoID, tags); err != nil {
 			switch {
 			case errors.Is(err, errDemoNotFound):
 				http.Error(w, "demo not found", http.StatusNotFound)
-			case errors.As(err, &pgErr) && pgErr.Code == foreignKeyViolation:
+			case errors.Is(err, errTeamNotFound):
 				http.Error(w, "team not found", http.StatusNotFound)
 			default:
 				log.Printf("failed to update demo teams: %v", err)
@@ -84,7 +86,7 @@ func NewUpdateTeamsHandler(pool *pgxpool.Pool) http.HandlerFunc {
 	}
 }
 
-func replaceTeamTags(ctx context.Context, pool *pgxpool.Pool, demoID int64, tags map[int]int64) error {
+func replaceTeamTags(ctx context.Context, pool *pgxpool.Pool, viewer access.Viewer, demoID int64, tags map[int]int64) error {
 	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
 		// Locking the demo row serializes concurrent edits of its tags.
 		var id int64
@@ -94,7 +96,24 @@ func replaceTeamTags(ctx context.Context, pool *pgxpool.Pool, demoID int64, tags
 			}
 			return err
 		}
-		if _, err := tx.Exec(ctx, "DELETE FROM demo_teams WHERE demo_id = $1", demoID); err != nil {
+		for _, teamID := range tags {
+			role, err := access.TeamRole(ctx, pool, viewer, teamID)
+			if errors.Is(err, access.ErrNoAccess) || (err == nil && !role.CanManage()) {
+				return errTeamNotFound
+			}
+			if err != nil {
+				return err
+			}
+		}
+		if _, err := tx.Exec(
+			ctx,
+			`DELETE FROM demo_teams dt USING teams t
+			WHERE dt.demo_id = $1 AND t.id = dt.team_id AND ($2 OR EXISTS (
+				SELECT 1 FROM team_members own
+				WHERE own.team_id = coalesce(t.owner_team_id, t.id) AND own.steamid = $3 AND own.role IN ('captain', 'coach')
+			))`,
+			demoID, viewer.Admin, viewer.SteamID,
+		); err != nil {
 			return err
 		}
 		for number, teamID := range tags {
