@@ -2,6 +2,7 @@ use crate::error::BoxError;
 use crate::rounds::{Timeline, TOTAL_ROUNDS_PLAYED};
 use crate::spatial;
 use crate::stats;
+use crate::summary;
 use ahash::AHashMap;
 use demoparser2::first_pass::parser_settings::{rm_user_friendly_names, ParserInputs};
 use demoparser2::first_pass::prop_controller::{PropInfo, IS_ALIVE_ID, PLAYER_X_ID, PLAYER_Y_ID, PLAYER_Z_ID, TICK_ID};
@@ -20,6 +21,7 @@ pub struct Player {
 
 #[derive(Debug, Serialize)]
 pub struct KillEvent {
+    pub round: u32,
     pub tick: i32,
     pub attacker_steamid: Option<u64>,
     pub attacker_name: Option<String>,
@@ -42,11 +44,14 @@ pub struct DemoData {
     pub kills: Vec<KillEvent>,
     pub match_events: Vec<stats::MatchEvent>,
     pub positions: Vec<spatial::PositionEvent>,
+    pub rounds: Vec<summary::RoundSummary>,
     pub map_name: Option<String>,
 }
 
 const TEAM_ROUNDS_TOTAL: &str = "team_rounds_total";
-const LAST_PLACE_NAME: &str = "last_place_name";
+pub(crate) const LAST_PLACE_NAME: &str = "last_place_name";
+const EQUIPMENT_VALUE: &str = "current_equip_value";
+const MONEY: &str = "balance";
 const TEAM_NUM_TERRORIST: i64 = 2;
 const TEAM_NUM_CT: i64 = 3;
 
@@ -56,10 +61,13 @@ pub fn extract(demo_bytes: &[u8]) -> Result<DemoData, BoxError> {
     let other_prop_friendly_names = vec![TEAM_ROUNDS_TOTAL.to_string(), TOTAL_ROUNDS_PLAYED.to_string()];
     let real_other_props = rm_user_friendly_names(&other_prop_friendly_names)?;
 
-    let event_prop_friendly_names = vec!["team_num".to_string()];
+    let event_prop_friendly_names = vec!["team_num".to_string(), LAST_PLACE_NAME.to_string()];
     let real_event_props = rm_user_friendly_names(&event_prop_friendly_names)?;
     let position_prop_friendly_names: Vec<String> =
-        ["X", "Y", "Z", "team_num", "is_alive", LAST_PLACE_NAME].iter().map(|name| name.to_string()).collect();
+        ["X", "Y", "Z", "team_num", "is_alive", LAST_PLACE_NAME, EQUIPMENT_VALUE, MONEY]
+            .iter()
+            .map(|name| name.to_string())
+            .collect();
     let real_position_props = rm_user_friendly_names(&position_prop_friendly_names)?;
 
     let mut real_name_to_og_name = AHashMap::default();
@@ -82,6 +90,8 @@ pub fn extract(demo_bytes: &[u8]) -> Result<DemoData, BoxError> {
             "round_freeze_end".to_string(),
             "round_end".to_string(),
             "cs_win_panel_match".to_string(),
+            "bomb_planted".to_string(),
+            "bomb_defused".to_string(),
         ],
         parse_ents: true,
         wanted_ticks: vec![],
@@ -143,8 +153,10 @@ pub fn extract(demo_bytes: &[u8]) -> Result<DemoData, BoxError> {
     let mut kills: Vec<KillEvent> = output
         .game_events
         .iter()
-        .filter(|event| event.name == "player_death" && timeline.round_at(event.tick).is_some())
-        .map(|event| KillEvent {
+        .filter(|event| event.name == "player_death")
+        .filter_map(|event| Some((event, timeline.round_at(event.tick)?)))
+        .map(|(event, round)| KillEvent {
+            round: round.number,
             tick: event.tick,
             attacker_steamid: field_u64(&event.fields, "attacker_steamid"),
             attacker_name: field_string(&event.fields, "attacker_name"),
@@ -160,9 +172,10 @@ pub fn extract(demo_bytes: &[u8]) -> Result<DemoData, BoxError> {
 
     let match_events = extract_match_events(&output.game_events, &timeline);
     let positions = spatial::sample_positions(extract_positions(&position_output, &timeline));
+    let rounds = summary::summarize_rounds(&timeline, &output.game_events, &positions, &players);
     let map_name = output.header.as_ref().and_then(|header| header.get("map_name").cloned());
 
-    Ok(DemoData { players, final_score, kills, match_events, positions, map_name })
+    Ok(DemoData { players, final_score, kills, match_events, positions, rounds, map_name })
 }
 
 fn extract_final_score(game_events: &[GameEvent]) -> FinalScore {
@@ -265,6 +278,8 @@ fn extract_positions(output: &DemoOutput, timeline: &Timeline) -> Vec<spatial::P
         None => return vec![],
     };
     let callout_id = find_prop_id(prop_infos, LAST_PLACE_NAME);
+    let equipment_id = find_prop_id(prop_infos, EQUIPMENT_VALUE);
+    let money_id = find_prop_id(prop_infos, MONEY);
 
     let mut positions = Vec::new();
 
@@ -276,6 +291,8 @@ fn extract_positions(output: &DemoOutput, timeline: &Timeline) -> Vec<spatial::P
         let team_column = columns.get(&team_num_id);
         let alive_column = columns.get(&IS_ALIVE_ID);
         let callout_column = callout_id.and_then(|id| columns.get(&id));
+        let equipment_column = equipment_id.and_then(|id| columns.get(&id));
+        let money_column = money_id.and_then(|id| columns.get(&id));
 
         let row_count = tick_column.and_then(|column| column.data.as_ref()).map(varvec_len).unwrap_or(0);
 
@@ -323,6 +340,8 @@ fn extract_positions(output: &DemoOutput, timeline: &Timeline) -> Vec<spatial::P
                 player_id: *steamid,
                 position: spatial::Vec3 { x, y, z },
                 callout: column_string(callout_column, index).filter(|callout| !callout.is_empty()),
+                equipment_value: column_i64(equipment_column, index).unwrap_or(0),
+                money: column_i64(money_column, index).unwrap_or(0),
             });
         }
     }
@@ -390,7 +409,7 @@ fn field(fields: &[EventField], name: &str) -> Option<Variant> {
     fields.iter().find(|f| f.name == name).and_then(|f| f.data.clone())
 }
 
-fn field_string(fields: &[EventField], name: &str) -> Option<String> {
+pub(crate) fn field_string(fields: &[EventField], name: &str) -> Option<String> {
     match field(fields, name)? {
         Variant::String(s) => Some(s),
         _ => None,

@@ -2,6 +2,7 @@ use crate::demo::DemoData;
 use crate::error::BoxError;
 use crate::spatial::PositionEvent;
 use crate::stats::PlayerStats;
+use crate::summary::RoundSummary;
 use sqlx::{PgConnection, PgPool};
 
 /// Stores everything read from a demo at once, so that a demo never shows up
@@ -16,11 +17,12 @@ pub async fn save_demo(
 ) -> Result<i64, BoxError> {
     let mut tx = pool.begin().await?;
     let demo_id = upsert_demo(&mut tx, bucket, key, data).await?;
-    for table in ["player_stats", "player_positions"] {
+    for table in ["player_stats", "player_positions", "demo_rounds"] {
         sqlx::query(&format!("DELETE FROM {table} WHERE demo_id = $1")).bind(demo_id).execute(&mut *tx).await?;
     }
     insert_player_stats(&mut tx, demo_id, player_stats).await?;
     insert_positions(&mut tx, demo_id, &data.positions).await?;
+    insert_rounds(&mut tx, demo_id, &data.rounds).await?;
     tx.commit().await?;
     Ok(demo_id)
 }
@@ -100,6 +102,37 @@ async fn insert_positions(conn: &mut PgConnection, demo_id: i64, positions: &[Po
     .bind(positions.iter().map(|p| p.callout.clone()).collect::<Vec<_>>())
     .execute(conn)
     .await?;
+
+    Ok(())
+}
+
+async fn insert_rounds(conn: &mut PgConnection, demo_id: i64, rounds: &[RoundSummary]) -> Result<(), BoxError> {
+    for round in rounds {
+        let bomb = round.bomb.as_ref();
+        sqlx::query(
+            "INSERT INTO demo_rounds (demo_id, round, duration_seconds, winner, end_reason, t_team_number,
+                 bomb_site, bomb_planted_seconds, bomb_defused_seconds,
+                 t_equipment, t_money, t_buy, ct_equipment, ct_money, ct_buy)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)",
+        )
+        .bind(demo_id)
+        .bind(round.number as i32)
+        .bind(round.duration_seconds)
+        .bind(round.winner.map(|winner| format!("{winner:?}").to_lowercase()))
+        .bind(&round.end_reason)
+        .bind(round.t_team_number.map(|side| side as i16))
+        .bind(bomb.and_then(|bomb| bomb.site))
+        .bind(bomb.map(|bomb| bomb.planted_seconds))
+        .bind(bomb.and_then(|bomb| bomb.defused_seconds))
+        .bind(round.attack.economy.equipment as i32)
+        .bind(round.attack.economy.money as i32)
+        .bind(format!("{:?}", round.attack.buy).to_lowercase())
+        .bind(round.defense.economy.equipment as i32)
+        .bind(round.defense.economy.money as i32)
+        .bind(format!("{:?}", round.defense.buy).to_lowercase())
+        .execute(&mut *conn)
+        .await?;
+    }
 
     Ok(())
 }
