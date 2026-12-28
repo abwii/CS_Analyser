@@ -46,6 +46,8 @@ pub struct Sample {
     pub yaw: f64,
     pub health: i64,
     pub weapon: Option<String>,
+    /// How long the last flash blinds them for, 0 once it is over.
+    pub blind_seconds: f64,
 }
 
 /// Where a flying grenade was on one tick.
@@ -492,6 +494,7 @@ mod tests {
             yaw: 90.0,
             health: 100,
             weapon: Some("AK-47".to_string()),
+            blind_seconds: 0.0,
         }
     }
 

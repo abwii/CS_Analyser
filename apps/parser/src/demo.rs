@@ -77,6 +77,7 @@ const MONEY: &str = "balance";
 const INVENTORY: &str = "inventory";
 const HEALTH: &str = "health";
 const YAW: &str = "yaw";
+const BLIND_SECONDS: &str = "flash_duration";
 const ACTIVE_WEAPON: &str = "active_weapon_name";
 const TEAM_NUM_TERRORIST: i64 = 2;
 const TEAM_NUM_CT: i64 = 3;
@@ -152,16 +153,20 @@ pub fn extract(demo_bytes: &[u8]) -> Result<DemoData, BoxError> {
             ..Pass::default()
         },
     )?;
+    let replay_ticks = replay::wanted_ticks(&timeline);
+    let mut state_ticks: Vec<i32> = replay_ticks.iter().copied().chain(grenades::wanted_ticks(&output.game_events)).collect();
+    state_ticks.sort_unstable();
+    state_ticks.dedup();
     let replay_output = read(
         demo_bytes,
         Pass {
-            player_props: &["X", "Y", "Z", "team_num", "is_alive", HEALTH, YAW, ACTIVE_WEAPON],
-            ticks: replay::wanted_ticks(&timeline),
+            player_props: &["X", "Y", "Z", "team_num", "is_alive", HEALTH, YAW, ACTIVE_WEAPON, BLIND_SECONDS],
+            ticks: state_ticks,
             ..Pass::default()
         },
     )?;
     let projectile_output =
-        read(demo_bytes, Pass { ticks: replay::wanted_ticks(&timeline), projectiles: true, ..Pass::default() })?;
+        read(demo_bytes, Pass { ticks: replay_ticks, projectiles: true, ..Pass::default() })?;
 
     let mut players_by_steamid: AHashMap<u64, Player> = AHashMap::default();
     for meta in &output.player_md {
@@ -201,10 +206,11 @@ pub fn extract(demo_bytes: &[u8]) -> Result<DemoData, BoxError> {
     let player_rounds = loadouts::summarize_player_rounds(&positions, &duels);
     let positions = spatial::sample_positions(positions);
     let rounds = summary::summarize_rounds(&timeline, &output.game_events, &positions, &players);
-    let grenades = grenades::extract_grenades(&timeline, &output.game_events, &positions);
+    let samples = extract_samples(&replay_output);
+    let grenades = grenades::extract_grenades(&timeline, &output.game_events, &positions, &samples);
     let replay = replay::build(&replay::Sources {
         timeline: &timeline,
-        samples: &extract_samples(&replay_output),
+        samples: &samples,
         projectiles: &extract_projectiles(&projectile_output),
         kills: &duels,
         grenades: &grenades,
@@ -414,10 +420,11 @@ fn extract_positions(output: &DemoOutput, timeline: &Timeline) -> Vec<spatial::P
     positions
 }
 
-/// Living players at every tick read for the replay.
+/// Living players at every tick read for the replay and the flashes.
 fn extract_samples(output: &DemoOutput) -> Vec<Sample> {
     let id_of = |name| find_prop_id(&output.prop_controller.prop_infos, name);
-    let (team_id, health_id, yaw_id, weapon_id) = (id_of("team_num"), id_of(HEALTH), id_of(YAW), id_of(ACTIVE_WEAPON));
+    let (team_id, health_id, yaw_id) = (id_of("team_num"), id_of(HEALTH), id_of(YAW));
+    let (weapon_id, blind_id) = (id_of(ACTIVE_WEAPON), id_of(BLIND_SECONDS));
     let mut samples = Vec::new();
     for (steamid, columns) in &output.df_per_player {
         let column = |id: Option<u32>| id.and_then(|id| columns.get(&id));
@@ -441,6 +448,7 @@ fn extract_samples(output: &DemoOutput) -> Vec<Sample> {
                     yaw: column_f64(column(yaw_id), index).unwrap_or(0.0),
                     health: column_i64(column(health_id), index).unwrap_or(0),
                     weapon: column_string(column(weapon_id), index),
+                    blind_seconds: column_f64(column(blind_id), index).unwrap_or(0.0),
                 })
             })();
             if column_bool(columns.get(&IS_ALIVE_ID), index) == Some(true) {
