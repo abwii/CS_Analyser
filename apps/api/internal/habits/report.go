@@ -33,7 +33,7 @@ var sentences = map[RuleID]map[Kind]string{
 	},
 	RuleFlashes: {
 		Good: "Their flashes reach the enemy, with %s blinded per flash",
-		Bad:  "Their flashes rarely reach anyone, with %s blinded per flash",
+		Bad:  "Their flashes blind few enemies, with only %s blinded per flash",
 	},
 	RuleFlashKills: {
 		Good: "A blind enemy is killed after %s of their flashes",

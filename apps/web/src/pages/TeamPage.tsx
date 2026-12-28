@@ -111,6 +111,11 @@ function TeamPage() {
             <Link to={`/teams/${dashboard.id}/strats`} className="underline">
               Strat book
             </Link>
+            {team && !team.ownerTeamId && (
+              <Link to={`/teams/${dashboard.id}/training`} className="underline">
+                Training and goals
+              </Link>
+            )}
             {team?.ownerTeamId && (
               <Link to={`/teams/${dashboard.id}/scouting`} className="underline">
                 Prepare a match against this team

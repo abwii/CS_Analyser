@@ -31,7 +31,10 @@ type Match struct {
 	DemoID   string    `json:"demoId"`
 	MapName  string    `json:"mapName"`
 	PlayedAt time.Time `json:"playedAt"`
-	Verdicts []Verdict `json:"verdicts"`
+	// MatchType tells an official from a practice match.
+	MatchType string    `json:"matchType"`
+	Verdicts  []Verdict `json:"verdicts"`
+	Values    []Value   `json:"values"`
 }
 
 type Habits struct {
@@ -62,7 +65,7 @@ func NewHandler(pool *pgxpool.Pool, redisClient *redis.Client) http.HandlerFunc 
 			log.Printf("failed to read player habits cache: %v", err)
 		}
 		if !hit {
-			result, err = loadHabits(ctx, pool, steamID, filter)
+			result, err = Load(ctx, pool, steamID, filter)
 			if err != nil {
 				log.Printf("failed to load player habits: %v", err)
 				http.Error(w, "failed to load player habits", http.StatusInternalServerError)
@@ -80,11 +83,13 @@ func NewHandler(pool *pgxpool.Pool, redisClient *redis.Client) http.HandlerFunc 
 	}
 }
 
-func loadHabits(ctx context.Context, pool *pgxpool.Pool, steamID int64, filter *int64) (Habits, error) {
+// Load reads the habits of a player over their latest matches, among the demos
+// the viewer can see.
+func Load(ctx context.Context, pool *pgxpool.Pool, steamID int64, filter *int64) (Habits, error) {
 	rows, err := pool.Query(
 		ctx,
 		`WITH recent AS (
-			SELECT ps.*, d.map_name, d.played_at, d.team_t_score + d.team_ct_score AS score_rounds
+			SELECT ps.*, d.map_name, d.played_at, d.match_type, d.team_t_score + d.team_ct_score AS score_rounds
 			FROM player_stats ps
 			JOIN demos d ON d.id = ps.demo_id
 			WHERE ps.steamid = $1 AND can_see_demo(d.id, $4)
@@ -101,7 +106,7 @@ func loadHabits(ctx context.Context, pool *pgxpool.Pool, steamID int64, filter *
 			FROM areas
 			GROUP BY demo_id
 		)
-		SELECT r.demo_id::text, coalesce(r.map_name, ''), r.played_at,
+		SELECT r.demo_id::text, coalesce(r.map_name, ''), r.played_at, r.match_type,
 			coalesce(r.rounds, r.score_rounds)::float8, r.kast, r.dpr, r.adr,
 			coalesce(r.deaths, 0), coalesce(r.traded_deaths, 0),
 			coalesce(r.opening_kills, 0), coalesce(r.opening_deaths, 0),
@@ -131,7 +136,7 @@ func loadHabits(ctx context.Context, pool *pgxpool.Pool, steamID int64, filter *
 		sample := Sample{Matches: 1}
 		var match Match
 		if err := rows.Scan(
-			&match.DemoID, &match.MapName, &match.PlayedAt,
+			&match.DemoID, &match.MapName, &match.PlayedAt, &match.MatchType,
 			&sample.Rounds, &sample.KAST, &sample.DPR, &sample.ADR,
 			&sample.Deaths, &sample.TradedDeaths, &sample.OpeningKills, &sample.OpeningDeaths,
 			&sample.SetupRounds, &sample.RepeatedSetups,
@@ -143,7 +148,7 @@ func loadHabits(ctx context.Context, pool *pgxpool.Pool, steamID int64, filter *
 			played = append(played, data.Rounds[i])
 		}
 		sample.observe(played, positions[match.DemoID], steamID)
-		match.Verdicts = Evaluate(sample)
+		match.Verdicts, match.Values = Evaluate(sample), Values(sample)
 		matches = append(matches, match)
 		total = total.add(sample)
 	}

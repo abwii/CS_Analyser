@@ -442,6 +442,96 @@ paths:
         "404":
           description: Team not found, or not one of the viewer.
 
+  /teams/{id}/progress:
+    get:
+      tags: [teams]
+      operationId: getProgress
+      summary: Statistics of a team, or of one of its players, match after match
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+        - name: player
+          in: query
+          description: SteamID of a player of the team. The whole team when absent.
+          schema: { type: string }
+      responses:
+        "200":
+          description: Curves over the last 20 matches, officials and practice compared apart, and the goals.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  statistics:
+                    type: array
+                    items: { $ref: "#/components/schemas/Statistic" }
+                  goals:
+                    type: array
+                    items: { $ref: "#/components/schemas/Goal" }
+        "400":
+          description: Invalid team or player id.
+        "401":
+          description: Missing or invalid bearer token.
+        "404":
+          description: Team not found, not one of the viewer, or the player is not in it.
+
+  /teams/{id}/goals:
+    post:
+      tags: [teams]
+      operationId: createGoal
+      summary: Set a goal for a team or one of its players
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [stat, target, dueOn]
+              properties:
+                playerId: { type: string, description: Absent for the whole team. }
+                stat: { type: string }
+                target: { type: number, minimum: 0, maximum: 5000 }
+                dueOn: { type: string, format: date }
+      responses:
+        "201":
+          description: Id of the goal.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: string }
+        "400":
+          description: Unknown statistic, invalid target or deadline, or the player is not in the team.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: The viewer is only a player of the team.
+        "404":
+          description: Team not found, or not one of the viewer.
+
+  /teams/{id}/goals/{goalId}:
+    delete:
+      tags: [teams]
+      operationId: deleteGoal
+      summary: Delete a goal
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+        - name: goalId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "204":
+          description: Deleted.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: The viewer is only a player of the team.
+        "404":
+          description: Goal or team not found.
+
   /teams/{id}/openings:
     get:
       tags: [teams]
@@ -2770,13 +2860,69 @@ components:
               demoId: { type: string }
               mapName: { type: string }
               playedAt: { type: string, format: date-time }
+              matchType: { $ref: "#/components/schemas/MatchType" }
               verdicts:
                 type: array
                 items: { $ref: "#/components/schemas/HabitVerdict" }
+              values:
+                type: array
+                description: What each rule measured, even when it makes no verdict.
+                items:
+                  type: object
+                  properties:
+                    rule: { type: string }
+                    value: { type: number }
+                    of: { type: integer, description: "Rounds, deaths, duels or flashes it was measured on." }
         rounds:
           type: array
           description: Rounds the verdicts refer to by position.
           items: { $ref: "#/components/schemas/RoundReference" }
+
+    Trend:
+      type: object
+      description: Two periods compared, weighing each match by what it was measured on.
+      properties:
+        before: { type: number, nullable: true }
+        now: { type: number, nullable: true }
+        beforeMatches: { type: integer }
+        nowMatches: { type: integer }
+        change:
+          type: string
+          enum: [better, worse, unclear, too_few]
+          description: Unclear when sharing the same matches at random gives as large a gap more than one time in ten.
+
+    Statistic:
+      type: object
+      properties:
+        id: { type: string, description: A measure of the team or a habit rule of the player. }
+        unit: { type: string }
+        higherIsBetter: { type: boolean }
+        minSample: { type: integer }
+        points:
+          type: array
+          description: One per match, oldest first.
+          items:
+            type: object
+            properties:
+              demoId: { type: string }
+              mapName: { type: string }
+              playedAt: { type: string, format: date-time }
+              matchType: { $ref: "#/components/schemas/MatchType" }
+              value: { type: number }
+              of: { type: integer }
+        official: { $ref: "#/components/schemas/Trend" }
+        practice: { $ref: "#/components/schemas/Trend" }
+
+    Goal:
+      type: object
+      properties:
+        id: { type: string }
+        stat: { type: string }
+        target: { type: number }
+        dueOn: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+        state: { type: string, enum: [waiting, in_progress, reached, missed] }
+        trend: { $ref: "#/components/schemas/Trend" }
 
     TeamMeasure:
       type: object

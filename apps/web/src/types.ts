@@ -199,8 +199,22 @@ export interface PlayerPositions {
   points: Point2D[]
 }
 
+export type HabitRule =
+  | 'kast'
+  | 'damage'
+  | 'survival'
+  | 'trades'
+  | 'openings'
+  | 'setups'
+  | 'flashes'
+  | 'flash_kills'
+  | 'team_flashes'
+  | 'utility_damage'
+  | 'unused_utility'
+  | 'buys'
+
 export interface HabitVerdict {
-  rule: string
+  rule: HabitRule
   kind: 'good' | 'bad'
   label: string
   value: number
@@ -702,6 +716,57 @@ export interface TeamResults {
   side: Side
   won: RoundShare
   rounds: number[]
+}
+
+/** A statistic in one match. */
+export interface StatisticPoint {
+  demoId: string
+  mapName: string
+  playedAt: string
+  matchType: MatchType
+  value: number
+  /** What it was measured on, such as rounds or deaths. */
+  of: number
+}
+
+/** Two periods compared. Values are null without a match. */
+export interface Trend {
+  before: number | null
+  now: number | null
+  beforeMatches: number
+  nowMatches: number
+  /** Unclear is a gap that luck could explain. */
+  change: 'better' | 'worse' | 'unclear' | 'too_few'
+}
+
+export interface Statistic {
+  id: string
+  unit: string
+  higherIsBetter: boolean
+  minSample: number
+  /** Oldest match first. */
+  points: StatisticPoint[]
+  official: Trend
+  practice: Trend
+}
+
+export interface GoalInput {
+  stat: string
+  target: number
+  /** A day, such as 2026-12-31. */
+  dueOn: string
+}
+
+export interface Goal extends GoalInput {
+  id: string
+  createdAt: string
+  state: 'waiting' | 'in_progress' | 'reached' | 'missed'
+  trend: Trend
+}
+
+export interface Progress {
+  statistics: Statistic[]
+  goals: Goal[]
 }
 
 export interface Teamwork {
