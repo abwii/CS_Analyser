@@ -162,7 +162,7 @@ paths:
     get:
       tags: [players]
       operationId: getPlayerProfile
-      summary: Player profile - career-average metrics, positions and map
+      summary: Player profile - name and career-average metrics
       description: >
         Unauthenticated. Response is cached in Redis for 60s per player.
       parameters:
@@ -178,6 +178,32 @@ paths:
           description: Path id is not a valid numeric SteamID.
         "404":
           description: No stats recorded for this player.
+
+  /players/{id}/positions:
+    get:
+      tags: [players]
+      operationId: getPlayerPositions
+      summary: Where a player stands on one map
+      description: Unauthenticated. Returns at most the 2000 latest samples.
+      parameters:
+        - $ref: "#/components/parameters/SteamId"
+        - name: map
+          in: query
+          description: Map name, such as de_mirage. Defaults to the last map played.
+          schema: { type: string }
+        - name: side
+          in: query
+          description: Keeps one side only. Both sides when omitted.
+          schema: { type: string, enum: [t, ct] }
+      responses:
+        "200":
+          description: Positions on the map. Points is empty when there is no sample.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlayerPositions"
+        "400":
+          description: Invalid SteamID or side.
 
   /players/{id}/matches:
     get:
@@ -1219,8 +1245,16 @@ components:
         playerId: { type: string }
         playerName: { type: string }
         metrics: { $ref: "#/components/schemas/Metrics" }
+
+    PlayerPositions:
+      type: object
+      properties:
+        maps:
+          type: array
+          description: Maps the player has samples on, last played first.
+          items: { type: string }
         map: { $ref: "#/components/schemas/PlayerMap" }
-        positions:
+        points:
           type: array
           items: { $ref: "#/components/schemas/Point" }
 

@@ -140,8 +140,14 @@ export interface PlayerProfile {
   playerId: string
   playerName: string
   metrics: PlayerMetrics
+}
+
+export type Side = 't' | 'ct'
+
+export interface PlayerPositions {
+  maps: string[]
   map: PlayerMap
-  positions: Point2D[]
+  points: Point2D[]
 }
 
 export interface HabitVerdict {

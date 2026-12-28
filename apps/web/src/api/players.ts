@@ -1,8 +1,19 @@
 import { apiGet, apiSend } from './client'
-import type { FaceitRecentMatches, FaceitStats, PaginatedMatches, PlayerHabits, PlayerProfile, SteamSummary, UploadResult } from '../types'
+import type { FaceitRecentMatches, FaceitStats, PaginatedMatches, PlayerHabits, PlayerPositions, PlayerProfile, Side, SteamSummary, UploadResult } from '../types'
 
 export function fetchPlayerProfile(playerId: string): Promise<PlayerProfile> {
   return apiGet<PlayerProfile>(`/players/${playerId}/profile`)
+}
+
+export function fetchPlayerPositions(playerId: string, mapName: string, side: Side | ''): Promise<PlayerPositions> {
+  const query = new URLSearchParams()
+  if (mapName) {
+    query.set('map', mapName)
+  }
+  if (side) {
+    query.set('side', side)
+  }
+  return apiGet<PlayerPositions>(`/players/${playerId}/positions?${query}`)
 }
 
 export function fetchPlayerMatches(playerId: string, page: number, pageSize: number): Promise<PaginatedMatches> {
