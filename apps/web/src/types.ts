@@ -564,6 +564,66 @@ export interface DemoReview {
   moments: KeyMoment[]
   /** Teams of the signed-in person that can keep notes on the demo. */
   teams: { id: string; name: string; players: { id: string; name: string }[] }[]
+  /** Books where the signed-in person can save a strat, those of the teams that played first. */
+  books: {
+    teamId: string
+    teamName: string
+    opponent: boolean
+    played: boolean
+    /** Rounds on the T side, when the team played. */
+    tRounds: number[]
+  }[]
+}
+
+export type StratType = 'default' | 'execute' | 'split' | 'rush' | 'fake' | 'retake' | 'anti_eco'
+
+export type StratStepKind = 'move' | GrenadeKind
+
+interface GamePoint {
+  x: number
+  y: number
+  z: number
+}
+
+/** A move to a place, or a grenade that lands there. */
+export interface StratStep {
+  seconds: number
+  kind: StratStepKind
+  place: string
+  from?: GamePoint
+  to?: GamePoint
+}
+
+export interface StratRole {
+  name: string
+  /** Empty until the role is given to someone. */
+  playerId: string
+  zone: string
+  task: string
+  steps: StratStep[]
+}
+
+export interface StratInput {
+  mapName: string
+  side: Side
+  type: StratType
+  /** Empty when it goes with any. */
+  buy: Buy | ''
+  name: string
+  description: string
+  roles: StratRole[]
+  source: { demoId: string; round: number } | null
+}
+
+export interface Strat extends StratInput {
+  id: string
+  updatedAt: string
+}
+
+export interface StratBook {
+  strats: Strat[]
+  /** Names of the areas of each map. */
+  places: Record<string, string[]>
 }
 
 /** An arrow from a point to another, or a zone whose circle goes through the second one. In game coordinates. */

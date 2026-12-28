@@ -16,9 +16,12 @@ export const GRENADE_LABELS: Record<GrenadeKind, string> = {
   molotov: 'Molotov',
 }
 
-/** "LongDoors" is how the game names an area, "Long Doors" is easier to read. */
+/** "TopofMid" and "CTSpawn" are how the game names areas, "Top of Mid" and "CT Spawn" are easier to read. */
 export function formatCallout(callout: string): string {
-  return callout.replace(/([a-z])([A-Z])/g, '$1 $2')
+  return callout
+    .replace(/([a-z])of(?=[A-Z])/g, '$1 of')
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/([A-Z])([A-Z][a-z])/g, '$1 $2')
 }
 
 /** Time since the round went live, such as 1:05. */

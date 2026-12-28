@@ -1,0 +1,28 @@
+import type { Side, Strat, StratBook, StratInput } from '../types'
+import { apiDelete, apiGet, apiSend } from './client'
+
+export function fetchStratBook(teamId: string): Promise<StratBook> {
+  return apiGet<StratBook>(`/teams/${teamId}/strats`)
+}
+
+/** What a side played in a round, written as a strat that is not saved yet. */
+export function fetchStratDraft(teamId: string, demoId: string, round: string, side: Side): Promise<StratInput> {
+  return apiGet<StratInput>(`/teams/${teamId}/strats/draft?${new URLSearchParams({ demo: demoId, round, side })}`)
+}
+
+export function createStrat(teamId: string, strat: StratInput): Promise<{ id: string }> {
+  return apiSend<{ id: string }>(`/teams/${teamId}/strats`, 'POST', strat)
+}
+
+export function updateStrat(teamId: string, stratId: string, strat: StratInput): Promise<void> {
+  return apiSend<void>(`/teams/${teamId}/strats/${stratId}`, 'PUT', strat)
+}
+
+export function deleteStrat(teamId: string, strat: Strat): Promise<void> {
+  return apiDelete(`/teams/${teamId}/strats/${strat.id}`)
+}
+
+/** Adds the classic plans of a map that the book does not have yet. */
+export function addClassicStrats(teamId: string, mapName: string): Promise<{ added: number }> {
+  return apiSend<{ added: number }>(`/teams/${teamId}/strats/starter`, 'POST', { mapName })
+}

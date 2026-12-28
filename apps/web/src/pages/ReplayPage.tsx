@@ -4,6 +4,7 @@ import { fetchReplay, fetchRoundReplay } from '../api/replays'
 import { fetchDemoReview, fetchNotes } from '../api/review'
 import { KeyMoments } from '../components/KeyMoments'
 import { ReplayRadar } from '../components/ReplayRadar'
+import { SaveStrat } from '../components/SaveStrat'
 import { ReviewNotes } from '../components/ReviewNotes'
 import type { NoteDraft } from '../components/ReviewNotes'
 import { withAuth } from '../hoc/withAuth'
@@ -407,6 +408,7 @@ function ReplayPage() {
                 <button type="button" onClick={copyLink} className={BUTTON}>
                   {copied ? 'Link copied' : 'Copy link to this moment'}
                 </button>
+                {review && <SaveStrat demoId={demoId} round={number} books={review.books} />}
               </div>
               <p className="text-xs text-slate-400">Space plays and pauses, the arrows move by {JUMP_SECONDS} seconds.</p>
             </div>

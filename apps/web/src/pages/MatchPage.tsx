@@ -144,6 +144,9 @@ function MatchPage() {
             {match.opponentName} on {formatMapName(map)}
           </Link>
         ))}
+        <Link to={`/teams/${match.teamId}/strats?map=${dossierMaps[0]}`} className={LINK}>
+          Our strat book
+        </Link>
       </div>
     ),
     instructions: manage ? (

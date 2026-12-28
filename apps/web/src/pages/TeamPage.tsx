@@ -106,11 +106,16 @@ function TeamPage() {
           <p className="text-sm text-slate-500">
             {dashboard.record.matches} matches: {formatRecord(dashboard.record)}
           </p>
-          {team?.ownerTeamId && (
-            <Link to={`/teams/${dashboard.id}/scouting`} className="text-sm text-slate-600 underline">
-              Prepare a match against this team
+          <p className="flex flex-wrap gap-4 text-sm text-slate-600">
+            <Link to={`/teams/${dashboard.id}/strats`} className="underline">
+              Strat book
             </Link>
-          )}
+            {team?.ownerTeamId && (
+              <Link to={`/teams/${dashboard.id}/scouting`} className="underline">
+                Prepare a match against this team
+              </Link>
+            )}
+          </p>
         </header>
 
         {!dashboard.averages && (
