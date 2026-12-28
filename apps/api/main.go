@@ -130,6 +130,7 @@ func main() {
 	mux.Handle("GET /demos", demosRateLimiter.Middleware(auth.RequireAuth(cfg.JWTSecret, auth.ScopeAdmin)(demos.NewListHandler(pool))))
 	mux.Handle("GET /demos/events", auth.RequireAuth(cfg.JWTSecret, auth.ScopeAdmin)(demos.NewEventsHandler(redisClient)))
 	mux.Handle("GET /demos/{id}/rounds", auth.RequireAuth(cfg.JWTSecret, auth.ScopeAdmin)(demos.NewRoundsHandler(pool)))
+	mux.Handle("GET /demos/{id}/grenades", auth.RequireAuth(cfg.JWTSecret, auth.ScopeAdmin)(demos.NewGrenadesHandler(pool)))
 	mux.HandleFunc("GET /players/{id}/steam-summary", steamauth.NewSummaryHandler(steamSummaryClient, redisClient))
 	mux.HandleFunc("GET /maps/{id}/image", admin.NewMapImageHandler(pool, s3Client, cfg.Bucket))
 	mux.Handle("/admin/", auth.RequireAuth(cfg.JWTSecret, auth.ScopeAdmin)(adminMux))

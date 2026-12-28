@@ -184,6 +184,36 @@ paths:
         "403":
           description: Token does not have the admin scope.
 
+  /demos/{id}/grenades:
+    get:
+      tags: [demos]
+      operationId: listDemoGrenades
+      summary: Grenades of a demo, with throw, impact and effects
+      description: >-
+        Admin-only. By round, then by time. Empty for a demo parsed before grenades were recorded, until it
+        is reprocessed, and for an unknown demo.
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+        - name: round
+          in: query
+          description: Keeps one round only.
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: Grenades in order.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Grenade"
+        "400":
+          description: Invalid demo id or round.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Token does not have the admin scope.
+
   /players/{id}/profile:
     get:
       tags: [players]
@@ -1308,6 +1338,51 @@ components:
             defusedSeconds: { type: number, nullable: true }
         t: { $ref: "#/components/schemas/TeamBuy" }
         ct: { $ref: "#/components/schemas/TeamBuy" }
+
+    Grenade:
+      type: object
+      properties:
+        round: { type: integer, minimum: 1 }
+        kind:
+          type: string
+          enum: [smoke, flash, he, molotov]
+          description: Molotov includes incendiary grenades.
+        throwerId: { type: string }
+        side: { type: string, enum: [t, ct] }
+        thrown:
+          description: Null when the grenade fell from the hand of a dying player.
+          type: object
+          nullable: true
+          allOf: [{ $ref: "#/components/schemas/GrenadeSpot" }]
+        landed:
+          description: Null when the grenade never went off.
+          type: object
+          nullable: true
+          allOf: [{ $ref: "#/components/schemas/GrenadeSpot" }]
+        damage: { type: integer, description: Health taken from enemies. }
+        blinds:
+          type: array
+          description: Players blinded by a flash, longest first. The thrower may be one of them.
+          items:
+            type: object
+            properties:
+              playerId: { type: string }
+              seconds: { type: number }
+              enemy: { type: boolean }
+
+    GrenadeSpot:
+      type: object
+      properties:
+        seconds: { type: number, description: Since the end of the freeze time. }
+        x: { type: number }
+        y: { type: number }
+        z: { type: number }
+        callout:
+          type: string
+          nullable: true
+          description: >-
+            Area name given by the game. For an impact, the one of the closest known player position, if any
+            is near.
 
     TeamBuy:
       type: object

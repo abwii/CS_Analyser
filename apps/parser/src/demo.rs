@@ -1,4 +1,5 @@
 use crate::error::BoxError;
+use crate::grenades::{self, Grenade, GRENADE_EVENTS};
 use crate::rounds::{Timeline, TOTAL_ROUNDS_PLAYED};
 use crate::spatial;
 use crate::stats;
@@ -45,8 +46,20 @@ pub struct DemoData {
     pub match_events: Vec<stats::MatchEvent>,
     pub positions: Vec<spatial::PositionEvent>,
     pub rounds: Vec<summary::RoundSummary>,
+    pub grenades: Vec<Grenade>,
     pub map_name: Option<String>,
 }
+
+const ROUND_EVENTS: [&str; 8] = [
+    "player_death",
+    "player_hurt",
+    "round_start",
+    "round_freeze_end",
+    "round_end",
+    "cs_win_panel_match",
+    "bomb_planted",
+    "bomb_defused",
+];
 
 const TEAM_ROUNDS_TOTAL: &str = "team_rounds_total";
 pub(crate) const LAST_PLACE_NAME: &str = "last_place_name";
@@ -61,7 +74,8 @@ pub fn extract(demo_bytes: &[u8]) -> Result<DemoData, BoxError> {
     let other_prop_friendly_names = vec![TEAM_ROUNDS_TOTAL.to_string(), TOTAL_ROUNDS_PLAYED.to_string()];
     let real_other_props = rm_user_friendly_names(&other_prop_friendly_names)?;
 
-    let event_prop_friendly_names = vec!["team_num".to_string(), LAST_PLACE_NAME.to_string()];
+    let event_prop_friendly_names: Vec<String> =
+        ["X", "Y", "Z", "team_num", LAST_PLACE_NAME].iter().map(|name| name.to_string()).collect();
     let real_event_props = rm_user_friendly_names(&event_prop_friendly_names)?;
     let position_prop_friendly_names: Vec<String> =
         ["X", "Y", "Z", "team_num", "is_alive", LAST_PLACE_NAME, EQUIPMENT_VALUE, MONEY]
@@ -83,16 +97,7 @@ pub fn extract(demo_bytes: &[u8]) -> Result<DemoData, BoxError> {
         wanted_player_props: real_event_props,
         wanted_other_props: real_other_props,
         wanted_prop_states: AHashMap::default(),
-        wanted_events: vec![
-            "player_death".to_string(),
-            "player_hurt".to_string(),
-            "round_start".to_string(),
-            "round_freeze_end".to_string(),
-            "round_end".to_string(),
-            "cs_win_panel_match".to_string(),
-            "bomb_planted".to_string(),
-            "bomb_defused".to_string(),
-        ],
+        wanted_events: ROUND_EVENTS.iter().chain(&GRENADE_EVENTS).map(|name| name.to_string()).collect(),
         parse_ents: true,
         wanted_ticks: vec![],
         parse_projectiles: false,
@@ -173,9 +178,10 @@ pub fn extract(demo_bytes: &[u8]) -> Result<DemoData, BoxError> {
     let match_events = extract_match_events(&output.game_events, &timeline);
     let positions = spatial::sample_positions(extract_positions(&position_output, &timeline));
     let rounds = summary::summarize_rounds(&timeline, &output.game_events, &positions, &players);
+    let grenades = grenades::extract_grenades(&timeline, &output.game_events, &positions);
     let map_name = output.header.as_ref().and_then(|header| header.get("map_name").cloned());
 
-    Ok(DemoData { players, final_score, kills, match_events, positions, rounds, map_name })
+    Ok(DemoData { players, final_score, kills, match_events, positions, rounds, grenades, map_name })
 }
 
 fn extract_final_score(game_events: &[GameEvent]) -> FinalScore {
@@ -423,12 +429,19 @@ fn field_bool(fields: &[EventField], name: &str) -> Option<bool> {
     }
 }
 
-fn field_u64(fields: &[EventField], name: &str) -> Option<u64> {
+pub(crate) fn field_u64(fields: &[EventField], name: &str) -> Option<u64> {
     match field(fields, name)? {
         Variant::I32(n) => Some(n as u64),
         Variant::U32(n) => Some(n as u64),
         Variant::U64(n) => Some(n),
         Variant::String(s) => s.parse::<u64>().ok(),
+        _ => None,
+    }
+}
+
+pub(crate) fn field_f64(fields: &[EventField], name: &str) -> Option<f64> {
+    match field(fields, name)? {
+        Variant::F32(n) => Some(n as f64),
         _ => None,
     }
 }
