@@ -87,7 +87,7 @@ Le détail du découpage en tickets est suivi dans les [Issues](https://github.c
 `docker-compose.prod.yml` fait tourner toute la plateforme sur une seule machine : site et API derrière Caddy (HTTPS automatique), worker, PostgreSQL, Redis, file de messages et stockage des démos. Seuls les ports 80 et 443 sont exposés.
 
 1. Faire pointer le DNS du domaine vers la machine et ouvrir les ports 80 et 443.
-2. Copier la configuration, puis renseigner toutes les valeurs : `cp .env.production.example .env.production`
+2. Copier la configuration, puis renseigner toutes les valeurs, dont celles affichées sur la page légale (`/legal`) : `cp .env.production.example .env.production`
 3. Construire et démarrer : `docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build`
 4. Vérifier : `curl https://<domaine>/api/health`
 
