@@ -4,6 +4,7 @@ import { fetchTeamDashboard, fetchTeams } from '../api/teams'
 import { MatchTypeFilter } from '../components/MatchTypeFilter'
 import { MetricsDashboard } from '../components/MetricsDashboard'
 import { RadarChart } from '../components/RadarChart'
+import { TeamworkPanel } from '../components/TeamworkPanel'
 import { TeamMembersPanel } from '../components/TeamMembersPanel'
 import { withAuth } from '../hoc/withAuth'
 import type { Team, TeamDashboard, TeamPlayerLine, TeamRecord } from '../types'
@@ -127,6 +128,8 @@ function TeamPage() {
 
         {dashboard.averages && (
           <>
+            <TeamworkPanel teamId={dashboard.id} types={types} />
+
             <MetricsDashboard metrics={dashboard.averages} />
 
             <section className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
@@ -177,7 +180,7 @@ function TeamPage() {
             )}
 
             <section className="rounded-lg border border-slate-200 bg-white">
-              <h2 className="border-b border-slate-200 px-4 py-3 text-sm font-semibold uppercase tracking-wide text-slate-500">Maps</h2>
+              <h2 className="border-b border-slate-200 px-4 py-3 text-sm font-semibold uppercase tracking-wide text-slate-500">Matches by map</h2>
               <ul>
                 {dashboard.maps.map((map) => (
                   <li key={map.mapName} className="flex justify-between border-b border-slate-100 px-4 py-2 text-sm text-slate-600 last:border-0">

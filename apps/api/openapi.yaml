@@ -421,6 +421,27 @@ paths:
         "404":
           description: Team not found, or no classic plan for this map.
 
+  /teams/{id}/teamwork:
+    get:
+      tags: [teams]
+      operationId: getTeamwork
+      summary: How a team plays together over its last 20 matches
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+        - $ref: "#/components/parameters/MatchTypes"
+      responses:
+        "200":
+          description: Measures with their rounds, three strengths and three weaknesses, results by map and by strat.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Teamwork" }
+        "400":
+          description: Invalid team id, or unknown match type.
+        "401":
+          description: Missing or invalid bearer token.
+        "404":
+          description: Team not found, or not one of the viewer.
+
   /teams/{id}/openings:
     get:
       tags: [teams]
@@ -2723,12 +2744,13 @@ components:
     HabitVerdict:
       type: object
       properties:
-        rule: { type: string, enum: [kast, damage, survival, trades, openings, setups] }
+        rule: { type: string, enum: [kast, damage, survival, trades, openings, setups, flashes, flash_kills, team_flashes, utility_damage, unused_utility, buys] }
         kind: { type: string, enum: [good, bad] }
         label: { type: string }
         value: { type: number }
         threshold: { type: number }
         unit: { type: string }
+        rounds: { type: array, items: { type: integer }, description: Rounds that explain it. Empty for demos that do not tell. }
 
     PlayerHabits:
       type: object
@@ -2751,6 +2773,50 @@ components:
               verdicts:
                 type: array
                 items: { $ref: "#/components/schemas/HabitVerdict" }
+        rounds:
+          type: array
+          description: Rounds the verdicts refer to by position.
+          items: { $ref: "#/components/schemas/RoundReference" }
+
+    TeamMeasure:
+      type: object
+      properties:
+        id:
+          type: string
+          enum: [openings, advantage, disadvantage, trades, support, after_plant_a, after_plant_b, retake_a, retake_b, clutch_a, clutch_b, clutch_no_bomb, pistols, conversion, against_ecos, own_ecos]
+        count: { type: integer, description: How often it went well. }
+        of: { type: integer, description: How often it could have. }
+        good: { type: array, items: { type: integer }, description: Rounds where it went well. }
+        bad: { type: array, items: { type: integer } }
+        usual: { type: integer, description: "What teams get on average, in percent." }
+        sure: { type: boolean, description: Whether the gap with it is too large to be luck. }
+
+    TeamResults:
+      type: object
+      properties:
+        mapName: { type: string }
+        stratId: { type: string, description: Empty for the results of a map. }
+        name: { type: string }
+        side: { type: string, enum: [t, ct] }
+        won: { $ref: "#/components/schemas/RoundShare" }
+        rounds: { type: array, items: { type: integer } }
+
+    Teamwork:
+      type: object
+      description: Rounds are given by their position in the list.
+      properties:
+        id: { type: string }
+        name: { type: string }
+        matches: { type: integer }
+        minSample: { type: integer }
+        rounds: { type: array, items: { $ref: "#/components/schemas/RoundReference" } }
+        measures: { type: array, items: { $ref: "#/components/schemas/TeamMeasure" } }
+        strengths: { type: array, maxItems: 3, items: { type: string } }
+        weaknesses: { type: array, maxItems: 3, items: { type: string } }
+        tradeDelay: { $ref: "#/components/schemas/RoundTiming" }
+        distance: { $ref: "#/components/schemas/RoundTiming" }
+        maps: { type: array, items: { $ref: "#/components/schemas/TeamResults" } }
+        strats: { type: array, items: { $ref: "#/components/schemas/TeamResults" } }
 
     MatchPerformance:
       type: object

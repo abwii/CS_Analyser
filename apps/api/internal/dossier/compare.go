@@ -41,8 +41,8 @@ func Compare(before, match matchdata.Dataset) Report {
 		for _, site := range []string{"A", "B"} {
 			report.Comparisons = append(report.Comparisons, Comparison{
 				Topic: "site", Side: matchdata.T, Site: site,
-				Expected: share(expected.attacksOn(site, attacks), len(attacks)),
-				Played:   share(played.attacksOn(site, rounds), len(rounds)),
+				Expected: NewShare(expected.attacksOn(site, attacks), len(attacks)),
+				Played:   NewShare(played.attacksOn(site, rounds), len(rounds)),
 			})
 		}
 	}
@@ -54,7 +54,7 @@ func Compare(before, match matchdata.Dataset) Report {
 			seen := played.pick(rounds, func(r *matchdata.Round) bool { return repeats(r, habit) })
 			report.Comparisons = append(report.Comparisons, Comparison{
 				Topic: "utility", Side: side, Kind: habit.Kind, Zone: habit.Zone, Earliest: &habit.Earliest, Latest: &habit.Latest,
-				Expected: habit.Share, Played: share(seen, len(rounds)),
+				Expected: habit.Share, Played: NewShare(seen, len(rounds)),
 			})
 		}
 	}
@@ -79,7 +79,7 @@ func Compare(before, match matchdata.Dataset) Report {
 			})
 			report.Comparisons = append(report.Comparisons, Comparison{
 				Topic: "setup", Side: matchdata.CT, Player: usual.Name, Zone: zone,
-				Expected: usual.Zones[0].Share, Played: share(held, len(setup.Rounds)),
+				Expected: usual.Zones[0].Share, Played: NewShare(held, len(setup.Rounds)),
 			})
 		}
 	}

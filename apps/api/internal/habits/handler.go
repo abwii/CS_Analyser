@@ -13,6 +13,8 @@ import (
 
 	"github.com/wbach/cs-analyser/apps/api/internal/access"
 	"github.com/wbach/cs-analyser/apps/api/internal/cache"
+	"github.com/wbach/cs-analyser/apps/api/internal/dossier"
+	"github.com/wbach/cs-analyser/apps/api/internal/matchdata"
 )
 
 // Habits describe how someone plays now, so only recent matches count.
@@ -37,6 +39,8 @@ type Habits struct {
 	Report  []string  `json:"report"`
 	Overall []Verdict `json:"overall"`
 	Matches []Match   `json:"matches"`
+	// Rounds are those of the matches above that verdicts refer to.
+	Rounds []dossier.Round `json:"rounds"`
 }
 
 func NewHandler(pool *pgxpool.Pool, redisClient *redis.Client) http.HandlerFunc {
@@ -111,6 +115,15 @@ func loadHabits(ctx context.Context, pool *pgxpool.Pool, steamID int64, filter *
 		return Habits{}, err
 	}
 	defer rows.Close()
+	data, err := matchdata.LoadPlayer(ctx, pool, steamID, maxMatches, filter)
+	if err != nil {
+		return Habits{}, err
+	}
+	positions := map[string][]int{}
+	for i, round := range data.Rounds {
+		demoID := strconv.FormatInt(round.DemoID, 10)
+		positions[demoID] = append(positions[demoID], i)
+	}
 
 	var total Sample
 	matches := []Match{}
@@ -125,6 +138,11 @@ func loadHabits(ctx context.Context, pool *pgxpool.Pool, steamID int64, filter *
 		); err != nil {
 			return Habits{}, err
 		}
+		played := make([]*matchdata.Round, 0, len(positions[match.DemoID]))
+		for _, i := range positions[match.DemoID] {
+			played = append(played, data.Rounds[i])
+		}
+		sample.observe(played, positions[match.DemoID], steamID)
 		match.Verdicts = Evaluate(sample)
 		matches = append(matches, match)
 		total = total.add(sample)
@@ -134,5 +152,5 @@ func loadHabits(ctx context.Context, pool *pgxpool.Pool, steamID int64, filter *
 	}
 
 	overall := Evaluate(total)
-	return Habits{Report: Report(overall, matches), Overall: overall, Matches: matches}, nil
+	return Habits{Report: Report(overall, matches), Overall: overall, Matches: matches, Rounds: dossier.References(data)}, nil
 }

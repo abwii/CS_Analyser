@@ -2,8 +2,11 @@ package habits
 
 import (
 	"context"
+	"reflect"
+	"slices"
 	"testing"
 
+	"github.com/wbach/cs-analyser/apps/api/internal/matchdata"
 	"github.com/wbach/cs-analyser/apps/api/internal/testdb"
 )
 
@@ -121,5 +124,67 @@ func TestLoadHabits(t *testing.T) {
 	}
 	if len(result.Matches[1].Verdicts) != 0 {
 		t.Fatalf("expected no verdict without counters, got %+v", result.Matches[1].Verdicts)
+	}
+}
+
+func TestObserveUtilityAndBuys(t *testing.T) {
+	const me = 1
+	round := &matchdata.Round{Side: matchdata.T, Buy: matchdata.Full, Duration: 60, Tracks: map[int64][]matchdata.Sample{}}
+	left := 500
+	round.Players = []matchdata.Player{{SteamID: me, Side: matchdata.T, Equipment: 1200, UnusedUtility: &left}}
+	for i := int64(2); i <= 5; i++ {
+		round.Players = append(round.Players, matchdata.Player{SteamID: i, Side: matchdata.T, Equipment: 5000}, matchdata.Player{SteamID: 10 + i, Side: matchdata.CT})
+	}
+	thrown, landed := &matchdata.Sample{Seconds: 10}, &matchdata.Sample{Seconds: 12}
+	round.Grenades = []matchdata.Grenade{
+		{Kind: "flash", SteamID: me, Side: matchdata.T, Thrown: thrown, Landed: landed, Blinds: []matchdata.Blind{
+			{SteamID: 12, Seconds: 3, Enemy: true}, {SteamID: 13, Seconds: 0.4, Enemy: true}, {SteamID: 2, Seconds: 2}, {SteamID: me, Seconds: 2},
+		}},
+		{Kind: "flash", SteamID: me, Side: matchdata.T, Thrown: thrown, Landed: landed},
+		{Kind: "he", SteamID: me, Side: matchdata.T, Thrown: thrown, Landed: landed, Damage: 40},
+		{Kind: "he", SteamID: 2, Side: matchdata.T, Thrown: thrown, Landed: landed, Damage: 90},
+		// Fell from their hands when they died.
+		{Kind: "molotov", SteamID: me, Side: matchdata.T, Landed: landed, Damage: 30},
+	}
+	round.Kills = []matchdata.Kill{
+		{Seconds: 14, Attacker: &matchdata.Fighter{SteamID: 2, Side: matchdata.T}, Victim: matchdata.Fighter{SteamID: 12, Side: matchdata.CT}},
+		{Seconds: 20, Attacker: &matchdata.Fighter{SteamID: 13, Side: matchdata.CT}, Victim: matchdata.Fighter{SteamID: me, Side: matchdata.T}},
+	}
+
+	var sample Sample
+	sample.observe([]*matchdata.Round{round}, []int{7}, me)
+	want := Sample{
+		Flashes: 2, EnemiesBlinded: 1, TeammatesBlinded: 1, FlashKills: 1,
+		UtilityRounds: 1, UtilityDamage: 40, UtilityDeaths: 1, UnusedUtility: 500, BuyRounds: 1, OddBuys: 1,
+	}
+	found := sample.marks
+	sample.marks = nil
+	if !reflect.DeepEqual(sample, want) {
+		t.Errorf("expected %+v, got %+v", want, sample)
+	}
+	for id, good := range map[RuleID]bool{
+		RuleFlashes: true, RuleFlashKills: true, RuleTeamFlashes: false, RuleUtilityDamage: true, RuleUnusedUtility: false,
+		RuleBuys: false, RuleKAST: false, RuleTrades: false, RuleSurvival: false, RuleDamage: false,
+	} {
+		list := found[id].bad
+		if good {
+			list = found[id].good
+		}
+		if !slices.Equal(list, []int{7}) {
+			t.Errorf("%s: expected round 7, got %+v", id, found[id])
+		}
+	}
+}
+
+func TestVerdictsLeadToTheirRounds(t *testing.T) {
+	sample := Sample{UtilityRounds: 20, UtilityDamage: 5}
+	sample.mark(RuleUtilityDamage, false, 3)
+	sum := sample.add(Sample{UtilityRounds: 10, marks: map[RuleID]marks{RuleUtilityDamage: {good: []int{8}, bad: []int{9}}}})
+	verdicts := Evaluate(sum)
+	if len(verdicts) != 1 || !slices.Equal(verdicts[0].Rounds, []int{3, 9}) {
+		t.Errorf("unexpected verdicts: %+v", verdicts)
+	}
+	if !slices.Equal(sample.marks[RuleUtilityDamage].bad, []int{3}) {
+		t.Error("adding a sample must not change it")
 	}
 }

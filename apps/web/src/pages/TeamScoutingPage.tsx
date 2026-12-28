@@ -5,7 +5,7 @@ import { fetchTeams, fetchTeamScouting } from '../api/teams'
 import { HabitVerdictList } from '../components/HabitVerdictList'
 import { MatchTypeFilter } from '../components/MatchTypeFilter'
 import { withAuth } from '../hoc/withAuth'
-import type { HabitVerdict, MapScouting, Team, TeamScouting } from '../types'
+import type { PlayerHabits, MapScouting, Team, TeamScouting } from '../types'
 
 const KEY_PLAYERS = 5
 
@@ -34,7 +34,7 @@ function TeamScoutingPage() {
   const { teamId } = useParams<{ teamId: string }>()
   const [scouting, setScouting] = useState<TeamScouting | null>(null)
   const [types, setTypes] = useState('')
-  const [habits, setHabits] = useState<Record<string, HabitVerdict[]>>({})
+  const [habits, setHabits] = useState<Record<string, PlayerHabits>>({})
   const [teams, setTeams] = useState<Team[]>([])
   const [ownTeamId, setOwnTeamId] = useState('')
   const [ownScouting, setOwnScouting] = useState<TeamScouting | null>(null)
@@ -71,7 +71,7 @@ function TeamScoutingPage() {
         const players = data.players.slice(0, KEY_PLAYERS)
         const results = await Promise.all(players.map((player) => fetchPlayerHabits(player.playerId)))
         if (!cancelled) {
-          setHabits(Object.fromEntries(players.map((player, index) => [player.playerId, results[index].overall])))
+          setHabits(Object.fromEntries(players.map((player, index) => [player.playerId, results[index]])))
         }
       })
       .catch(fail)
@@ -221,7 +221,7 @@ function TeamScoutingPage() {
                     {player.metrics.adr.toFixed(0)} ADR, {player.metrics.kpr.toFixed(2)} KPR
                   </span>
                 </div>
-                {habits[player.playerId] && <HabitVerdictList verdicts={habits[player.playerId]} />}
+                {habits[player.playerId] && <HabitVerdictList verdicts={habits[player.playerId].overall} rounds={habits[player.playerId].rounds} />}
               </li>
             ))}
           </ul>

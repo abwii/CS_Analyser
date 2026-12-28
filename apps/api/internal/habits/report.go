@@ -31,6 +31,29 @@ var sentences = map[RuleID]map[Kind]string{
 		Good: "Their CT position is hard to read: the most frequent area covers %s of rounds",
 		Bad:  "Their CT position is predictable: they hold the same area in %s of rounds",
 	},
+	RuleFlashes: {
+		Good: "Their flashes reach the enemy, with %s blinded per flash",
+		Bad:  "Their flashes rarely reach anyone, with %s blinded per flash",
+	},
+	RuleFlashKills: {
+		Good: "A blind enemy is killed after %s of their flashes",
+		Bad:  "The team rarely gains from their flashes: a blind enemy is killed after only %s of them",
+	},
+	RuleTeamFlashes: {
+		Good: "Their flashes spare their own team, with %s blinded per flash",
+		Bad:  "They blind their own team, with %s blinded per flash",
+	},
+	RuleUtilityDamage: {
+		Good: "Their grenades hurt, with %s from HE and molotovs",
+		Bad:  "Their grenades do little, with %s from HE and molotovs",
+	},
+	RuleUnusedUtility: {
+		Good: "They use what they buy: %s of grenades left when they die",
+		Bad:  "They die with their grenades: %s left on average",
+	},
+	RuleBuys: {
+		Bad: "They do not buy like the rest of the team in %s of full buys and ecos",
+	},
 }
 
 // Report words the verdicts as short paragraphs: strengths, weaknesses, then
@@ -78,6 +101,14 @@ func formatValue(verdict Verdict) string {
 		return fmt.Sprintf("%.0f damage per round", verdict.Value)
 	case RuleSurvival:
 		return fmt.Sprintf("%.2f deaths per round", verdict.Value)
+	case RuleFlashes:
+		return fmt.Sprintf("%.2f enemies", verdict.Value)
+	case RuleTeamFlashes:
+		return fmt.Sprintf("%.2f teammates", verdict.Value)
+	case RuleUtilityDamage:
+		return fmt.Sprintf("%.1f damage per round", verdict.Value)
+	case RuleUnusedUtility:
+		return fmt.Sprintf("$%.0f", verdict.Value)
 	default:
 		return fmt.Sprintf("%.0f%%", verdict.Value)
 	}

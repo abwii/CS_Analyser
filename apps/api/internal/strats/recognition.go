@@ -288,6 +288,40 @@ func (l *library) guess(atlas signature.Atlas, start signature.Signature, mapNam
 	return checkpoint
 }
 
+// name tells which strat of the book a whole round was: what someone said, or
+// else the best guess. It is empty when unknown.
+func (l *library) name(atlas signature.Atlas, start signature.Signature, round *matchdata.Round) string {
+	key := roundKey{round.DemoID, round.Number}
+	if said, ok := l.confirmed[key]; !ok {
+		return l.guess(atlas, start, round.MapName, round.Side, key, signature.MaxSeconds).StratID
+	} else if said.stratID != None {
+		return said.stratID
+	}
+	return ""
+}
+
+// Played names the strats of the book of a team in its rounds, empty for those
+// that are unknown.
+func Played(ctx context.Context, pool *pgxpool.Pool, teamID int64, rounds []*matchdata.Round) ([]string, error) {
+	lib, err := loadLibrary(ctx, pool, teamID, 0)
+	if err != nil {
+		return nil, err
+	}
+	byMap := map[string][]*matchdata.Round{}
+	for _, round := range rounds {
+		byMap[round.MapName] = append(byMap[round.MapName], round)
+	}
+	atlases := map[string]signature.Atlas{}
+	for mapName, ofMap := range byMap {
+		atlases[mapName] = signature.NewAtlas(ofMap)
+	}
+	played := make([]string, len(rounds))
+	for i, round := range rounds {
+		played[i] = lib.name(atlases[round.MapName], signature.Of(round, round.Side), round)
+	}
+	return played, nil
+}
+
 // NewRecognitionHandler names the strats of a team in a demo. Nothing is
 // stored: a change in the book shows at once, on old demos too.
 func NewRecognitionHandler(pool *pgxpool.Pool) http.HandlerFunc {
