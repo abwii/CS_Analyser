@@ -35,6 +35,8 @@ pub struct PositionEvent {
     pub position: Vec3,
     /// Name the game gives to the area, such as "BombsiteA".
     pub callout: Option<String>,
+    pub equipment_value: i64,
+    pub money: i64,
 }
 
 impl PositionEvent {
@@ -173,6 +175,8 @@ mod tests {
             player_id,
             position: Vec3 { x, y, z: 0.0 },
             callout: None,
+            equipment_value: 0,
+            money: 0,
         }
     }
 

@@ -158,6 +158,32 @@ paths:
         "500":
           description: Server does not support streaming (should not happen in practice).
 
+  /demos/{id}/rounds:
+    get:
+      tags: [demos]
+      operationId: listDemoRounds
+      summary: Rounds of a demo, with winner, bomb and economy
+      description: >-
+        Admin-only. Only has the rounds that count towards the score. Empty for a demo parsed before rounds
+        were recorded, until it is reprocessed, and for an unknown demo.
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+      responses:
+        "200":
+          description: Rounds in order.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DemoRound"
+        "400":
+          description: Path id is not a valid demo id.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Token does not have the admin scope.
+
   /players/{id}/profile:
     get:
       tags: [players]
@@ -1067,7 +1093,7 @@ paths:
       tags: [admin]
       operationId: reprocessDemo
       summary: Parse a stored demo again
-      description: Updates the stats in place, for example after a change in how they are computed.
+      description: Replaces the stats, for example after a change in how they are computed.
       parameters:
         - $ref: "#/components/parameters/NumericId"
       responses:
@@ -1255,6 +1281,44 @@ components:
         playerId: { type: string }
         playerName: { type: string }
         metrics: { $ref: "#/components/schemas/Metrics" }
+
+    DemoRound:
+      type: object
+      description: All times are in seconds since the end of the freeze time.
+      properties:
+        round: { type: integer, minimum: 1 }
+        durationSeconds: { type: number }
+        winner: { type: string, enum: [t, ct], nullable: true }
+        endReason:
+          type: string
+          nullable: true
+          description: As named by the game, such as bomb_exploded, bomb_defused, t_killed, ct_killed or time_ran_out.
+        tTeamNumber:
+          type: integer
+          enum: [2, 3]
+          nullable: true
+          description: Team playing T, named by the side it ended the match on (2 = T, 3 = CT).
+        bomb:
+          type: object
+          nullable: true
+          description: Null when the bomb was not planted.
+          properties:
+            site: { type: string, enum: [A, B], nullable: true }
+            plantedSeconds: { type: number }
+            defusedSeconds: { type: number, nullable: true }
+        t: { $ref: "#/components/schemas/TeamBuy" }
+        ct: { $ref: "#/components/schemas/TeamBuy" }
+
+    TeamBuy:
+      type: object
+      description: Equipment and money of the whole side, once it has bought.
+      properties:
+        buy:
+          type: string
+          enum: [pistol, eco, force, full]
+          description: Eco is under $10,000 of equipment, force under $20,000, full from there.
+        equipment: { type: integer }
+        money: { type: integer }
 
     PlayerPositions:
       type: object
