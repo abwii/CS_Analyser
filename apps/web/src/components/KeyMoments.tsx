@@ -52,7 +52,7 @@ export function KeyMoments({ moments, round, names, onOpen, onNote }: KeyMoments
                   {wholeMatch && `R${moment.round} `}
                   {formatClock(moment.seconds)}
                 </span>
-                <span className="text-body">{describeMoment(moment, names)}</span>
+                <span className="min-w-0 text-body wrap-anywhere">{describeMoment(moment, names)}</span>
               </button>
               {onNote && (
                 <button type="button" onClick={() => onNote(moment)} className="text-xs text-muted underline hover:text-ink">

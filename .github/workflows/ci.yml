@@ -38,6 +38,55 @@ jobs:
 
       - run: npm run test --workspace web
 
+  # Lays the pages out for real, which the tests above do not.
+  test-browser:
+    name: Test in a browser (playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+    env:
+      E2E_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.26"
+          cache-dependency-path: apps/api/go.sum
+
+      - run: npm ci
+
+      # Chrome is already on the runner.
+      - run: npm run test:browser --workspace web
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: browser-tests
+          path: apps/web/dist/e2e-results
+          retention-days: 7
+
   lint-api:
     name: Lint api (golangci-lint)
     runs-on: ubuntu-latest

@@ -32,12 +32,17 @@ func (r Role) CanManage() bool {
 
 var ErrNoAccess = errors.New("no access")
 
+// Querier is a pool, a connection or a transaction.
+type Querier interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
 // TeamRole returns what the viewer can do with a team, or with the team that
 // follows it when it is an opponent. It fails with ErrNoAccess when they
 // cannot see it, whether it exists or not.
-func TeamRole(ctx context.Context, pool *pgxpool.Pool, viewer Viewer, teamID int64) (Role, error) {
+func TeamRole(ctx context.Context, db Querier, viewer Viewer, teamID int64) (Role, error) {
 	var role Role
-	err := pool.QueryRow(
+	err := db.QueryRow(
 		ctx,
 		`SELECT CASE WHEN $3 THEN 'captain' ELSE coalesce(tm.role, 'visitor') END
 		FROM teams t
