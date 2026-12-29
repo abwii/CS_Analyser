@@ -108,6 +108,10 @@ func (p Parts) Start(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "invalid request body", http.StatusBadRequest)
 		return
 	}
+	if err := p.applyDestination(r.Context(), &input); err != nil {
+		failPart(w, "failed to start the upload", err)
+		return
+	}
 	if err := input.validate(); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return

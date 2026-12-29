@@ -110,6 +110,27 @@ paths:
         "429":
           description: Rate limit exceeded, or too many uploads left unfinished.
 
+  /uploads/destination:
+    get:
+      tags: [upload]
+      operationId: getUploadDestination
+      summary: Where the demos sent with an upload token go
+      responses:
+        "200":
+          description: The team and type of match of the token.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  teamId: { type: string }
+                  teamName: { type: string }
+                  matchType: { $ref: "#/components/schemas/MatchType" }
+        "400":
+          description: Signed in with something else than an upload token.
+        "401":
+          description: Missing or revoked token.
+
   /uploads/{id}:
     get:
       tags: [upload]
@@ -1318,6 +1339,85 @@ paths:
           description: Missing or invalid bearer token.
         "403":
           description: Not signed in with Steam.
+
+  /account/upload-tokens:
+    get:
+      tags: [upload]
+      operationId: listUploadTokens
+      summary: Computers that can send demos by themselves
+      responses:
+        "200":
+          description: The tokens of the viewer, without their value.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: { type: string }
+                    name: { type: string }
+                    teamId: { type: string }
+                    teamName: { type: string }
+                    matchType: { $ref: "#/components/schemas/MatchType" }
+                    createdAt: { type: string, format: date-time }
+                    lastUsedAt: { type: string, format: date-time, nullable: true }
+        "401":
+          description: Missing or invalid bearer token.
+    post:
+      tags: [upload]
+      operationId: createUploadToken
+      summary: Create a token that can only send demos
+      description: >
+        The token works as a bearer token on the `/uploads` routes only. It
+        decides the team and the type of match. Officials go in the season of
+        their date.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, teamId, matchType]
+              properties:
+                name: { type: string, maxLength: 60 }
+                teamId: { type: string }
+                matchType: { $ref: "#/components/schemas/MatchType" }
+      responses:
+        "201":
+          description: The token, shown this once.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: { type: string }
+        "400":
+          description: Missing name or team, or unknown type of match.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Needs the captain or coach role in the team.
+        "409":
+          description: There are already 10 tokens.
+
+  /account/upload-tokens/{id}:
+    delete:
+      tags: [upload]
+      operationId: deleteUploadToken
+      summary: Revoke a token
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "204":
+          description: It no longer works.
+        "401":
+          description: Missing or invalid bearer token.
+        "404":
+          description: Token not found.
 
   /players:
     get:
