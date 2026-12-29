@@ -40,8 +40,8 @@ export function confirmStrat(teamId: string, input: { demoId: string; round: num
   return apiSend<void>(`/teams/${teamId}/round-strats`, 'PUT', input)
 }
 
-export function fetchOpenings(teamId: string, mapName: string, types: string): Promise<OpeningExplorer> {
-  return apiGet<OpeningExplorer>(`/teams/${teamId}/openings?${new URLSearchParams({ map: mapName, types })}`)
+export function fetchOpenings(teamId: string, mapName: string, matches: string): Promise<OpeningExplorer> {
+  return apiGet<OpeningExplorer>(`/teams/${teamId}/openings?map=${encodeURIComponent(mapName)}&${matches}`)
 }
 
 /** Adds a strat to the book from rounds that look alike. It is written from the first one. */

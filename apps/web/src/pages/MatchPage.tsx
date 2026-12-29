@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { deleteMatch, fetchMatch, saveInstructions, updateMatch } from '../api/matches'
+import { fetchSeasons } from '../api/seasons'
 import { createTeam, fetchTeams, updateTeam } from '../api/teams'
 import { DebriefPanel } from '../components/DebriefPanel'
 import { InstructionsEditor } from '../components/InstructionsEditor'
@@ -14,7 +15,7 @@ import { preparationSteps } from '../lib/preparation'
 import type { PreparationStep, StepKey } from '../lib/preparation'
 import { SIDE_LABELS, formatMapName } from '../lib/rounds'
 import { canManage } from '../lib/teamRoles'
-import type { MatchPreparation, PlannedMatchInput, Team } from '../types'
+import type { MatchPreparation, PlannedMatchInput, Season, Team } from '../types'
 
 const STATUS: Record<PreparationStep['status'], { label: string; style: string }> = {
   done: { label: 'Done', style: 'bg-good-soft text-good' },
@@ -46,14 +47,16 @@ function MatchPage() {
   const navigate = useNavigate()
   const [match, setMatch] = useState<MatchPreparation | null>(null)
   const [teams, setTeams] = useState<Team[]>([])
+  const [seasons, setSeasons] = useState<Season[]>([])
   const [editing, setEditing] = useState<'details' | 'roster' | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(
     () =>
-      Promise.all([fetchMatch(teamId, matchId), fetchTeams()]).then(([data, allTeams]) => {
+      Promise.all([fetchMatch(teamId, matchId), fetchTeams(), fetchSeasons(teamId)]).then(([data, allTeams, allSeasons]) => {
         setMatch(data)
         setTeams(allTeams)
+        setSeasons(allSeasons)
         setError(null)
       }),
     [teamId, matchId],
@@ -82,6 +85,7 @@ function MatchPage() {
       vetoOrder: match.vetoOrder,
       startsVeto: match.startsVeto,
       maps: match.maps,
+      seasonId: match.seasonId,
       ...changes,
     }).then(load)
 
@@ -218,6 +222,7 @@ function MatchPage() {
           <div className="card p-4">
             <MatchForm
               opponents={teams.filter((team) => team.ownerTeamId === teamId || team.id === match.opponentId)}
+              seasons={seasons}
               initial={match}
               submitLabel="Save"
               onSubmit={handleDetails}

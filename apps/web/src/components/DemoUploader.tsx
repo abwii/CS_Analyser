@@ -4,13 +4,15 @@ import { fetchDemoUploads, uploadDemo } from '../api/demos'
 import { isAdmin } from '../lib/auth'
 import { guessMatchDate } from '../lib/matchDate'
 import { MATCH_TYPE_LABELS, MATCH_TYPES } from '../lib/matchTypes'
-import type { DemoUpload, MatchType, Team } from '../types'
+import { seasonAt, seasonName } from '../lib/seasons'
+import type { DemoUpload, MatchType, Season, Team } from '../types'
 
 interface OutgoingFile {
   id: number
   file: File
   teamId: string
   matchType: MatchType
+  seasonId: string
   state: 'waiting' | 'sending' | 'failed'
   error?: string
 }
@@ -29,20 +31,26 @@ const UPLOAD_LABELS: Record<DemoUpload['status'], string> = {
   failed: 'Failed',
 }
 
+/** Each official goes in the season it was played in. */
+const BY_DATE = 'by-date'
+
 let nextId = 0
 
 interface DemoUploaderProps {
   /** Teams that demos can be added to. */
   teams: Team[]
+  /** Seasons of these teams. */
+  seasons: Season[]
   /** Changes when the server reports progress on an upload. */
   refreshKey: number
   onShowDemo: (demoId: string) => void
 }
 
 /** Sends demos one after the other, then follows each until it is processed. */
-export function DemoUploader({ teams, refreshKey, onShowDemo }: DemoUploaderProps) {
+export function DemoUploader({ teams, seasons, refreshKey, onShowDemo }: DemoUploaderProps) {
   const [matchType, setMatchType] = useState<MatchType>('official')
   const [chosenTeamId, setChosenTeamId] = useState<string | null>(null)
+  const [chosenSeason, setChosenSeason] = useState(BY_DATE)
   const [outgoing, setOutgoing] = useState<OutgoingFile[]>([])
   const [uploads, setUploads] = useState<DemoUpload[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -80,7 +88,7 @@ export function DemoUploader({ teams, refreshKey, onShowDemo }: DemoUploaderProp
     const update = (changes: Partial<OutgoingFile>) =>
       setOutgoing((items) => items.map((item) => (item.id === next.id ? { ...item, ...changes } : item)))
     update({ state: 'sending' })
-    uploadDemo(next.file, guessMatchDate(next.file), next.matchType, next.teamId)
+    uploadDemo(next.file, guessMatchDate(next.file), next.matchType, next.teamId, next.seasonId)
       .then(() => {
         setOutgoing((items) => items.filter((item) => item.id !== next.id))
         setSentCount((count) => count + 1)
@@ -104,8 +112,18 @@ export function DemoUploader({ teams, refreshKey, onShowDemo }: DemoUploaderProp
   const linkedTeam = teams.find((team) => team.id === searchParams.get('team'))
   const teamId = chosenTeamId ?? linkedTeam?.id ?? teams[0]?.id ?? ''
 
+  const ownSeasons = seasons.filter((season) => season.teamId === teamId)
+  const season = chosenSeason === BY_DATE || ownSeasons.some((item) => item.id === chosenSeason) ? chosenSeason : ''
+
+  function seasonOf(file: File): string {
+    if (season !== BY_DATE) {
+      return season
+    }
+    return (matchType === 'official' && seasonAt(ownSeasons, guessMatchDate(file))?.id) || ''
+  }
+
   function addFiles(files: FileList | null) {
-    const added = Array.from(files ?? []).map((file) => ({ id: nextId++, file, teamId, matchType, state: 'waiting' as const }))
+    const added = Array.from(files ?? []).map((file) => ({ id: nextId++, file, teamId, matchType, seasonId: seasonOf(file), state: 'waiting' as const }))
     setOutgoing((items) => [...items.filter((item) => item.state !== 'failed'), ...added])
   }
 
@@ -115,36 +133,53 @@ export function DemoUploader({ teams, refreshKey, onShowDemo }: DemoUploaderProp
 
   return (
     <section className="space-y-3">
-      <label className="mr-4 text-sm text-body">
-        For
-        <select
-          value={teamId}
-          onChange={(event) => setChosenTeamId(event.target.value)}
-          className="ml-2 field"
-        >
-          {teams.map((team) => (
-            <option key={team.id} value={team.id}>
-              {team.name}
-            </option>
-          ))}
-          {isAdmin() && <option value="">Administrators only</option>}
-        </select>
-      </label>
+      <div className="flex flex-wrap gap-x-4 gap-y-2">
+        <label className="text-sm text-body">
+          For
+          <select
+            value={teamId}
+            onChange={(event) => setChosenTeamId(event.target.value)}
+            className="ml-2 field"
+          >
+            {teams.map((team) => (
+              <option key={team.id} value={team.id}>
+                {team.name}
+              </option>
+            ))}
+            {isAdmin() && <option value="">Administrators only</option>}
+          </select>
+        </label>
 
-      <label className="text-sm text-body">
-        These demos are
-        <select
-          value={matchType}
-          onChange={(event) => setMatchType(event.target.value as MatchType)}
-          className="ml-2 field"
-        >
-          {MATCH_TYPES.map((type) => (
-            <option key={type} value={type}>
-              {MATCH_TYPE_LABELS[type]}
-            </option>
-          ))}
-        </select>
-      </label>
+        <label className="text-sm text-body">
+          These demos are
+          <select
+            value={matchType}
+            onChange={(event) => setMatchType(event.target.value as MatchType)}
+            className="ml-2 field"
+          >
+            {MATCH_TYPES.map((type) => (
+              <option key={type} value={type}>
+                {MATCH_TYPE_LABELS[type]}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        {ownSeasons.length > 0 && (
+          <label className="text-sm text-body">
+            Season
+            <select value={season} onChange={(event) => setChosenSeason(event.target.value)} className="ml-2 field">
+              <option value={BY_DATE}>By date, for officials</option>
+              <option value="">None</option>
+              {ownSeasons.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {seasonName(item)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </div>
 
       <div
         onDrop={(event) => {

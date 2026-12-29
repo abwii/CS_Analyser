@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { toDateTimeInput } from '../lib/matchDate'
+import { seasonAt, seasonName } from '../lib/seasons'
 import { VETO_FORMATS, VETO_ORDERS } from '../lib/vetoOrders'
-import type { PlannedMatch, Team, VetoFormat, VetoOrder } from '../types'
+import type { PlannedMatch, Season, Team, VetoFormat, VetoOrder } from '../types'
 
 const FIELD = 'mt-1 block w-full field'
 
@@ -13,10 +14,13 @@ export interface MatchFormValues {
   format: VetoFormat
   vetoOrder: VetoOrder
   startsVeto: boolean
+  seasonId: string
 }
 
 interface MatchFormProps {
   opponents: Team[]
+  /** Seasons of the team that prepares the match. */
+  seasons: Season[]
   initial?: PlannedMatch
   submitLabel: string
   onSubmit: (values: MatchFormValues) => Promise<void>
@@ -31,15 +35,18 @@ function defaultDate(): string {
   return date.toISOString()
 }
 
-export function MatchForm({ opponents, initial, submitLabel, onSubmit, onCancel }: MatchFormProps) {
+export function MatchForm({ opponents, seasons, initial, submitLabel, onSubmit, onCancel }: MatchFormProps) {
   const [opponentId, setOpponentId] = useState(initial?.opponentId ?? opponents[0]?.id ?? '')
   const [newOpponent, setNewOpponent] = useState('')
   const [scheduledAt, setScheduledAt] = useState(toDateTimeInput(initial?.scheduledAt ?? defaultDate()))
   const [format, setFormat] = useState<VetoFormat>(initial?.format ?? 'BO1')
   const [vetoOrder, setVetoOrder] = useState<VetoOrder>(initial?.vetoOrder ?? 'esl')
   const [startsVeto, setStartsVeto] = useState(initial?.startsVeto ?? true)
+  const [chosenSeasonId, setChosenSeasonId] = useState(initial?.seasonId ?? null)
   const [error, setError] = useState<string | null>(null)
 
+  // The season of that date, until another one is chosen.
+  const seasonId = chosenSeasonId ?? seasonAt(seasons, new Date(scheduledAt))?.id ?? ''
   const isNew = opponentId === ''
 
   function handleSubmit(event: React.FormEvent) {
@@ -52,6 +59,7 @@ export function MatchForm({ opponents, initial, submitLabel, onSubmit, onCancel 
       format,
       vetoOrder,
       startsVeto,
+      seasonId,
     }).catch((err: unknown) => setError(err instanceof Error ? err.message : 'failed to save the match'))
   }
 
@@ -106,6 +114,19 @@ export function MatchForm({ opponents, initial, submitLabel, onSubmit, onCancel 
           <option value="them">The opponent</option>
         </select>
       </label>
+      {seasons.length > 0 && (
+        <label>
+          Season
+          <select value={seasonId} onChange={(event) => setChosenSeasonId(event.target.value)} className={FIELD}>
+            <option value="">None</option>
+            {seasons.map((season) => (
+              <option key={season.id} value={season.id}>
+                {seasonName(season)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       {error && <p className="text-bad sm:col-span-2">{error}</p>}
       <div className="flex gap-2 sm:col-span-2">
         <button

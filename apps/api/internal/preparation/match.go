@@ -44,6 +44,8 @@ type Match struct {
 	VetoOrder    veto.Order  `json:"vetoOrder"`
 	StartsVeto   bool        `json:"startsVeto"`
 	Maps         []string    `json:"maps"`
+	// SeasonID is empty outside of any season.
+	SeasonID string `json:"seasonId"`
 	// Role is what the viewer can do with the match.
 	Role access.Role `json:"role"`
 }
@@ -55,6 +57,7 @@ type matchInput struct {
 	VetoOrder   veto.Order  `json:"vetoOrder"`
 	StartsVeto  bool        `json:"startsVeto"`
 	Maps        []string    `json:"maps"`
+	SeasonID    string      `json:"seasonId"`
 }
 
 type Instruction struct {
@@ -65,7 +68,7 @@ type Instruction struct {
 }
 
 const selectMatch = `SELECT m.id::text, m.team_id::text, t.name, m.opponent_id::text, o.name, m.scheduled_at, m.format, m.veto_order,
-		m.starts_veto, m.maps, CASE WHEN $2 THEN 'captain' ELSE tm.role END
+		m.starts_veto, m.maps, coalesce(m.season_id::text, ''), CASE WHEN $2 THEN 'captain' ELSE tm.role END
 	FROM team_matches m
 	JOIN teams t ON t.id = m.team_id
 	JOIN teams o ON o.id = m.opponent_id
@@ -139,6 +142,9 @@ const unknownOpponent = "the opponent must be one that the team follows"
 // any two teams.
 const followed = `EXISTS (SELECT 1 FROM teams o WHERE o.id = $1 AND o.id <> $2 AND (o.owner_team_id = $2 OR $3))`
 
+// ownSeason drops a season that is not one of the team.
+const ownSeason = `(SELECT s.id FROM seasons s WHERE s.id::text = $9 AND s.team_id = $2)`
+
 func NewCreateHandler(pool *pgxpool.Pool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		input, opponentID, ok := readInput(w, r)
@@ -148,10 +154,10 @@ func NewCreateHandler(pool *pgxpool.Pool) http.HandlerFunc {
 		var id string
 		err := pool.QueryRow(
 			r.Context(),
-			`INSERT INTO team_matches (opponent_id, team_id, scheduled_at, format, veto_order, starts_veto, maps)
-			SELECT $1::bigint, $2::bigint, $4::timestamptz, $5::text, $6::text, $7::boolean, $8::text[] WHERE `+followed+` RETURNING id::text`,
+			`INSERT INTO team_matches (opponent_id, team_id, scheduled_at, format, veto_order, starts_veto, maps, season_id)
+			SELECT $1::bigint, $2::bigint, $4::timestamptz, $5::text, $6::text, $7::boolean, $8::text[], `+ownSeason+` WHERE `+followed+` RETURNING id::text`,
 			opponentID, teamID(r), access.FromContext(r.Context()).Admin,
-			input.ScheduledAt, input.Format, input.VetoOrder, input.StartsVeto, input.Maps,
+			input.ScheduledAt, input.Format, input.VetoOrder, input.StartsVeto, input.Maps, input.SeasonID,
 		).Scan(&id)
 		if errors.Is(err, pgx.ErrNoRows) {
 			http.Error(w, unknownOpponent, http.StatusBadRequest)
@@ -173,10 +179,10 @@ func NewUpdateHandler(pool *pgxpool.Pool) http.HandlerFunc {
 		}
 		tag, err := pool.Exec(
 			r.Context(),
-			`UPDATE team_matches SET opponent_id = $1, scheduled_at = $4, format = $5, veto_order = $6, starts_veto = $7, maps = $8
-			WHERE id = $9 AND team_id = $2 AND (opponent_id = $1 OR `+followed+`)`,
+			`UPDATE team_matches SET opponent_id = $1, scheduled_at = $4, format = $5, veto_order = $6, starts_veto = $7, maps = $8, season_id = `+ownSeason+`
+			WHERE id = $10 AND team_id = $2 AND (opponent_id = $1 OR `+followed+`)`,
 			opponentID, teamID(r), access.FromContext(r.Context()).Admin,
-			input.ScheduledAt, input.Format, input.VetoOrder, input.StartsVeto, input.Maps, matchID,
+			input.ScheduledAt, input.Format, input.VetoOrder, input.StartsVeto, input.Maps, input.SeasonID, matchID,
 		)
 		if err != nil {
 			fail(w, "failed to update the match", err)

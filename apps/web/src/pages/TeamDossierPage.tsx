@@ -9,6 +9,7 @@ import { ShareFigure, TimingFigure } from '../components/RoundFigure'
 import type { ShowRounds } from '../components/RoundFigure'
 import { RoundsDialog } from '../components/RoundsDialog'
 import { withAuth } from '../hoc/withAuth'
+import { useMatchFilter } from '../lib/matchFilter'
 import { BUY_LABELS, GRENADE_LABELS, SIDE_LABELS, formatCallout, formatClock, formatMapName, formatRounds } from '../lib/rounds'
 import type { DossierHabit, TeamDossier, TeamMapRecord } from '../types'
 
@@ -81,7 +82,7 @@ function UtilityTable({ habits, onShow }: { habits: DossierHabit[]; onShow: Show
 function TeamDossierPage() {
   const { teamId = '', mapName = '' } = useParams<{ teamId: string; mapName: string }>()
   const navigate = useNavigate()
-  const [types, setTypes] = useState('')
+  const { types, setTypes, query } = useMatchFilter()
   const [maps, setMaps] = useState<TeamMapRecord[]>([])
   const [dossier, setDossier] = useState<TeamDossier | null>(null)
   const [shown, setShown] = useState<{ title: string; rounds: number[]; seconds?: number } | null>(null)
@@ -89,7 +90,7 @@ function TeamDossierPage() {
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([fetchTeamDossier(teamId, mapName, types), fetchTeamDashboard(teamId, types)])
+    Promise.all([fetchTeamDossier(teamId, mapName, query), fetchTeamDashboard(teamId, query)])
       .then(([data, dashboard]) => {
         if (!cancelled) {
           setDossier(data)
@@ -105,7 +106,7 @@ function TeamDossierPage() {
     return () => {
       cancelled = true
     }
-  }, [teamId, mapName, types])
+  }, [teamId, mapName, query])
 
   if (error) {
     return <PageError message={error} />

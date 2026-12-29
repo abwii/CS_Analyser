@@ -11,6 +11,7 @@ import { ShareFigure } from '../components/RoundFigure'
 import type { ShowRounds } from '../components/RoundFigure'
 import { RoundsDialog } from '../components/RoundsDialog'
 import { withAuth } from '../hoc/withAuth'
+import { useMatchFilter } from '../lib/matchFilter'
 import { buildTree, endings, filterRounds, shareOf, stratsPlayed } from '../lib/openings'
 import type { RoundFilters } from '../lib/openings'
 import { BUY_LABELS, SIDE_LABELS, formatMapName, formatRounds } from '../lib/rounds'
@@ -41,7 +42,7 @@ function Section({ title, note, children }: { title: string; note: string; child
 function OpeningsPage() {
   const { teamId = '', mapName = '' } = useParams<{ teamId: string; mapName: string }>()
   const navigate = useNavigate()
-  const [types, setTypes] = useState('')
+  const { types, setTypes, query } = useMatchFilter()
   const [filters, setFilters] = useState<RoundFilters>({ side: 't', buy: 'full', opponent: '', matches: 0, score: '', after: '' })
   const [loaded, setLoaded] = useState<{ explorer: OpeningExplorer; book: StratBook } | null>(null)
   const [maps, setMaps] = useState<TeamMapRecord[]>([])
@@ -51,8 +52,8 @@ function OpeningsPage() {
 
   const fail = (err: unknown) => setError(err instanceof Error ? err.message : 'failed to load the openings')
   const load = useCallback(
-    () => Promise.all([fetchOpenings(teamId, mapName, types), fetchStratBook(teamId)]).then(([explorer, book]) => ({ explorer, book })),
-    [teamId, mapName, types],
+    () => Promise.all([fetchOpenings(teamId, mapName, query), fetchStratBook(teamId)]).then(([explorer, book]) => ({ explorer, book })),
+    [teamId, mapName, query],
   )
 
   useEffect(() => {
@@ -73,7 +74,7 @@ function OpeningsPage() {
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([fetchTeams(), fetchTeamDashboard(teamId, '')]).then(
+    Promise.all([fetchTeams(), fetchTeamDashboard(teamId, query)]).then(
       ([teams, dashboard]) => {
         if (!cancelled) {
           setManages(teams.some((team) => team.id === teamId && canManage(team.role)))
@@ -85,7 +86,7 @@ function OpeningsPage() {
     return () => {
       cancelled = true
     }
-  }, [teamId])
+  }, [teamId, query])
 
   if (!loaded) {
     return <div className={`p-8 text-sm ${error ? 'text-bad' : 'text-muted'}`}>{error ?? 'Loading the openings'}</div>

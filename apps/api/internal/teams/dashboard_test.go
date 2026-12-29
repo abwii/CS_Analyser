@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/wbach/cs-analyser/apps/api/internal/demofilter"
 	"github.com/wbach/cs-analyser/apps/api/internal/matchtype"
 	"github.com/wbach/cs-analyser/apps/api/internal/testdb"
 )
@@ -69,7 +70,7 @@ func TestDashboardAggregatesOnlyTheTeamSide(t *testing.T) {
 	insertDemo(t, pool, "de_dust2", 12, 12, 60, []int64{1, 2, 3}, []int64{6, 7, 8})
 	insertDemo(t, pool, "de_mirage", 13, 0, 200, []int64{1, 6}, []int64{7, 8})
 
-	dashboard, err := loadDashboard(context.Background(), pool, team, demoFilter{types: allTypes})
+	dashboard, err := loadDashboard(context.Background(), pool, team, demoFilter{Filter: demofilter.Filter{Types: allTypes}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,7 +95,7 @@ func TestDashboardAggregatesOnlyTheTeamSide(t *testing.T) {
 
 func TestDashboardWithoutDemos(t *testing.T) {
 	pool := testdb.New(t)
-	dashboard, err := loadDashboard(context.Background(), pool, insertTeam(t, pool, "Empty"), demoFilter{types: allTypes})
+	dashboard, err := loadDashboard(context.Background(), pool, insertTeam(t, pool, "Empty"), demoFilter{Filter: demofilter.Filter{Types: allTypes}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -104,7 +105,7 @@ func TestDashboardWithoutDemos(t *testing.T) {
 }
 
 func TestDashboardUnknownTeam(t *testing.T) {
-	if _, err := loadDashboard(context.Background(), testdb.New(t), 42, demoFilter{types: allTypes}); !errors.Is(err, errTeamNotFound) {
+	if _, err := loadDashboard(context.Background(), testdb.New(t), 42, demoFilter{Filter: demofilter.Filter{Types: allTypes}}); !errors.Is(err, errTeamNotFound) {
 		t.Fatalf("expected errTeamNotFound, got %v", err)
 	}
 }
@@ -133,7 +134,7 @@ func TestDashboardCanLeaveScrimsOut(t *testing.T) {
 		matches int
 		adr     float64
 	}{{allTypes, 2, 52}, {[]string{matchtype.Official}, 1, 82}, {[]string{matchtype.Matchmaking}, 0, 0}} {
-		dashboard, err := loadDashboard(context.Background(), pool, team, demoFilter{types: test.types})
+		dashboard, err := loadDashboard(context.Background(), pool, team, demoFilter{Filter: demofilter.Filter{Types: test.types}})
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -11,9 +11,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/wbach/cs-analyser/apps/api/internal/access"
+	"github.com/wbach/cs-analyser/apps/api/internal/demofilter"
 	"github.com/wbach/cs-analyser/apps/api/internal/dossier"
 	"github.com/wbach/cs-analyser/apps/api/internal/matchdata"
-	"github.com/wbach/cs-analyser/apps/api/internal/matchtype"
 	"github.com/wbach/cs-analyser/apps/api/internal/teams"
 	"github.com/wbach/cs-analyser/apps/api/internal/veto"
 )
@@ -147,16 +147,12 @@ func loadPlayed(ctx context.Context, pool *pgxpool.Pool, viewer access.Viewer, t
 	if err != nil {
 		return nil, err
 	}
-	types, err := matchtype.ParseFilter("")
-	if err != nil {
-		return nil, err
-	}
 	for i := range played {
 		demoID, err := strconv.ParseInt(played[i].DemoID, 10, 64)
 		if err != nil {
 			return nil, err
 		}
-		filter := matchdata.Filter{TeamID: opponentID, MapName: played[i].MapName, Types: types, Viewer: viewer.DemoFilter()}
+		filter := matchdata.Filter{TeamID: opponentID, MapName: played[i].MapName, Filter: demofilter.All(), Viewer: viewer.DemoFilter()}
 		inMatch, before := filter, filter
 		inMatch.DemoID, before.Before = demoID, played[i].PlayedAt
 		match, err := matchdata.Load(ctx, pool, inMatch)

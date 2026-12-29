@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { createMatch, fetchMatches } from '../api/matches'
+import { fetchSeasons } from '../api/seasons'
 import { createTeam, fetchTeams } from '../api/teams'
 import { MatchForm } from '../components/MatchForm'
 import type { MatchFormValues } from '../components/MatchForm'
 import { withAuth } from '../hoc/withAuth'
 import { formatMapName } from '../lib/rounds'
 import { canManage } from '../lib/teamRoles'
-import type { PlannedMatch, Team } from '../types'
+import type { PlannedMatch, Season, Team } from '../types'
 
 function MatchList({ title, matches }: { title: string; matches: PlannedMatch[] }) {
   if (matches.length === 0) {
@@ -38,6 +39,7 @@ function MatchesPage() {
   const [teams, setTeams] = useState<Team[]>([])
   const [matches, setMatches] = useState<PlannedMatch[] | null>(null)
   const [teamId, setTeamId] = useState('')
+  const [seasons, setSeasons] = useState<Season[]>([])
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -59,6 +61,21 @@ function MatchesPage() {
       cancelled = true
     }
   }, [])
+
+  useEffect(() => {
+    setSeasons([])
+    if (!teamId) {
+      return
+    }
+    let cancelled = false
+    fetchSeasons(teamId).then(
+      (data) => !cancelled && setSeasons(data),
+      (err: unknown) => !cancelled && setError(err instanceof Error ? err.message : 'failed to load the seasons'),
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [teamId])
 
   const managed = teams.filter((team) => !team.ownerTeamId && canManage(team.role))
   const now = new Date()
@@ -104,6 +121,7 @@ function MatchesPage() {
             <MatchForm
               key={teamId}
               opponents={teams.filter((team) => team.ownerTeamId === teamId)}
+              seasons={seasons}
               submitLabel="Prepare this match"
               onSubmit={handleCreate}
             />

@@ -11,10 +11,10 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/wbach/cs-analyser/apps/api/internal/access"
+	"github.com/wbach/cs-analyser/apps/api/internal/demofilter"
 	"github.com/wbach/cs-analyser/apps/api/internal/dossier"
 	"github.com/wbach/cs-analyser/apps/api/internal/habits"
 	"github.com/wbach/cs-analyser/apps/api/internal/matchdata"
-	"github.com/wbach/cs-analyser/apps/api/internal/matchtype"
 	"github.com/wbach/cs-analyser/apps/api/internal/teamwork"
 )
 
@@ -31,10 +31,14 @@ type Progress struct {
 func NewHandler(pool *pgxpool.Pool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx, teamID := r.Context(), pathID(r, "id")
+		filter, err := demofilter.Parse(r.URL.Query())
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
 		var (
 			steamID    *int64
 			statistics []Statistic
-			err        error
 		)
 		if raw := r.URL.Query().Get("player"); raw != "" {
 			parsed, parseErr := strconv.ParseInt(raw, 10, 64)
@@ -54,9 +58,9 @@ func NewHandler(pool *pgxpool.Pool) http.HandlerFunc {
 				return
 			}
 			steamID = &parsed
-			statistics, err = followPlayer(ctx, pool, parsed)
+			statistics, err = followPlayer(ctx, pool, parsed, filter.SeasonID)
 		} else {
-			statistics, err = followTeam(ctx, pool, teamID)
+			statistics, err = followTeam(ctx, pool, teamID, filter)
 		}
 		progress := Progress{Statistics: statistics}
 		if err == nil {
@@ -88,13 +92,12 @@ func playerStatistics() []Statistic {
 	return statistics
 }
 
-func followTeam(ctx context.Context, pool *pgxpool.Pool, teamID int64) ([]Statistic, error) {
-	types, err := matchtype.ParseFilter("")
-	if err != nil {
-		return nil, err
+func followTeam(ctx context.Context, pool *pgxpool.Pool, teamID int64, filter demofilter.Filter) ([]Statistic, error) {
+	if filter.Latest == 0 || filter.Latest > latestMatches {
+		filter.Latest = latestMatches
 	}
 	data, err := matchdata.Load(ctx, pool, matchdata.Filter{
-		TeamID: teamID, Types: types, Viewer: access.FromContext(ctx).DemoFilter(), Latest: latestMatches,
+		TeamID: teamID, Filter: filter, Viewer: access.FromContext(ctx).DemoFilter(),
 	})
 	if err != nil {
 		return nil, err
@@ -123,8 +126,8 @@ func followTeam(ctx context.Context, pool *pgxpool.Pool, teamID int64) ([]Statis
 	return statistics, nil
 }
 
-func followPlayer(ctx context.Context, pool *pgxpool.Pool, steamID int64) ([]Statistic, error) {
-	found, err := habits.Load(ctx, pool, steamID, access.FromContext(ctx).DemoFilter())
+func followPlayer(ctx context.Context, pool *pgxpool.Pool, steamID int64, seasonID *int64) ([]Statistic, error) {
+	found, err := habits.Load(ctx, pool, steamID, access.FromContext(ctx).DemoFilter(), seasonID)
 	if err != nil {
 		return nil, err
 	}

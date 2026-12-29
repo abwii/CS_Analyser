@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { deleteDemo, fetchDemoPage, fetchDemos, reprocessDemo, subscribeToDemoEvents } from '../api/demos'
+import { fetchSeasons } from '../api/seasons'
 import { fetchTeams } from '../api/teams'
 import { DemoDetailsCell } from '../components/DemoDetailsCell'
 import { DemoTeamsCell } from '../components/DemoTeamsCell'
@@ -10,7 +11,7 @@ import { canManage } from '../lib/teamRoles'
 import { withAuth } from '../hoc/withAuth'
 import { MapPhoto } from '../components/MapPhoto'
 import { formatMapName } from '../lib/rounds'
-import type { Demo, Team } from '../types'
+import type { Demo, Season, Team } from '../types'
 
 const PAGE_SIZE = 20
 
@@ -43,6 +44,7 @@ function groupByMap(demos: Demo[]): DemoGroup[] {
 function DemosPage() {
   const [demos, setDemos] = useState<Demo[]>([])
   const [teams, setTeams] = useState<Team[]>([])
+  const [seasons, setSeasons] = useState<Season[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
   const [error, setError] = useState<string | null>(null)
@@ -75,7 +77,11 @@ function DemosPage() {
 
   useEffect(() => {
     fetchTeams()
-      .then(setTeams)
+      .then(async (all) => {
+        setTeams(all)
+        const managed = all.filter((team) => !team.ownerTeamId && canManage(team.role))
+        setSeasons((await Promise.all(managed.map((team) => fetchSeasons(team.id)))).flat())
+      })
       .catch((err: unknown) => setError(err instanceof Error ? err.message : 'failed to load teams'))
   }, [])
 
@@ -136,7 +142,7 @@ function DemosPage() {
           <p className="text-sm text-muted">Upload demo files and browse processed matches</p>
         </header>
 
-        <DemoUploader teams={managedTeams} refreshKey={eventCount} onShowDemo={(demoId) => void showDemo(demoId)} />
+        <DemoUploader teams={managedTeams} seasons={seasons} refreshKey={eventCount} onShowDemo={(demoId) => void showDemo(demoId)} />
 
         {notice && <p className="text-sm text-body">{notice}</p>}
 
@@ -202,7 +208,7 @@ function DemosPage() {
                         className={`border-b border-line last:border-0 ${demo.id === shownDemoId ? 'bg-warn-soft' : ''}`}
                       >
                         <td className="px-4 py-2 text-body">
-                          <DemoDetailsCell demo={demo} teams={managedTeams} onSaved={() => void loadDemos()} />
+                          <DemoDetailsCell demo={demo} teams={managedTeams} seasons={seasons} onSaved={() => void loadDemos()} />
                         </td>
                         <td className="px-4 py-2 text-body">
                           <DemoTeamsCell demo={demo} teams={teams.filter((team) => canManage(team.role))} onSaved={() => void loadDemos()} />

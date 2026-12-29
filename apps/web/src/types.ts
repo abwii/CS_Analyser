@@ -343,6 +343,41 @@ export interface DemoDetailsInput {
   matchType: MatchType
   /** Administrators only. */
   sharedWith?: string[]
+  /** Seasons of the teams the viewer manages. Left alone when missing. */
+  seasonIds?: string[]
+}
+
+export interface SeasonInput {
+  competition: string
+  /** Tells one season of a competition from another. */
+  name: string
+  /** Days, such as 2026-01-31. */
+  startsOn: string
+  endsOn: string
+  /** Files the officials already played on these dates. */
+  fill?: boolean
+}
+
+export interface Season extends SeasonInput {
+  id: string
+  /** The team itself, never an opponent. */
+  teamId: string
+  /** Demos of the season, whoever played them. */
+  matches: number
+}
+
+export interface SeasonMatch {
+  demoId: string
+  mapName: string
+  playedAt: string
+  ownScore: number
+  opponentScore: number
+  /** Empty when nobody tagged it. */
+  opponent: string
+}
+
+export interface SeasonReport extends Season {
+  results: SeasonMatch[]
 }
 
 export interface DemoUpload {
@@ -365,6 +400,7 @@ export interface Demo {
   matchType: MatchType
   /** Ids of the viewer's teams that can see the demo. */
   sharedWith: string[]
+  seasons: { id: string; teamId: string; name: string }[]
   canManage: boolean
   t: DemoSide
   ct: DemoSide
@@ -503,6 +539,8 @@ export interface PlannedMatchInput {
   startsVeto: boolean
   /** Maps to play, in order. Empty until they are known. */
   maps: string[]
+  /** Empty outside of any season. */
+  seasonId: string
 }
 
 export interface PlannedMatch extends PlannedMatchInput {
