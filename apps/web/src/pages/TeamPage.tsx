@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { PageError, PageLoading } from '../components/PageState'
 import { fetchTeamDashboard, fetchTeams } from '../api/teams'
+import { DiscordPanel } from '../components/DiscordPanel'
 import { MatchTypeFilter } from '../components/MatchTypeFilter'
 import { MetricsDashboard } from '../components/MetricsDashboard'
 import { MetricsGuide } from '../components/MetricsGuide'
@@ -190,6 +191,8 @@ function TeamPage() {
         )}
 
         {team && !team.ownerTeamId && team.role !== 'visitor' && <TeamMembersPanel key={team.id} team={team} />}
+
+        {team && !team.ownerTeamId && team.role === 'captain' && <DiscordPanel key={`discord-${team.id}`} teamId={team.id} />}
       </div>
     </div>
   )

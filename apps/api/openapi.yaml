@@ -627,6 +627,87 @@ paths:
         "404":
           description: Team not found, or not one of the viewer.
 
+  /teams/{id}/discord:
+    get:
+      tags: [teams]
+      operationId: getTeamDiscord
+      summary: The messages a team gets on Discord
+      description: Captain only. The address of the webhook is never sent back.
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+      responses:
+        "200":
+          description: The settings, with every message chosen for a team that has none yet.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DiscordSettings" }
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: The viewer is not the captain.
+        "404":
+          description: Team not found, or not one of the viewer.
+    put:
+      tags: [teams]
+      operationId: saveTeamDiscord
+      summary: Choose the channel and the messages
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DiscordInput" }
+      responses:
+        "204":
+          description: Saved.
+        "400":
+          description: Not the address of a Discord webhook, or none yet.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: The viewer is not the captain.
+        "404":
+          description: Team not found, or not one of the viewer.
+    delete:
+      tags: [teams]
+      operationId: deleteTeamDiscord
+      summary: Stop the messages and forget the webhook
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+      responses:
+        "204":
+          description: Removed.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: The viewer is not the captain.
+        "404":
+          description: Team not found, or not one of the viewer.
+
+  /teams/{id}/discord/test:
+    post:
+      tags: [teams]
+      operationId: testTeamDiscord
+      summary: Send a test message to the channel
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+      responses:
+        "204":
+          description: Discord took the message.
+        "400":
+          description: No webhook yet.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: The viewer is not the captain.
+        "404":
+          description: Team not found, or not one of the viewer.
+        "429":
+          description: Too many requests.
+        "502":
+          description: Discord refused the message, or cannot be reached.
+
   /teams/{id}/duels:
     get:
       tags: [teams]
@@ -3621,6 +3702,33 @@ components:
         unit: { type: string }
         rounds: { type: array, items: { type: integer }, description: Rounds that explain it. Empty for demos that do not tell. }
 
+    DiscordSettings:
+      type: object
+      required: [configured, refused, demos, matches, notes]
+      properties:
+        configured: { type: boolean }
+        refused:
+          type: boolean
+          description: Discord no longer accepts the webhook. Nothing is sent until another one is given.
+        demos:
+          type: boolean
+          description: When a demo of the team or of an opponent is ready.
+        matches:
+          type: boolean
+          description: The day before a match.
+        notes:
+          type: boolean
+          description: "On Monday, how many notes are left to review."
+    DiscordInput:
+      type: object
+      required: [demos, matches, notes]
+      properties:
+        webhookUrl:
+          type: string
+          description: "Address of a webhook on discord.com. Empty to keep the one already there."
+        demos: { type: boolean }
+        matches: { type: boolean }
+        notes: { type: boolean }
     QuizSeries:
       type: object
       properties:

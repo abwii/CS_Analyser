@@ -67,7 +67,7 @@ function frenchSections({ publisher, contactEmail, host, dataCountry }: LegalInf
       items: [
         "Le profil d'un joueur (pseudo, statistiques, habitudes, positions) est privé par défaut. Seuls le voient le joueur lui-même, les membres des équipes qui ont ajouté une démo où il joue, à partir de leurs démos uniquement, et les administrateurs. Le joueur peut le rendre public depuis son profil. Les démos, les adversaires et les pages d'une équipe sont réservés à ses membres et aux administrateurs.",
         `Les données sont stockées chez l'hébergeur, dans ce pays : ${dataCountry || missing}.`,
-        "Steam reçoit le SteamID des personnes connectées, et l'adresse IP de leur navigateur quand il charge leur avatar. FACEIT reçoit le SteamID du profil consulté. Ces sociétés peuvent traiter ces données hors de l'Union européenne, selon leurs propres politiques.",
+        "Steam reçoit le SteamID des personnes connectées, et l'adresse IP de leur navigateur quand il charge leur avatar. FACEIT reçoit le SteamID du profil consulté. Si le capitaine d'une équipe choisit d'envoyer des messages sur Discord, Discord reçoit le nom de l'équipe et de ses adversaires, les scores, les dates de match et des liens, sans nom de joueur. Ces sociétés peuvent traiter ces données hors de l'Union européenne, selon leurs propres politiques.",
       ],
     },
     {
@@ -135,7 +135,7 @@ function englishSections({ publisher, contactEmail, host, dataCountry }: LegalIn
       items: [
         "A player's profile (nickname, statistics, habits, positions) is private by default. It can only be seen by the player, by the members of teams that added a demo the player appears in, from their own demos only, and by administrators. Players can make it public from their profile. The demos, opponents and pages of a team are restricted to its members and to administrators.",
         `Data is stored with the hosting provider, in this country: ${dataCountry || missing}.`,
-        'Steam receives the SteamID of people who sign in, and the IP address of their browser when it loads their avatar. FACEIT receives the SteamID of the profile being viewed. These companies may process this data outside the European Union under their own policies.',
+        'Steam receives the SteamID of people who sign in, and the IP address of their browser when it loads their avatar. FACEIT receives the SteamID of the profile being viewed. If the captain of a team chooses to send messages to Discord, Discord receives the names of the team and of its opponents, scores, match dates and links, but no player name. These companies may process this data outside the European Union under their own policies.',
       ],
     },
     {
