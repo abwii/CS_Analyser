@@ -15,6 +15,7 @@ import TeamsPage from './pages/TeamsPage'
 import TeamScoutingPage from './pages/TeamScoutingPage'
 import TeamDossierPage from './pages/TeamDossierPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import DemoPage from './pages/DemoPage'
 import DemosPage from './pages/DemosPage'
 import OpeningsPage from './pages/OpeningsPage'
 import StratBookPage from './pages/StratBookPage'
@@ -56,6 +57,7 @@ function App() {
         <Route path="/matches" element={<MatchesPage />} />
         <Route path="/teams/:teamId/matches/:matchId" element={<MatchPage />} />
         <Route path="/review" element={<ReviewPage />} />
+        <Route path="/demos/:demoId" element={<DemoPage />} />
         <Route path="/demos/:demoId/replay" element={<ReplayPage />} />
         <Route path="/players/:playerId" element={<PlayerProfilePage />} />
         <Route path="/compare/:playerAId/:playerBId" element={<ComparisonPage />} />

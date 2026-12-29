@@ -181,6 +181,7 @@ func main() {
 	mux.Handle("POST /demos/{id}/reprocess", demosRateLimiter.Middleware(guard.ManageDemo(demos.NewReprocessHandler(pool, uploadHandler.Enqueue))))
 	mux.Handle("PUT /demos/{id}/teams", guard.ManageDemo(demos.NewUpdateTeamsHandler(pool)))
 	mux.Handle("GET /demos/{id}/rounds", guard.ReadDemo(demos.NewRoundsHandler(pool)))
+	mux.Handle("GET /demos/{id}/report", guard.ReadDemo(demos.NewReportHandler(pool)))
 	mux.Handle("GET /demos/{id}/grenades", guard.ReadDemo(demos.NewGrenadesHandler(pool)))
 	mux.Handle("GET /demos/{id}/replay", guard.ReadDemo(demos.NewReplayHandler(pool, cfg.PublicBaseURL)))
 	mux.Handle("GET /demos/{id}/replay/rounds/{round}", guard.ReadDemo(demos.NewRoundReplayHandler(pool, s3Client)))

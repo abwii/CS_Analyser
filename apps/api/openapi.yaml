@@ -219,6 +219,27 @@ paths:
         "401":
           description: Missing or invalid bearer token.
 
+  /demos/{id}/report:
+    get:
+      tags: [demos]
+      operationId: getMatchReport
+      summary: Scoreboard and rounds of a match
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+      responses:
+        "200":
+          description: The match, best players first.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MatchReport"
+        "400":
+          description: Invalid demo id.
+        "401":
+          description: Missing or invalid bearer token.
+        "404":
+          description: Demo not found, or not shared with a team of the viewer.
+
   /demos/{id}/replay:
     get:
       tags: [demos]
@@ -2827,6 +2848,50 @@ components:
             defusedSeconds: { type: number, nullable: true }
         t: { $ref: "#/components/schemas/TeamBuy" }
         ct: { $ref: "#/components/schemas/TeamBuy" }
+
+    MatchReport:
+      type: object
+      properties:
+        mapName: { type: string }
+        playedAt: { type: string, format: date-time }
+        matchType: { type: string, enum: [official, scrim, matchmaking] }
+        replay: { type: boolean, description: Whether the replay can be watched. }
+        sides:
+          type: array
+          description: The team that ended the match on T, then the other one.
+          items:
+            type: object
+            properties:
+              number: { type: integer, enum: [2, 3], description: "Side it ended the match on: 2 = T, 3 = CT." }
+              score: { type: integer }
+              teams:
+                type: array
+                description: Teams of the viewer it was tagged with.
+                items:
+                  type: object
+                  properties:
+                    id: { type: string }
+                    name: { type: string }
+                    source: { type: string, enum: [manual, roster] }
+              players: { type: array, items: { $ref: "#/components/schemas/ScoreboardPlayer" } }
+        rounds:
+          type: array
+          description: Empty for a demo parsed before rounds were recorded, until it is reprocessed.
+          items: { $ref: "#/components/schemas/DemoRound" }
+
+    ScoreboardPlayer:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        kills: { type: integer, description: Teammates left out. }
+        deaths: { type: integer }
+        assists: { type: integer, description: Teammates left out. }
+        openingKills: { type: integer }
+        openingDeaths: { type: integer }
+        adr: { type: number, nullable: true }
+        kast: { type: number, nullable: true, description: Percentage. }
+        rating: { type: number, nullable: true, description: Public approximation of the HLTV 2.0 rating. }
 
     Grenade:
       type: object

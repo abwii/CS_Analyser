@@ -37,6 +37,10 @@
   --color-side-ct: light-dark(#0a6699, #5cc0f7);
   --color-side-ct-soft: light-dark(#e2f1fa, #10293a);
 
+  /* The two teams of a match, whichever side they play. */
+  --color-team-one: light-dark(#3646c8, #7f8cf5);
+  --color-team-two: light-dark(#c2417c, #e06bb0);
+
   /* Behind the radars, in both themes. */
   --color-radar: #0f1726;
 }

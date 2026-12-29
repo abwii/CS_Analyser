@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { GRENADE_LABELS, SIDE_LABELS, formatCallout, formatClock, formatMapName } from '../lib/rounds'
 import type { MatchComparison, MatchInstruction, MatchPreparation, PlayedMap, RoundReference } from '../types'
 import { ShareFigure } from './RoundFigure'
@@ -121,6 +122,9 @@ export function DebriefPanel({ match, onReview }: DebriefPanelProps) {
         <div key={played.demoId} className="space-y-2">
           <h3 className="font-medium text-ink">
             {formatMapName(played.mapName)}: {played.ownScore} to {played.opponentScore}
+            <Link to={`/demos/${played.demoId}`} className="ml-3 text-sm font-normal underline">
+              Round by round
+            </Link>
           </h3>
           {renderComparisons(played)}
         </div>

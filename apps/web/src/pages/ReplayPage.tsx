@@ -306,6 +306,9 @@ function ReplayPage() {
           </h1>
           <p className="text-sm text-muted">
             {new Date(replay.playedAt).toLocaleDateString()}, {MATCH_TYPE_LABELS[replay.matchType]}
+            <Link to={`/demos/${demoId}`} className="ml-3 underline">
+              Summary of the match
+            </Link>
           </p>
         </header>
 

@@ -570,9 +570,36 @@ export interface DemoRound {
   durationSeconds: number
   winner: Side | null
   endReason: string | null
+  /** Team playing T, named by the side it ended the match on: 2 for T, 3 for CT. */
+  tTeamNumber: number | null
   bomb: { site: string | null; plantedSeconds: number; defusedSeconds: number | null } | null
   t: { buy: Buy; equipment: number; money: number }
   ct: { buy: Buy; equipment: number; money: number }
+}
+
+export interface ScoreboardPlayer {
+  id: string
+  name: string
+  kills: number
+  deaths: number
+  assists: number
+  openingKills: number
+  openingDeaths: number
+  /** Null for a demo processed before they were measured. */
+  adr: number | null
+  kast: number | null
+  rating: number | null
+}
+
+export interface MatchReport {
+  mapName: string
+  playedAt: string
+  matchType: MatchType
+  /** Whether the replay can be watched. */
+  replay: boolean
+  /** The team that ended on T, then the other one. */
+  sides: { number: number; score: number; teams: DemoTeam[]; players: ScoreboardPlayer[] }[]
+  rounds: DemoRound[]
 }
 
 export type KeyMomentKind = 'clutch' | 'lost_advantage' | 'untraded_death' | 'teamflash'
