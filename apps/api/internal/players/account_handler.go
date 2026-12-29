@@ -2,7 +2,6 @@ package players
 
 import (
 	"encoding/json"
-	"errors"
 	"log"
 	"net/http"
 	"strconv"
@@ -23,6 +22,8 @@ type Account struct {
 	PlayerID       *string `json:"playerId"`
 	ProfilePublic  bool    `json:"profilePublic"`
 	CanCreateTeams bool    `json:"canCreateTeams"`
+	// Erased tells that the demos sent from now on hide this player.
+	Erased bool `json:"erased"`
 }
 
 // NewAccountHandler tells the web app who is signed in.
@@ -33,9 +34,10 @@ func NewAccountHandler(pool *pgxpool.Pool, openTeamCreation bool) http.HandlerFu
 		if viewer.SteamID != 0 {
 			id := strconv.FormatInt(viewer.SteamID, 10)
 			account.PlayerID = &id
-			err := pool.QueryRow(r.Context(), "SELECT profile_public FROM player_settings WHERE steamid = $1", viewer.SteamID).
-				Scan(&account.ProfilePublic)
-			if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			err := pool.QueryRow(r.Context(), `SELECT coalesce((SELECT profile_public FROM player_settings WHERE steamid = $1), false),
+				EXISTS (SELECT 1 FROM erased_players WHERE digest = player_digest($1))`, viewer.SteamID).
+				Scan(&account.ProfilePublic, &account.Erased)
+			if err != nil {
 				log.Printf("failed to load account: %v", err)
 				http.Error(w, "failed to load account", http.StatusInternalServerError)
 				return

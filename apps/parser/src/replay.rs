@@ -2,9 +2,10 @@
 //! several times per second, and the kills, grenades and bomb along the way.
 
 use std::collections::BTreeMap;
-use std::io::Write;
+use std::io::{Read, Write};
 
 use demoparser2::second_pass::game_events::GameEvent;
+use flate2::read::GzDecoder;
 use flate2::write::GzEncoder;
 use flate2::Compression;
 use serde::Serialize;
@@ -79,6 +80,32 @@ pub struct ReplayRound {
     pub number: u32,
     pub offset: usize,
     pub length: usize,
+}
+
+impl Replay {
+    /// Puts other numbers in place of players who asked to be left out.
+    pub fn replace_players(&mut self, aliases: &[(i64, i64)]) -> Result<(), BoxError> {
+        let mut replaced = Replay::default();
+        for round in &self.rounds {
+            let mut content = String::new();
+            GzDecoder::new(&self.bytes[round.offset..round.offset + round.length]).read_to_string(&mut content)?;
+            for (player, alias) in aliases {
+                content = content.replace(&format!("\"{player}\""), &format!("\"{alias}\""));
+            }
+            replaced.add_round(round.number, content.as_bytes())?;
+        }
+        *self = replaced;
+        Ok(())
+    }
+
+    fn add_round(&mut self, number: u32, content: &[u8]) -> Result<(), BoxError> {
+        let offset = self.bytes.len();
+        let mut encoder = GzEncoder::new(&mut self.bytes, Compression::best());
+        encoder.write_all(content)?;
+        encoder.finish()?;
+        self.rounds.push(ReplayRound { number, offset, length: self.bytes.len() - offset });
+        Ok(())
+    }
 }
 
 /// The series are stored as the difference with the previous value, which
@@ -199,11 +226,7 @@ pub fn build(sources: &Sources) -> Result<Replay, BoxError> {
     let mut replay = Replay::default();
     for round in &sources.timeline.rounds {
         let content = serde_json::to_vec(&build_round(round, sources))?;
-        let offset = replay.bytes.len();
-        let mut encoder = GzEncoder::new(&mut replay.bytes, Compression::best());
-        encoder.write_all(&content)?;
-        encoder.finish()?;
-        replay.rounds.push(ReplayRound { number: round.number, offset, length: replay.bytes.len() - offset });
+        replay.add_round(round.number, &content)?;
     }
     Ok(replay)
 }
@@ -469,9 +492,7 @@ mod tests {
     use crate::grenades::Spot;
     use demoparser2::second_pass::game_events::EventField;
     use demoparser2::second_pass::variants::Variant;
-    use flate2::read::GzDecoder;
     use serde_json::{json, Value};
-    use std::io::Read;
 
     const PLAYER: PlayerId = 1;
 
@@ -524,6 +545,18 @@ mod tests {
         let mut content = String::new();
         GzDecoder::new(&replay.bytes[offset..offset + length]).read_to_string(&mut content).unwrap();
         serde_json::from_str(&content).unwrap()
+    }
+
+    #[test]
+    fn a_player_who_asked_is_left_out() {
+        let mut replay = Replay::default();
+        replay.add_round(1, br#"{"players":[{"steamid":"76561190000000001","x":[76561190000000001]},{"steamid":"2"}]}"#).unwrap();
+        replay.add_round(2, br#"{"kills":[{"attacker":"76561190000000001","victim":"2"}]}"#).unwrap();
+        replay.replace_players(&[(76561190000000001, 1000001)]).unwrap();
+        assert_eq!(replay.rounds.iter().map(|round| round.number).collect::<Vec<_>>(), [1, 2]);
+        assert_eq!(read_round(&replay, 0)["players"][0]["steamid"], "1000001");
+        assert_eq!(read_round(&replay, 0)["players"][1]["steamid"], "2");
+        assert_eq!(read_round(&replay, 1), json!({ "kills": [{ "attacker": "1000001", "victim": "2" }] }));
     }
 
     #[test]

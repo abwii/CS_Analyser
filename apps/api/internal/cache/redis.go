@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/redis/go-redis/v9"
@@ -41,4 +42,16 @@ func SetJSON(ctx context.Context, client *redis.Client, key string, value interf
 		return err
 	}
 	return client.Set(ctx, key, raw, ttl).Err()
+}
+
+// ForgetPlayer drops every page about a player. The keys are a name, then the
+// SteamID, then what else the page depends on.
+func ForgetPlayer(ctx context.Context, client *redis.Client, steamID int64) error {
+	keys := client.Scan(ctx, 0, fmt.Sprintf("*:%d*", steamID), 1000).Iterator()
+	for key := range keys.Vals(ctx) {
+		if err := client.Del(ctx, key).Err(); err != nil {
+			return err
+		}
+	}
+	return keys.Err()
 }

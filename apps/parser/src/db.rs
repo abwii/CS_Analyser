@@ -1,4 +1,4 @@
-use crate::demo::DemoData;
+use crate::demo::{DemoData, Player};
 use crate::error::BoxError;
 use crate::grenades::Grenade;
 use crate::kills::{Fighter, Kill};
@@ -22,6 +22,17 @@ pub struct SavedDemo {
     pub demo_id: i64,
     /// Replay of an earlier parsing, which nothing uses anymore.
     pub previous_replay_key: Option<String>,
+}
+
+/// The players who erased their data, with the number that replaces each.
+pub async fn erased_players(pool: &PgPool, players: &[Player]) -> Result<Vec<(i64, i64)>, BoxError> {
+    let erased = sqlx::query_as(
+        "SELECT p.steamid, e.alias FROM UNNEST($1::bigint[]) AS p (steamid) JOIN erased_players e ON e.digest = player_digest(p.steamid)",
+    )
+    .bind(players.iter().map(|player| player.steamid as i64).collect::<Vec<_>>())
+    .fetch_all(pool)
+    .await?;
+    Ok(erased)
 }
 
 /// Stores everything read from a demo at once, so that a demo never shows up
@@ -53,6 +64,7 @@ pub async fn save_demo(
     insert_kills(&mut tx, demo_id, &data.duels).await?;
     insert_player_rounds(&mut tx, demo_id, &data.player_rounds).await?;
     uploads::share(&mut *tx, file.bucket, file.key, demo_id).await?;
+    sqlx::query("SELECT apply_erasures($1)").bind(demo_id).execute(&mut *tx).await?;
     tx.commit().await?;
     Ok(SavedDemo { demo_id, previous_replay_key })
 }

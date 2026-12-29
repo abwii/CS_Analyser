@@ -63,6 +63,8 @@ export interface Account {
   playerId: string | null
   profilePublic: boolean
   canCreateTeams: boolean
+  /** The player erased their data: the demos sent since then hide them. */
+  erased: boolean
 }
 
 export interface PlayerSearchResult {

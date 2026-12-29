@@ -30,6 +30,7 @@ import (
 	"github.com/wbach/cs-analyser/apps/api/internal/habits"
 	"github.com/wbach/cs-analyser/apps/api/internal/health"
 	"github.com/wbach/cs-analyser/apps/api/internal/mapimages"
+	"github.com/wbach/cs-analyser/apps/api/internal/personal"
 	"github.com/wbach/cs-analyser/apps/api/internal/players"
 	"github.com/wbach/cs-analyser/apps/api/internal/practices"
 	"github.com/wbach/cs-analyser/apps/api/internal/preparation"
@@ -158,6 +159,13 @@ func main() {
 	mux.HandleFunc("/veto/ws", veto.NewWebSocketHandler(vetoManager, cfg.JWTSecret, cfg.AllowedOrigins))
 	mux.Handle("GET /account", guard.SignedIn(players.NewAccountHandler(pool, cfg.OpenTeamCreation)))
 	mux.Handle("PUT /account", guard.SignedIn(players.NewUpdateAccountHandler(pool)))
+	personalData := personal.Handler{
+		Pool: pool, Storage: s3Client, ForgetUploads: partUploads.ForgetAll,
+		ForgetCaches: func(ctx context.Context, steamID int64) error { return cache.ForgetPlayer(ctx, redisClient, steamID) },
+	}
+	mux.Handle("GET /account/export", challengeRateLimiter.Middleware(guard.SignedIn(personalData.Export)))
+	mux.Handle("DELETE /account", challengeRateLimiter.Middleware(guard.SignedIn(personalData.Erase)))
+	mux.Handle("DELETE /account/erasure", guard.SignedIn(personalData.Restore))
 	mux.Handle("GET /account/upload-tokens", guard.SignedIn(partUploads.ListTokens))
 	mux.Handle("POST /account/upload-tokens", uploadRateLimiter.Middleware(guard.SignedIn(partUploads.CreateToken)))
 	mux.Handle("DELETE /account/upload-tokens/{id}", guard.SignedIn(partUploads.DeleteToken))

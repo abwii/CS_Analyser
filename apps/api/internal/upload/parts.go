@@ -344,6 +344,16 @@ func (p Parts) Delete(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// ForgetAll removes what someone was sending.
+func (p Parts) ForgetAll(ctx context.Context, steamID int64) error {
+	for {
+		found, err := p.forgetEach(ctx, "steamid = $1", steamID)
+		if err != nil || found < cleanAtOnce {
+			return err
+		}
+	}
+}
+
 func (p Parts) forget(ctx context.Context, u partUpload) error {
 	if !u.completed {
 		if err := p.abort(ctx, u.Bucket, u.Key, u.uploadID); err != nil {
@@ -379,27 +389,34 @@ func (p Parts) Clean(ctx context.Context) {
 }
 
 func (p Parts) cleanOnce(ctx context.Context, before time.Time) error {
+	_, err := p.forgetEach(ctx, "created_at < $1", before)
+	return err
+}
+
+// forgetEach removes some of the uploads that meet a condition, and tells how
+// many it found.
+func (p Parts) forgetEach(ctx context.Context, condition string, argument any) (int, error) {
 	rows, err := p.Pool.Query(
 		ctx,
-		"SELECT id, s3_upload_id, completed_at IS NOT NULL, s3_bucket, s3_key FROM part_uploads WHERE created_at < $1 ORDER BY created_at LIMIT $2",
-		before, cleanAtOnce,
+		"SELECT id, s3_upload_id, completed_at IS NOT NULL, s3_bucket, s3_key FROM part_uploads WHERE "+condition+" ORDER BY created_at LIMIT $2",
+		argument, cleanAtOnce,
 	)
 	if err != nil {
-		return err
+		return 0, err
 	}
-	old, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (partUpload, error) {
+	found, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (partUpload, error) {
 		var u partUpload
 		err := row.Scan(&u.id, &u.uploadID, &u.completed, &u.Bucket, &u.Key)
 		return u, err
 	})
 	if err != nil {
-		return err
+		return 0, err
 	}
 	var failures []error
-	for _, u := range old {
+	for _, u := range found {
 		failures = append(failures, p.forget(ctx, u))
 	}
-	return errors.Join(failures...)
+	return len(found), errors.Join(failures...)
 }
 
 func failPart(w http.ResponseWriter, message string, err error) {
