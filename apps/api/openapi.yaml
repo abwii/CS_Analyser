@@ -2699,7 +2699,7 @@ paths:
             application/json:
               schema:
                 type: array
-                items: { $ref: "#/components/schemas/Practice" }
+                items: { $ref: "#/components/schemas/PlannedPractice" }
         "401":
           description: Missing or invalid bearer token.
 
@@ -4058,7 +4058,7 @@ components:
           type: array
           maxItems: 20
           items: { $ref: "#/components/schemas/PracticePart" }
-    Practice:
+    PlannedPractice:
       type: object
       properties:
         id: { type: string }
@@ -4078,7 +4078,7 @@ components:
         role: { type: string, enum: [captain, coach, player] }
     PracticeDetails:
       allOf:
-        - $ref: "#/components/schemas/Practice"
+        - $ref: "#/components/schemas/PlannedPractice"
         - type: object
           properties:
             program:
