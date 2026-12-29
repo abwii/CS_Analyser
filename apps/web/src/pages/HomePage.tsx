@@ -13,6 +13,7 @@ import type { Step } from '../lib/firstSteps'
 import { nextUp } from '../lib/nextUp'
 import type { NextUp } from '../lib/nextUp'
 import type { Team } from '../types'
+import { tr } from '../lib/i18n'
 
 interface Goal {
   title: string
@@ -23,29 +24,29 @@ interface Goal {
 function goalsOf(steamId: string | null, team: Team | undefined): Goal[] {
   return [
     {
-      title: 'Improve my game',
-      text: 'What you do well, what to change, and the rounds that show it. A drill for each bad habit, and a curve to see if it worked.',
+      title: tr('Improve my game'),
+      text: tr('What you do well, what to change, and the rounds that show it. A drill for each bad habit, and a curve to see if it worked.'),
       links: [
-        ...(steamId ? [{ label: 'My profile', path: `/players/${steamId}` }] : []),
-        ...(steamId && team?.members.includes(steamId) ? [{ label: 'My training', path: `/teams/${team.id}/training?player=${steamId}` }] : []),
-        { label: 'My review list', path: '/review' },
+        ...(steamId ? [{ label: tr('My profile'), path: `/players/${steamId}` }] : []),
+        ...(steamId && team?.members.includes(steamId) ? [{ label: tr('My training'), path: `/teams/${team.id}/training?player=${steamId}` }] : []),
+        { label: tr('My review list'), path: '/review' },
       ],
     },
     {
-      title: 'Make my team better',
-      text: 'Trades, retakes and clutches of the team, its strat book, and a practice session made from the last matches.',
+      title: tr('Make my team better'),
+      text: tr('Trades, retakes and clutches of the team, its strat book, and a practice session made from the last matches.'),
       links: team
         ? [
-            { label: 'Our game', path: `/teams/${team.id}` },
-            { label: 'Next practice', path: `/teams/${team.id}/training` },
-            { label: 'Strat book', path: `/teams/${team.id}/strats` },
+            { label: tr('Our game'), path: `/teams/${team.id}` },
+            { label: tr('Next practice'), path: `/teams/${team.id}/training` },
+            { label: tr('Strat book'), path: `/teams/${team.id}/strats` },
           ]
-        : [{ label: 'Teams', path: '/teams' }],
+        : [{ label: tr('Teams'), path: '/teams' }],
     },
     {
-      title: 'Prepare an opponent',
-      text: 'What they do on each map, their usual starts and what to answer, from their demos to the veto and the debrief.',
-      links: [{ label: 'Matches', path: '/matches' }],
+      title: tr('Prepare an opponent'),
+      text: tr('What they do on each map, their usual starts and what to answer, from their demos to the veto and the debrief.'),
+      links: [{ label: tr('Matches'), path: '/matches' }],
     },
   ]
 }
@@ -54,11 +55,11 @@ function Steps({ steps }: { steps: Step[] }) {
   const next = steps.findIndex((step) => !step.done)
   return (
     <section className="card">
-      <h2 className="border-b border-line px-4 py-3 block-title">First steps</h2>
+      <h2 className="border-b border-line px-4 py-3 block-title">{tr('First steps')}</h2>
       <ol className="divide-y divide-line">
         {steps.map((step, index) => (
           <li key={step.title} className="flex gap-4 px-4 py-3 text-sm">
-            <span className={`w-12 shrink-0 ${step.done ? 'text-good' : 'text-muted'}`}>{step.done ? 'Done' : `Step ${index + 1}`}</span>
+            <span className={`w-12 shrink-0 ${step.done ? 'text-good' : 'text-muted'}`}>{step.done ? tr('Done') : tr('Step {index}', { index: index + 1 })}</span>
             <div className="space-y-1">
               <h3 className="font-medium text-ink">{step.title}</h3>
               {!step.done && <p className="text-body">{step.text}</p>}
@@ -78,7 +79,7 @@ function Steps({ steps }: { steps: Step[] }) {
 function Waiting({ items }: { items: NextUp[] }) {
   return (
     <section className="space-y-3">
-      <h2 className="block-title">Up next</h2>
+      <h2 className="block-title">{tr('Up next')}</h2>
       <ul className="grid gap-3 sm:grid-cols-2">
         {items.map((item) => (
           <li key={item.path} className="flex flex-col items-start gap-1 rounded-lg border border-accent bg-accent-soft p-4 text-sm">
@@ -102,17 +103,17 @@ function Example({ teams }: { teams: Team[] }) {
   const opponent = teams.find((item) => item.ownerTeamId === team.id && item.members.length > 0)
   return (
     <section className="card px-4 py-3 text-sm text-body">
-      <h2 className="font-semibold text-ink">Try it with {team.name}</h2>
-      <p>An example team with its demos. You can look at everything, and change nothing.</p>
+      <h2 className="font-semibold text-ink">{tr('Try it with {name}', { name: team.name })}</h2>
+      <p>{tr('An example team with its demos. You can look at everything, and change nothing.')}</p>
       <p className="mt-2 flex flex-wrap gap-4">
         <Link to={`/teams/${team.id}`} className="underline">
-          Its game
+          {tr('Its game')}
         </Link>
         <Link to={`/teams/${team.id}/training`} className="underline">
-          Its next practice
+          {tr('Its next practice')}
         </Link>
         <Link to={`/teams/${opponent?.id ?? team.id}/scouting`} className="underline">
-          {opponent ? `Its opponent ${opponent.name}` : 'What its opponents would see'}
+          {opponent ? tr('Its opponent {name}', { name: opponent.name }) : tr('What its opponents would see')}
         </Link>
       </p>
     </section>
@@ -142,7 +143,7 @@ export function HomePage() {
       },
       (err: unknown) => {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'failed to load your teams')
+          setError(err instanceof Error ? err.message : tr('failed to load your teams'))
         }
       },
     )
@@ -158,16 +159,16 @@ export function HomePage() {
     <div className="min-h-screen px-4 py-10 sm:px-8 sm:py-16">
       <div className="mx-auto max-w-5xl space-y-8">
         <header className="space-y-4">
-          <h1>{signedIn ? 'What do you want to do?' : 'CS Analyser'}</h1>
+          <h1>{signedIn ? tr('What do you want to do?') : tr('CS Analyser')}</h1>
           {!signedIn && (
             <>
-              <p className="max-w-xl text-body">Send your Counter-Strike 2 demos, and know what to work on and how to beat your next opponent.</p>
+              <p className="max-w-xl text-body">{tr('Send your Counter-Strike 2 demos, and know what to work on and how to beat your next opponent.')}</p>
               <div className="flex flex-wrap gap-3">
                 <a href={steamLoginUrl()} className="btn btn-primary">
-                  Sign in with Steam
+                  {tr('Sign in with Steam')}
                 </a>
                 <Link to="/veto" className="btn">
-                  Start a map veto
+                  {tr('Start a map veto')}
                 </Link>
               </div>
             </>

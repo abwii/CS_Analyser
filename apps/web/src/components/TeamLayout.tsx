@@ -8,6 +8,7 @@ import type { TeamPageContext } from '../lib/matchFilter'
 import { seasonName } from '../lib/seasons'
 import { teamTabs } from '../lib/teamTabs'
 import type { Season, Team } from '../types'
+import { tr } from '../lib/i18n'
 
 const SEASON_KEY = 'cs_analyser_season'
 const PERIOD_KEY = 'cs_analyser_period'
@@ -85,12 +86,12 @@ export function TeamLayout() {
                   <Link to={`/teams/${owner.id}`} className="hover:text-ink hover:underline">
                     {owner.name}
                   </Link>{' '}
-                  against{' '}
+                  {tr('against')}
                 </>
               )}
               <strong className="font-semibold text-ink">{team.name}</strong>
             </p>
-            <nav aria-label={`Pages of ${team.name}`} className="flex gap-5 overflow-x-auto text-sm [scrollbar-width:none]">
+            <nav aria-label={tr('Pages of {name}', { name: team.name })} className="flex gap-5 overflow-x-auto text-sm [scrollbar-width:none]">
               {teamTabs(team, pathname).map((tab) => (
                 <Link
                   key={tab.path}
@@ -104,10 +105,10 @@ export function TeamLayout() {
             </nav>
             {!WITHOUT_FILTER.test(pathname) && (
               <div className="flex flex-wrap items-center gap-2 pb-1.5 text-sm text-muted sm:ml-auto">
-                <span>Counting</span>
+                <span>{tr('Counting')}</span>
                 {seasons && seasons.length > 0 && (
-                  <select aria-label="Season" value={season} onChange={(event) => chooseSeason(event.target.value)} className={season ? CHOSEN : 'field field-sm'}>
-                    <option value="">Every season</option>
+                  <select aria-label={tr('Season')} value={season} onChange={(event) => chooseSeason(event.target.value)} className={season ? CHOSEN : 'field field-sm'}>
+                    <option value="">{tr('Every season')}</option>
                     {seasons.map((item) => (
                       <option key={item.id} value={item.id}>
                         {seasonName(item)}
@@ -115,7 +116,7 @@ export function TeamLayout() {
                     ))}
                   </select>
                 )}
-                <select aria-label="Period" value={period} onChange={(event) => choosePeriod(event.target.value)} className={period ? CHOSEN : 'field field-sm'}>
+                <select aria-label={tr('Period')} value={period} onChange={(event) => choosePeriod(event.target.value)} className={period ? CHOSEN : 'field field-sm'}>
                   {PERIODS.map((item) => (
                     <option key={item.value} value={item.value}>
                       {item.label}

@@ -57,6 +57,7 @@ flowchart LR
 * **Entraînement :** courbe de chaque statistique match après match, officiels et entraînements à part, en disant si l'écart est réel ou si la chance peut l'expliquer. Un objectif par joueur ou par équipe, avec une échéance, se mesure sur les matchs joués depuis. Une séance prête à imprimer part des faiblesses de l'équipe, d'une habitude à changer par joueur et des débuts de round du prochain adversaire.
 * **Détail des rounds :** vainqueur, raison de fin, site et moment du plant, équipement et type d'achat de chaque équipe (pistol, eco, force ou full), consultables par l'API.
 * **Utilitaire :** chaque smoke, flash, HE et molotov avec son lanceur, son point de lancer, sa zone d'impact, les dégâts infligés et les joueurs aveuglés, consultables par round dans l'API.
+* **Français et anglais :** le site suit la langue du navigateur, et chacun peut en changer en bas de page. Le vocabulaire du jeu (smoke, retake, full buy) reste tel que les joueurs le disent. Les messages Discord, le fichier d'entraînement et les notes des équipes ne sont pas traduits.
 * **Espaces d'équipe :** chaque équipe ne voit que ses démos et ses adversaires. Un capitaine invite ses joueurs par un lien et une connexion Steam ; capitaine et coach gèrent, un joueur consulte. Le profil d'un joueur est privé par défaut, et lui seul peut le rendre public. La recherche se fait par pseudo.
 * **Équipes :** rattachement des démos aux équipes (détection par roster ou tag manuel) et tableau de bord coach : bilan, moyennes, résultats par carte et comparaison entre joueurs.
 * **Scouting adverse :** page de pré-match par équipe : probabilité de pick estimée par carte, cartes évitées, comparaison avec sa propre équipe et joueurs à surveiller. Les démos ne contiennent pas les vetos : ces estimations viennent des cartes jouées et gagnées.
@@ -116,7 +117,11 @@ Le détail du découpage en tickets est suivi dans les [Issues](https://github.c
 * **Parser :** `cargo test` dans `apps/parser`.
 * **API :** `go test ./...` dans `apps/api`. Les tests qui demandent une base ne tournent que si `TEST_DATABASE_URL` est définie.
 * **Site :** `npm run test --workspace web`.
-* **Dans un vrai navigateur :** `npm run test:browser --workspace web`, avec Go, Chrome et les conteneurs de `docker compose up -d`. Les tests créent leur propre base (`cs_analyser_e2e`), des équipes et des matchs inventés, puis mesurent chaque page sur un écran de téléphone et sur un ordinateur. Une page ajoutée au site doit être ajoutée à la liste de `e2e/pages.browser.ts`.
+* **Dans un vrai navigateur :** `npm run test:browser --workspace web`, avec Go, Chrome et les conteneurs de `docker compose up -d`. Les tests créent leur propre base (`cs_analyser_e2e`), des équipes et des matchs inventés, puis mesurent chaque page sur un écran de téléphone et sur un ordinateur. Une page ajoutée au site doit être ajoutée à la liste de `e2e/routes.ts`.
+
+## Textes du site
+
+Le code contient les textes en anglais, passés à `tr()` (ou `trCount()` quand un nombre décide du pluriel). Leur traduction se trouve dans `apps/web/src/locales/fr.ts` : un texte sans traduction empêche la compilation. Les messages qui viennent de l'API sont traduits dans `frServer.ts`, et les plans classiques du livre de strats dans `apps/api/internal/strats/starter.fr.json`. Un test ouvre chaque page dans un navigateur et échoue si un texte n'est pas passé par le dictionnaire.
 
 ## Déploiement en production
 

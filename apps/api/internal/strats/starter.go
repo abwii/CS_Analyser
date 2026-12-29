@@ -4,6 +4,7 @@ import (
 	_ "embed"
 	"encoding/json"
 	"net/http"
+	"slices"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -12,23 +13,41 @@ import (
 //go:embed starter.json
 var starterFile []byte
 
-// classics are the usual plans of each map, a base for a new book.
-var classics = mustParse(starterFile)
+//go:embed starter.fr.json
+var frenchFile []byte
 
-func mustParse(file []byte) []Strat {
-	var strats []Strat
-	if err := json.Unmarshal(file, &strats); err != nil {
+// classics are the usual plans of each map, a base for a new book.
+var classics = mustParse[[]Strat](starterFile)
+
+// french gives the French of each text of the classic plans.
+var french = mustParse[map[string]string](frenchFile)
+
+func mustParse[T any](file []byte) T {
+	var parsed T
+	if err := json.Unmarshal(file, &parsed); err != nil {
 		panic("invalid starter book: " + err.Error())
 	}
-	return strats
+	return parsed
+}
+
+// inFrench is the same plan, with its texts in French.
+func inFrench(strat Strat) Strat {
+	strat.Name, strat.Description = french[strat.Name], french[strat.Description]
+	strat.Roles = slices.Clone(strat.Roles)
+	for i := range strat.Roles {
+		role := &strat.Roles[i]
+		role.Name, role.Task = french[role.Name], french[role.Task]
+	}
+	return strat
 }
 
 // NewStarterHandler copies the classic plans of a map in the book of the team,
-// leaving out those it already has.
+// leaving out those it already has, in one language or the other.
 func NewStarterHandler(pool *pgxpool.Pool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var input struct {
-			MapName string `json:"mapName"`
+			MapName  string `json:"mapName"`
+			Language string `json:"language"`
 		}
 		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodySize)).Decode(&input); err != nil {
 			http.Error(w, "invalid request body", http.StatusBadRequest)
@@ -41,12 +60,16 @@ func NewStarterHandler(pool *pgxpool.Pool) http.HandlerFunc {
 					continue
 				}
 				known = true
+				names := []string{strat.Name, french[strat.Name]}
+				if input.Language == "fr" {
+					strat = inFrench(strat)
+				}
 				tag, err := tx.Exec(
 					r.Context(),
 					`INSERT INTO strats (team_id, map_name, side, type, buy, name, description, roles)
 					SELECT $1::bigint, $2::text, $3::text, $4::text, $5::text, $6::text, $7::text, $8::jsonb
-					WHERE NOT EXISTS (SELECT 1 FROM strats WHERE team_id = $1 AND map_name = $2 AND side = $3 AND name = $6)`,
-					pathID(r, "id"), strat.MapName, strat.Side, strat.Type, strat.Buy, strat.Name, strat.Description, strat.Roles,
+					WHERE NOT EXISTS (SELECT 1 FROM strats WHERE team_id = $1 AND map_name = $2 AND side = $3 AND name = ANY($9))`,
+					pathID(r, "id"), strat.MapName, strat.Side, strat.Type, strat.Buy, strat.Name, strat.Description, strat.Roles, names,
 				)
 				if err != nil {
 					return err

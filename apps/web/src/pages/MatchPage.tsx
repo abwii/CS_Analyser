@@ -17,11 +17,12 @@ import type { PreparationStep, StepKey } from '../lib/preparation'
 import { SIDE_LABELS, formatMapName } from '../lib/rounds'
 import { canManage } from '../lib/teamRoles'
 import type { MatchPreparation, PlannedMatchInput, Season, Team } from '../types'
+import { getLocale, tr } from '../lib/i18n'
 
 const STATUS: Record<PreparationStep['status'], { label: string; style: string }> = {
-  done: { label: 'Done', style: 'bg-good-soft text-good' },
-  todo: { label: 'To do', style: 'bg-warn-soft text-warn' },
-  later: { label: 'Later', style: 'bg-sunken text-muted' },
+  done: { label: tr('Done'), style: 'bg-good-soft text-good' },
+  todo: { label: tr('To do'), style: 'bg-warn-soft text-warn' },
+  later: { label: tr('Later'), style: 'bg-sunken text-muted' },
 }
 
 const LINK = 'inline-block btn'
@@ -36,7 +37,7 @@ function Step({ step, number, isNext, children }: { step: PreparationStep; numbe
           </h2>
           <p>{step.detail}</p>
         </div>
-        <span className={`rounded px-2 py-1 text-xs ${STATUS[step.status].style}`}>{isNext ? 'Next step' : STATUS[step.status].label}</span>
+        <span className={`rounded px-2 py-1 text-xs ${STATUS[step.status].style}`}>{isNext ? tr('Next step') : STATUS[step.status].label}</span>
       </div>
       {children && <div className="border-t border-line px-4 py-3">{children}</div>}
     </section>
@@ -63,14 +64,14 @@ function MatchPage() {
     [teamId, matchId],
   )
 
-  const fail = (err: unknown) => setError(err instanceof Error ? err.message : 'failed to load the match')
+  const fail = (err: unknown) => setError(err instanceof Error ? err.message : tr('failed to load the match'))
 
   useEffect(() => {
     load().catch(fail)
   }, [load])
 
   if (!match) {
-    return <div className={`p-8 text-sm ${error ? 'text-bad' : 'text-muted'}`}>{error ?? 'Loading the match'}</div>
+    return <div className={`p-8 text-sm ${error ? 'text-bad' : 'text-muted'}`}>{error ?? tr('Loading the match')}</div>
   }
 
   const manage = canManage(match.role)
@@ -110,10 +111,10 @@ function MatchPage() {
     roster:
       editing === 'roster' && opponent ? (
         <TeamForm
-          title={`Players of ${opponent.name}`}
+          title={tr('Players of {name}', { name: opponent.name })}
           initialName={opponent.name}
           initialMembers={opponent.members}
-          submitLabel="Save"
+          submitLabel={tr('Save')}
           onSubmit={(name, members) =>
             updateTeam(opponent.id, { name, members })
               .then(load)
@@ -125,7 +126,7 @@ function MatchPage() {
         manage &&
         opponent && (
           <button type="button" onClick={() => setEditing('roster')} className={LINK}>
-            {opponent.members.length === 0 ? 'Add their players' : 'Edit the roster'}
+            {opponent.members.length === 0 ? tr('Add their players') : tr('Edit the roster')}
           </button>
         )
       ),
@@ -133,11 +134,11 @@ function MatchPage() {
       <div className="flex flex-wrap items-center gap-3">
         {manage && (
           <Link to={`/demos?team=${match.opponentId}`} className={LINK}>
-            Add demos of {match.opponentName}
+            {tr('Add demos of {opponentName}', { opponentName: match.opponentName })}
           </Link>
         )}
         <Link to={`/teams/${match.opponentId}/scouting`} className={LINK}>
-          See what they play
+          {tr('See what they play')}
         </Link>
       </div>
     ),
@@ -147,24 +148,24 @@ function MatchPage() {
         {dossierMaps.map((map) => (
           <Fragment key={map}>
             <Link to={`/teams/${match.opponentId}/dossier/${map}`} className={LINK}>
-              {match.opponentName} on {formatMapName(map)}
+              {tr('{opponentName} on {map}', { opponentName: match.opponentName, map: formatMapName(map) })}
             </Link>
             <Link to={`/teams/${match.opponentId}/openings/${map}`} className={LINK}>
-              Their openings on {formatMapName(map)}
+              {tr('Their openings on {map}', { map: formatMapName(map) })}
             </Link>
             <Link to={`/teams/${match.opponentId}/duels/${map}`} className={LINK}>
-              Their duels on {formatMapName(map)}
+              {tr('Their duels on {map}', { map: formatMapName(map) })}
             </Link>
             <Link to={`/teams/${match.opponentId}/grenades/${map}`} className={LINK}>
-              Their grenades on {formatMapName(map)}
+              {tr('Their grenades on {map}', { map: formatMapName(map) })}
             </Link>
             <Link to={quizPath(match.opponentId, map)} className={LINK}>
-              Read their attacks on {formatMapName(map)}
+              {tr('Read their attacks on {map}', { map: formatMapName(map) })}
             </Link>
           </Fragment>
         ))}
         <Link to={`/teams/${match.teamId}/strats?map=${dossierMaps[0]}`} className={LINK}>
-          Our strat book
+          {tr('Our strat book')}
         </Link>
       </div>
     ),
@@ -193,7 +194,7 @@ function MatchPage() {
         manage &&
         steps.find((step) => step.key === 'debrief')?.status === 'todo' && (
           <Link to={`/demos?team=${match.teamId}`} className={LINK}>
-            Add the demo of the match
+            {tr('Add the demo of the match')}
           </Link>
         )
       ),
@@ -205,22 +206,22 @@ function MatchPage() {
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h1>
-              {match.teamName} vs {match.opponentName}
+              {tr('{teamName} vs {opponentName}', { teamName: match.teamName, opponentName: match.opponentName })}
             </h1>
             <p className="text-sm text-muted">
-              {match.format}, {new Date(match.scheduledAt).toLocaleString()}.{' '}
+              {match.format}, {new Date(match.scheduledAt).toLocaleString(getLocale())}.{' '}
               <Link to="/matches" className="underline">
-                All matches
+                {tr('All matches')}
               </Link>
             </p>
           </div>
           {manage && (
             <span className="space-x-3 text-xs">
               <button type="button" onClick={() => setEditing('details')} className="text-body underline">
-                Edit
+                {tr('Edit')}
               </button>
               <button type="button" onClick={handleDelete} className="text-bad underline">
-                Delete
+                {tr('Delete')}
               </button>
             </span>
           )}
@@ -234,7 +235,7 @@ function MatchPage() {
               opponents={teams.filter((team) => team.ownerTeamId === teamId || team.id === match.opponentId)}
               seasons={seasons}
               initial={match}
-              submitLabel="Save"
+              submitLabel={tr('Save')}
               onSubmit={handleDetails}
               onCancel={() => setEditing(null)}
             />

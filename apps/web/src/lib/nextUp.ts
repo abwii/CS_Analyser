@@ -1,5 +1,6 @@
 import type { PlannedMatch, PlannedPractice, ReviewNote } from '../types'
 import { practiceName, practicePlace } from './practices'
+import { tr, trCount } from './i18n'
 
 export interface NextUp {
   title: string
@@ -13,7 +14,7 @@ const DAY = 24 * 3_600_000
 function when(date: Date, now: Date): string {
   const midnight = (value: Date) => new Date(value.getFullYear(), value.getMonth(), value.getDate()).getTime()
   const days = Math.round((midnight(date) - midnight(now)) / DAY)
-  return days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`
+  return days === 0 ? tr('Today') : days === 1 ? tr('Tomorrow') : tr('In {days} days', { days })
 }
 
 /** The closest to come. */
@@ -29,9 +30,9 @@ export function nextUp(matches: PlannedMatch[], practices: PlannedPractice[], no
   const coming = first(matches, now)
   if (coming) {
     items.push({
-      title: `${coming.teamName} vs ${coming.opponentName}`,
-      text: `${when(new Date(coming.scheduledAt), now)}, ${coming.format}. See what is ready and what is missing.`,
-      action: 'Prepare this match',
+      title: tr('{teamName} vs {opponentName}', { teamName: coming.teamName, opponentName: coming.opponentName }),
+      text: tr('{scheduledAt}, {format}. See what is ready and what is missing.', { scheduledAt: when(new Date(coming.scheduledAt), now), format: coming.format }),
+      action: tr('Prepare this match'),
       path: `/teams/${coming.teamId}/matches/${coming.id}`,
     })
   }
@@ -39,17 +40,17 @@ export function nextUp(matches: PlannedMatch[], practices: PlannedPractice[], no
   if (practice) {
     items.push({
       title: practiceName(practice),
-      text: `${when(new Date(practice.scheduledAt), now)}, ${practicePlace(practice)}. ${practice.answer ? 'See the program and who comes.' : 'Say if you come, and see the program.'}`,
-      action: practice.answer ? 'See the practice' : 'Answer',
+      text: `${when(new Date(practice.scheduledAt), now)}, ${practicePlace(practice)}. ${practice.answer ? tr('See the program and who comes.') : tr('Say if you come, and see the program.')}`,
+      action: practice.answer ? tr('See the practice') : tr('Answer'),
       path: `/teams/${practice.teamId}/training/${practice.id}`,
     })
   }
   const waiting = notes.filter((note) => note.canReview && note.status === 'to_review').length
   if (waiting > 0) {
     items.push({
-      title: waiting === 1 ? '1 moment to review' : `${waiting} moments to review`,
-      text: 'Your team left notes on your rounds. Each one opens the replay at the right time.',
-      action: 'Review them',
+      title: trCount(waiting, '1 moment to review', '{count} moments to review'),
+      text: tr('Your team left notes on your rounds. Each one opens the replay at the right time.'),
+      action: tr('Review them'),
       path: '/review',
     })
   }

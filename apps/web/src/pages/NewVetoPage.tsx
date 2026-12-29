@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { createVetoChallenge, vetoPath } from '../api/veto'
 import { VETO_FORMATS, VETO_ORDERS } from '../lib/vetoOrders'
 import type { VetoChallenge, VetoFormat, VetoOrder } from '../types'
+import { tr } from '../lib/i18n'
 
 const MAX_TEAM_NAME_LENGTH = 40
 
@@ -20,7 +21,7 @@ export function NewVetoPage() {
     setError(null)
     createVetoChallenge({ format, order, teamA: teamA.trim(), teamB: teamB.trim() })
       .then(setChallenge)
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : 'failed to create the veto'))
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : tr('failed to create the veto')))
   }
 
   const inviteUrl = challenge ? window.location.origin + vetoPath(challenge.sessionId, challenge.teamBToken) : ''
@@ -29,15 +30,15 @@ export function NewVetoPage() {
     navigator.clipboard
       .writeText(inviteUrl)
       .then(() => setCopied(true))
-      .catch(() => setError('could not copy, select the link and copy it manually'))
+      .catch(() => setError(tr('could not copy, select the link and copy it manually')))
   }
 
   return (
     <div className="min-h-screen p-8">
       <div className="mx-auto max-w-xl space-y-6">
         <header>
-          <h1>Map veto</h1>
-          <p className="text-sm text-muted">Create a veto and send the other captain their link. No account needed.</p>
+          <h1>{tr('Map veto')}</h1>
+          <p className="text-sm text-muted">{tr('Create a veto and send the other captain their link. No account needed.')}</p>
         </header>
 
         {error && <p className="text-sm text-bad">{error}</p>}
@@ -45,7 +46,7 @@ export function NewVetoPage() {
         {challenge ? (
           <div className="space-y-4 card p-4">
             <label className="block text-sm text-body">
-              Link for {teamB.trim()}
+              {tr('Link for {teamB}', { teamB: teamB.trim() })}
               <input
                 readOnly
                 value={inviteUrl}
@@ -53,24 +54,24 @@ export function NewVetoPage() {
                 className="mt-1 w-full field"
               />
             </label>
-            <p className="text-xs text-muted">Whoever opens this link plays for {teamB.trim()}. It works for 4 hours.</p>
+            <p className="text-xs text-muted">{tr('Whoever opens this link plays for {teamB}. It works for 4 hours.', { teamB: teamB.trim() })}</p>
             <div className="flex gap-2">
               <button type="button" onClick={handleCopy} className="btn">
-                {copied ? 'Copied' : 'Copy link'}
+                {copied ? tr('Copied') : tr('Copy link')}
               </button>
               <Link
                 to={vetoPath(challenge.sessionId, challenge.teamAToken)}
                 className="btn btn-primary"
               >
-                Enter as {teamA.trim()}
+                {tr('Enter as {teamA}', { teamA: teamA.trim() })}
               </Link>
             </div>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4 card p-4">
             {[
-              { id: 'team-a', label: 'Your team (starts)', value: teamA, onChange: setTeamA },
-              { id: 'team-b', label: 'Opponent', value: teamB, onChange: setTeamB },
+              { id: 'team-a', label: tr('Your team (starts)'), value: teamA, onChange: setTeamA },
+              { id: 'team-b', label: tr('Opponent'), value: teamB, onChange: setTeamB },
             ].map((field) => (
               <label key={field.id} htmlFor={field.id} className="block text-sm text-body">
                 {field.label}
@@ -84,7 +85,7 @@ export function NewVetoPage() {
               </label>
             ))}
             <fieldset className="flex gap-4 text-sm text-body">
-              <legend className="mb-1">Format</legend>
+              <legend className="mb-1">{tr('Format')}</legend>
               {VETO_FORMATS.map((option) => (
                 <label key={option} className="flex items-center gap-2">
                   <input type="radio" name="format" checked={format === option} onChange={() => setFormat(option)} />
@@ -94,7 +95,7 @@ export function NewVetoPage() {
             </fieldset>
             {format === 'BO1' && (
               <label className="block text-sm text-body">
-                Order of bans
+                {tr('Order of bans')}
                 <select
                   value={order}
                   onChange={(event) => setOrder(event.target.value as VetoOrder)}
@@ -113,7 +114,7 @@ export function NewVetoPage() {
               disabled={!teamA.trim() || !teamB.trim()}
               className="btn btn-primary"
             >
-              Create veto
+              {tr('Create veto')}
             </button>
           </form>
         )}

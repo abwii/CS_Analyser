@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { eraseMyData, fetchMyData, fetchPlayerAccount, showMeAgain } from '../api/account'
 import { clearSteamToken } from '../lib/auth'
+import { tr } from '../lib/i18n'
 
 const FILE_NAME = 'cs-analyser-data.json'
 
@@ -25,7 +26,7 @@ export function MyDataPanel() {
     let cancelled = false
     fetchPlayerAccount()
       .then((account) => !cancelled && setErased(account.erased))
-      .catch((err: unknown) => !cancelled && setError(err instanceof Error ? err.message : 'failed to load your account'))
+      .catch((err: unknown) => !cancelled && setError(err instanceof Error ? err.message : tr('failed to load your account')))
     return () => {
       cancelled = true
     }
@@ -37,7 +38,7 @@ export function MyDataPanel() {
     try {
       await work()
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'something went wrong')
+      setError(err instanceof Error ? err.message : tr('something went wrong'))
     }
     setBusy(null)
   }
@@ -45,10 +46,10 @@ export function MyDataPanel() {
   if (done) {
     return (
       <section role="status" className="card px-4 py-3 text-sm text-body">
-        <p>Your data was erased, and you are signed out.</p>
+        <p>{tr('Your data was erased, and you are signed out.')}</p>
         {/* A full load, so that nothing of the account stays on the page. */}
         <a href="/" className="underline">
-          Go to the home page
+          {tr('Go to the home page')}
         </a>
       </section>
     )
@@ -57,12 +58,12 @@ export function MyDataPanel() {
   return (
     <section className="card space-y-3 px-4 py-3 text-sm text-body">
       <div>
-        <h2 className="block-title">My data</h2>
-        <p className="text-xs text-muted">Everything stored about you: account, notes, stats, positions, kills and grenades.</p>
+        <h2 className="block-title">{tr('My data')}</h2>
+        <p className="text-xs text-muted">{tr('Everything stored about you: account, notes, stats, positions, kills and grenades.')}</p>
       </div>
       {erased && (
         <div className="space-y-2 rounded-md border border-warn-line bg-warn-soft px-3 py-2">
-          <p className="text-warn">You erased your data: the demos sent since then do not show you.</p>
+          <p className="text-warn">{tr('You erased your data: the demos sent since then do not show you.')}</p>
           <button
             type="button"
             disabled={busy !== null}
@@ -74,30 +75,30 @@ export function MyDataPanel() {
             }
             className="btn btn-sm"
           >
-            Show me again in the next demos
+            {tr('Show me again in the next demos')}
           </button>
         </div>
       )}
       <div className="flex flex-wrap gap-2">
         <button type="button" disabled={busy !== null} onClick={() => void run('export', async () => save(await fetchMyData()))} className="btn">
-          {busy === 'export' ? 'Gathering your data' : 'Download my data'}
+          {busy === 'export' ? tr('Gathering your data') : tr('Download my data')}
         </button>
         {!asking && (
           <button type="button" disabled={busy !== null} onClick={() => setAsking(true)} className="btn btn-danger">
-            Erase my data
+            {tr('Erase my data')}
           </button>
         )}
       </div>
       {asking && (
         <div className="space-y-3 rounded-md border border-bad-line bg-bad-soft px-3 py-3">
           <ul className="list-disc space-y-1 pl-5">
-            <li>Your account, your goals and the notes you wrote are deleted. You leave your teams.</li>
-            <li>A team without any other captain goes to its coach, or to its oldest member. A team where you are alone is deleted.</li>
-            <li>In the matches you played, a number replaces your name and SteamID. The stats of the others do not change.</li>
-            <li>The original files of these matches are deleted. Demos sent later do not show you either.</li>
+            <li>{tr('Your account, your goals and the notes you wrote are deleted. You leave your teams.')}</li>
+            <li>{tr('A team without any other captain goes to its coach, or to its oldest member. A team where you are alone is deleted.')}</li>
+            <li>{tr('In the matches you played, a number replaces your name and SteamID. The stats of the others do not change.')}</li>
+            <li>{tr('The original files of these matches are deleted. Demos sent later do not show you either.')}</li>
           </ul>
           <label className="flex items-center gap-2">
-            <input type="checkbox" checked={understood} onChange={(event) => setUnderstood(event.target.checked)} />I understand that this cannot be undone
+            <input type="checkbox" checked={understood} onChange={(event) => setUnderstood(event.target.checked)} />{tr('I understand that this cannot be undone')}
           </label>
           <div className="flex flex-wrap gap-2">
             <button
@@ -112,7 +113,7 @@ export function MyDataPanel() {
               }
               className="btn btn-danger"
             >
-              {busy === 'erase' ? 'Erasing, this can take a minute' : 'Erase everything'}
+              {busy === 'erase' ? tr('Erasing, this can take a minute') : tr('Erase everything')}
             </button>
             <button
               type="button"
@@ -123,7 +124,7 @@ export function MyDataPanel() {
               }}
               className="btn"
             >
-              Cancel
+              {tr('Cancel')}
             </button>
           </div>
         </div>

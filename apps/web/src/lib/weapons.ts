@@ -1,12 +1,14 @@
+import { tr } from './i18n'
+
 export type WeaponClass = 'rifle' | 'sniper' | 'smg' | 'heavy' | 'pistol' | 'other'
 
 export const WEAPON_CLASS_LABELS: Record<WeaponClass, string> = {
-  rifle: 'Rifles',
-  sniper: 'Snipers',
-  smg: 'SMGs',
-  heavy: 'Shotguns and machine guns',
-  pistol: 'Pistols',
-  other: 'Knife, grenades and the rest',
+  rifle: tr('Rifles'),
+  sniper: tr('Snipers'),
+  smg: tr('SMGs'),
+  heavy: tr('Shotguns and machine guns'),
+  pistol: tr('Pistols'),
+  other: tr('Knife, grenades and the rest'),
 }
 
 /** Weapons as a kill names them. */
@@ -45,23 +47,23 @@ const WEAPONS: Record<string, [label: string, kind: WeaponClass]> = {
   cz75a: ['CZ75-Auto', 'pistol'],
   deagle: ['Desert Eagle', 'pistol'],
   revolver: ['R8 Revolver', 'pistol'],
-  hegrenade: ['HE grenade', 'other'],
-  inferno: ['Fire', 'other'],
+  hegrenade: [tr('HE grenade'), 'other'],
+  inferno: [tr('Fire'), 'other'],
   molotov: ['Molotov', 'other'],
-  incgrenade: ['Incendiary', 'other'],
+  incgrenade: [tr('Incendiary'), 'other'],
   flashbang: ['Flashbang', 'other'],
   smokegrenade: ['Smoke', 'other'],
-  decoy: ['Decoy', 'other'],
+  decoy: [tr('Decoy'), 'other'],
   taser: ['Zeus', 'other'],
-  planted_c4: ['Bomb', 'other'],
-  c4: ['Bomb', 'other'],
+  planted_c4: [tr('Bomb'), 'other'],
+  c4: [tr('Bomb'), 'other'],
 }
 
 export function weaponLabel(weapon: string): string {
   if (weapon === '') {
     return 'Unknown weapon'
   }
-  return /^(knife|bayonet)/.test(weapon) ? 'Knife' : (WEAPONS[weapon]?.[0] ?? weapon)
+  return /^(knife|bayonet)/.test(weapon) ? tr('Knife') : (WEAPONS[weapon]?.[0] ?? weapon)
 }
 
 export function weaponClass(weapon: string): WeaponClass {

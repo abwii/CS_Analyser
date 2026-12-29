@@ -7,6 +7,7 @@ import { withAuth } from '../hoc/withAuth'
 import { replayPath } from '../lib/replay'
 import { emptyStrat } from '../lib/strats'
 import type { Side, StratBook, StratInput, TeamMember } from '../types'
+import { tr } from '../lib/i18n'
 
 /** Writes a new strat, from nothing or from a round, or changes one. */
 function StratEditorPage() {
@@ -31,19 +32,19 @@ function StratEditorPage() {
         }
         const known = stratId ? book.strats.find((strat) => strat.id === stratId) : undefined
         if (stratId && !known) {
-          setError('This strat is no longer in the book.')
+          setError(tr('This strat is no longer in the book.'))
           return
         }
         setLoaded({ strat: known ?? fromRound ?? emptyStrat(map ?? Object.keys(book.places).sort()[0] ?? ''), book, players })
       })
-      .catch((err: unknown) => !cancelled && setError(err instanceof Error ? err.message : 'failed to load the strat'))
+      .catch((err: unknown) => !cancelled && setError(err instanceof Error ? err.message : tr('failed to load the strat')))
     return () => {
       cancelled = true
     }
   }, [teamId, stratId, demoId, round, side, map])
 
   if (!loaded) {
-    return <div className={`p-8 text-sm ${error ? 'text-bad' : 'text-muted'}`}>{error ?? 'Loading the strat'}</div>
+    return <div className={`p-8 text-sm ${error ? 'text-bad' : 'text-muted'}`}>{error ?? tr('Loading the strat')}</div>
   }
 
   const { strat, book, players } = loaded
@@ -57,14 +58,14 @@ function StratEditorPage() {
     <div className="min-h-screen p-4 sm:p-8">
       <div className="mx-auto max-w-5xl space-y-4">
         <header>
-          <h1>{stratId ? 'Change a strat' : 'New strat'}</h1>
+          <h1>{stratId ? tr('Change a strat') : tr('New strat')}</h1>
           {strat.source && (
             <p className="text-sm text-muted">
-              Written from{' '}
+              {tr('Written from')}
               <Link to={replayPath(strat.source.demoId, strat.source.round)} className="underline">
-                round {strat.source.round} of a demo
+                {tr('round {round} of a demo', { round: strat.source.round })}
               </Link>
-              . {!stratId && 'Check the roles and the name, then save.'}
+              . {!stratId && tr('Check the roles and the name, then save.')}
             </p>
           )}
         </header>

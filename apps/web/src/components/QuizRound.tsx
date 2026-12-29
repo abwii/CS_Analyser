@@ -8,6 +8,7 @@ import { BUY_LABELS, formatClock } from '../lib/rounds'
 import { usePlayback } from '../lib/usePlayback'
 import type { DemoReplay, QuizAnswer, QuizQuestion } from '../types'
 import { ReplayRadar } from './ReplayRadar'
+import { tr } from '../lib/i18n'
 
 interface QuizRoundProps {
   question: QuizQuestion
@@ -38,7 +39,7 @@ export function QuizRound({ question, stopSeconds, answer, onAnswer, onNext, nex
           setPlaying(true)
         }
       },
-      (err: unknown) => !cancelled && setError(err instanceof Error ? err.message : 'failed to load the round'),
+      (err: unknown) => !cancelled && setError(err instanceof Error ? err.message : tr('failed to load the round')),
     )
     return () => {
       cancelled = true
@@ -69,13 +70,13 @@ export function QuizRound({ question, stopSeconds, answer, onAnswer, onNext, nex
         <p className="text-sm text-bad">
           {error}{' '}
           <button type="button" onClick={onNext} className="btn btn-sm">
-            Skip this round
+            {tr('Skip this round')}
           </button>
         </p>
       )}
       <p className="flex flex-wrap items-center justify-between gap-x-4 text-sm text-body">
         <span>
-          Attack: {BUY_LABELS[question.side === 't' ? question.buy : question.enemyBuy]}. Defence: {BUY_LABELS[question.side === 't' ? question.enemyBuy : question.buy]}.
+          {tr('Attack: {buy}. Defence: {enemyBuy}.', { buy: BUY_LABELS[question.side === 't' ? question.buy : question.enemyBuy], enemyBuy: BUY_LABELS[question.side === 't' ? question.enemyBuy : question.buy] })}
         </span>
         <span className="tabular-nums text-muted">{formatClock(seconds)}</span>
       </p>
@@ -88,13 +89,13 @@ export function QuizRound({ question, stopSeconds, answer, onAnswer, onNext, nex
             </figure>
           ))
         ) : (
-          <p className="grid aspect-square place-items-center rounded-lg bg-sunken text-sm text-muted">Loading the round</p>
+          <p className="grid aspect-square place-items-center rounded-lg bg-sunken text-sm text-muted">{tr('Loading the round')}</p>
         )}
       </div>
 
       {!answer ? (
         <div className="space-y-2">
-          <p className="text-center text-sm font-medium text-ink">Where does this attack end?</p>
+          <p className="text-center text-sm font-medium text-ink">{tr('Where does this attack end?')}</p>
           <div className="grid grid-cols-3 gap-2">
             {ANSWERS.map((option) => (
               <button key={option} type="button" disabled={!round} onClick={() => choose(option)} className="btn btn-primary min-h-12 justify-center">
@@ -102,11 +103,11 @@ export function QuizRound({ question, stopSeconds, answer, onAnswer, onNext, nex
               </button>
             ))}
           </div>
-          <p className="text-center text-xs text-muted">Turns back: they show up on one side, then end on the other site.</p>
+          <p className="text-center text-xs text-muted">{tr('Turns back: they show up on one side, then end on the other site.')}</p>
           {!playing && round && (
             <p className="text-center">
               <button type="button" onClick={watchAgain} className="btn btn-sm">
-                Watch the start again
+                {tr('Watch the start again')}
               </button>
             </p>
           )}
@@ -114,11 +115,11 @@ export function QuizRound({ question, stopSeconds, answer, onAnswer, onNext, nex
       ) : (
         <div className={`space-y-2 rounded-lg border p-3 text-sm ${right ? 'border-good-line bg-good-soft text-good' : 'border-bad-line bg-bad-soft text-bad'}`}>
           <p role="status" className="font-medium">
-            {right ? 'Right.' : `Not this time: you said ${SAID[answer]}.`} {describeOutcome(question)}
+            {right ? tr('Right.') : tr('Not this time: you said {answer}.', { answer: SAID[answer] })} {describeOutcome(question)}
           </p>
           {question.guess && (
             <p className="text-body">
-              The application said {SAID[question.guess]}, the site they were closest to.
+              {tr('The application said {answer}, the site they were closest to.', { answer: SAID[question.guess] })}
             </p>
           )}
           <button type="button" onClick={onNext} className="btn btn-primary min-h-12 w-full justify-center">

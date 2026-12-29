@@ -17,6 +17,7 @@ import { canManage } from '../lib/teamRoles'
 import { buildSession, PLAYER_DRILLS } from '../lib/training'
 import type { SessionBlock } from '../lib/training'
 import type { HabitRule, PlayerHabits, Progress, Team, TeamMeasureId, TeamMember, Teamwork } from '../types'
+import { tr } from '../lib/i18n'
 
 /** Players whose habits go into the session of the team. */
 const LINEUP = 5
@@ -45,17 +46,17 @@ function Session({ blocks }: { blocks: SessionBlock[] }) {
     <section className="card">
       <header className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
         <div>
-          <h2 className="text-sm font-semibold text-ink">Proposed session, {blocks.reduce((sum, block) => sum + block.minutes, 0)} minutes</h2>
-          <p className="text-xs text-muted">From your latest matches and your next opponent. It changes as demos come in.</p>
+          <h2 className="text-sm font-semibold text-ink">{tr('Proposed session, {total} minutes', { total: blocks.reduce((sum, block) => sum + block.minutes, 0) })}</h2>
+          <p className="text-xs text-muted">{tr('From your latest matches and your next opponent. It changes as demos come in.')}</p>
         </div>
         <button type="button" onClick={() => window.print()} className="print:hidden btn">
-          Print
+          {tr('Print')}
         </button>
       </header>
       <ol className="divide-y divide-line border-t border-line">
         {blocks.map((block) => (
           <li key={block.title} className="flex gap-4 px-4 py-3 text-sm text-body print:break-inside-avoid">
-            <span className="w-14 shrink-0 tabular-nums text-muted">{block.minutes} min</span>
+            <span className="w-14 shrink-0 tabular-nums text-muted">{tr('{minutes} min', { minutes: block.minutes })}</span>
             <div className="space-y-1">
               <h3 className="font-medium text-ink">{block.title}</h3>
               <p className="text-xs text-muted">{block.why}</p>
@@ -65,7 +66,7 @@ function Session({ blocks }: { blocks: SessionBlock[] }) {
                     {step.text}{' '}
                     {step.path && (
                       <Link to={step.path} className="underline print:hidden">
-                        Open
+                        {tr('Open')}
                       </Link>
                     )}
                   </li>
@@ -84,11 +85,11 @@ function PlayerWork({ name, habits }: { name: string; habits: PlayerHabits }) {
   return (
     <section className="space-y-3 card px-4 py-3">
       <div>
-        <h2 className="text-sm font-semibold text-ink">What {name} can work on this week</h2>
-        <p className="text-xs text-muted">Over the last {habits.matches.length} matches. Click a habit to watch its rounds.</p>
+        <h2 className="text-sm font-semibold text-ink">{tr('What {name} can work on this week', { name })}</h2>
+        <p className="text-xs text-muted">{tr('Over the last {count} matches. Click a habit to watch its rounds.', { count: habits.matches.length })}</p>
       </div>
       {weaknesses.length === 0 ? (
-        <p className="text-sm text-muted">No bad habit stands out. Look at the curves below for what goes down.</p>
+        <p className="text-sm text-muted">{tr('No bad habit stands out. Look at the curves below for what goes down.')}</p>
       ) : (
         <ul className="space-y-3 text-sm text-body">
           {weaknesses.map((verdict) => {
@@ -97,7 +98,7 @@ function PlayerWork({ name, habits }: { name: string; habits: PlayerHabits }) {
               <li key={verdict.rule} className="space-y-1">
                 <HabitVerdictList verdicts={[verdict]} rounds={habits.rounds} />
                 <p>
-                  <span className="font-medium text-ink">{drill.name}</span>, {drill.minutes} min. {drill.how}
+                  <span className="font-medium text-ink">{drill.name}</span>{tr(', {minutes} min. {how}', { minutes: drill.minutes, how: drill.how })}
                 </p>
               </li>
             )
@@ -120,7 +121,7 @@ function TrainingPage() {
   const { season, period } = useTeamPage()
   const query = matchQuery('', season, period)
 
-  const fail = (err: unknown) => setError(err instanceof Error ? err.message : 'failed to load the training')
+  const fail = (err: unknown) => setError(err instanceof Error ? err.message : tr('failed to load the training'))
 
   useEffect(() => {
     let cancelled = false
@@ -164,7 +165,7 @@ function TrainingPage() {
   }, [load])
 
   if (!team) {
-    return <div className={`p-8 text-sm ${error ? 'text-bad' : 'text-muted'}`}>{error ?? 'Loading the training'}</div>
+    return <div className={`p-8 text-sm ${error ? 'text-bad' : 'text-muted'}`}>{error ?? tr('Loading the training')}</div>
   }
 
   const current = subject?.playerId === playerId ? subject : null
@@ -187,21 +188,21 @@ function TrainingPage() {
       <div className="mx-auto max-w-5xl space-y-4">
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1>Training of {name}</h1>
+            <h1>{tr('Training of {name}', { name })}</h1>
             <p className="text-sm text-muted">
-              What to work on, and whether it changed something.{' '}
+              {tr('What to work on, and whether it changed something.')}
               <Link to={`/teams/${teamId}/quiz`} className="underline print:hidden">
-                Read ten attacks
+                {tr('Read ten attacks')}
               </Link>
             </p>
           </div>
           <select
-            aria-label="Team or player"
+            aria-label={tr('Team or player')}
             value={playerId}
             onChange={(event) => setSearchParams(event.target.value ? { player: event.target.value } : {}, { replace: true })}
             className="print:hidden field"
           >
-            <option value="">Whole team</option>
+            <option value="">{tr('Whole team')}</option>
             {members.map((member) => (
               <option key={member.playerId} value={member.playerId}>
                 {member.name}
@@ -224,7 +225,7 @@ function TrainingPage() {
           </>
         )}
         {current?.habits && <PlayerWork name={name} habits={current.habits} />}
-        {!current && !error && <p className="text-sm text-muted">Loading the progress</p>}
+        {!current && !error && <p className="text-sm text-muted">{tr('Loading the progress')}</p>}
 
         {current && (
           <div className="space-y-4 print:hidden">
@@ -240,16 +241,16 @@ function TrainingPage() {
             <section className="card">
               <header className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
                 <div>
-                  <h2 className="text-sm font-semibold text-ink">Match after match</h2>
-                  <p className="text-xs text-muted">Last 20 matches{(season || period) && ' of those chosen above'}. A change is only called better or worse when luck would rarely explain it.</p>
+                  <h2 className="text-sm font-semibold text-ink">{tr('Match after match')}</h2>
+                  <p className="text-xs text-muted">{tr('Last 20 matches{season}. A change is only called better or worse when luck would rarely explain it.', { season: (season || period) && tr(' of those chosen above') })}</p>
                 </div>
                 <ProgressLegend />
               </header>
               {statistics.length === 0 ? (
                 <p className="px-4 pb-4 text-sm text-muted">
-                  No match yet. Add demos from the{' '}
+                  {tr('No match yet. Add demos from the')}
                   <Link to="/demos" className="underline">
-                    demos page
+                    {tr('demos page')}
                   </Link>
                   .
                 </p>
@@ -260,7 +261,7 @@ function TrainingPage() {
                     return (
                       <li key={statistic.id} className="space-y-1">
                         <h3 className="text-sm font-medium text-ink">
-                          {label} {!statistic.higherIsBetter && <span className="text-xs font-normal text-muted">(lower is better)</span>}
+                          {label} {!statistic.higherIsBetter && <span className="text-xs font-normal text-muted">{tr('(lower is better)')}</span>}
                         </h3>
                         <p className="text-xs text-muted">{playerId ? HABIT_HELP[statistic.id as HabitRule] : `${MEASURES[statistic.id as TeamMeasureId].help}.`}</p>
                         <ProgressChart
@@ -268,8 +269,8 @@ function TrainingPage() {
                           label={label}
                           goal={current.progress.goals.find((goal) => goal.stat === statistic.id && goal.state !== 'missed')}
                         />
-                        {statistic.official.now !== null && <p className="text-xs text-body">Officials. {describeTrend(statistic.official, statistic.unit)}</p>}
-                        {statistic.practice.now !== null && <p className="text-xs text-body">Practice. {describeTrend(statistic.practice, statistic.unit)}</p>}
+                        {statistic.official.now !== null && <p className="text-xs text-body">{tr('Officials. {official}', { official: describeTrend(statistic.official, statistic.unit) })}</p>}
+                        {statistic.practice.now !== null && <p className="text-xs text-body">{tr('Practice. {practice}', { practice: describeTrend(statistic.practice, statistic.unit) })}</p>}
                       </li>
                     )
                   })}

@@ -5,6 +5,7 @@ import { SIDE_LABELS, formatMapName } from '../lib/rounds'
 import type { MatchInstruction, MatchPreparation, PlayedMap, RoundReference } from '../types'
 import { ShareFigure } from './RoundFigure'
 import { RoundsDialog } from './RoundsDialog'
+import { tr } from '../lib/i18n'
 
 interface DebriefPanelProps {
   match: MatchPreparation
@@ -26,7 +27,7 @@ export function DebriefPanel({ match, onReview }: DebriefPanelProps) {
     if (report.comparisons.length === 0) {
       return (
         <p className="text-muted">
-          Too few earlier rounds of {match.opponentName} on this map to compare. The next match against them will have this one.
+          {tr('Too few earlier rounds of {opponentName} on this map to compare. The next match against them will have this one.', { opponentName: match.opponentName })}
         </p>
       )
     }
@@ -35,8 +36,8 @@ export function DebriefPanel({ match, onReview }: DebriefPanelProps) {
         <thead className="border-b border-line text-muted">
           <tr>
             <th className="py-1.5 font-medium">{match.opponentName}</th>
-            <th className="py-1.5 font-medium">Before</th>
-            <th className="py-1.5 font-medium">In this match</th>
+            <th className="py-1.5 font-medium">{tr('Before')}</th>
+            <th className="py-1.5 font-medium">{tr('In this match')}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-line">
@@ -50,7 +51,7 @@ export function DebriefPanel({ match, onReview }: DebriefPanelProps) {
                   <ShareFigure
                     share={comparison.expected}
                     seconds={seconds}
-                    title={`${title}, before`}
+                    title={tr('{title}, before', { title })}
                     onShow={(name, rounds) => setShown({ title: name, rounds: rounds.map((index) => report.expectedRounds[index]), seconds })}
                   />
                 </td>
@@ -58,7 +59,7 @@ export function DebriefPanel({ match, onReview }: DebriefPanelProps) {
                   <ShareFigure
                     share={comparison.played}
                     seconds={seconds}
-                    title={`${title}, in this match`}
+                    title={tr('{title}, in this match', { title })}
                     onShow={(name, rounds) => setShown({ title: name, rounds: rounds.map((index) => report.playedRounds[index]), seconds })}
                   />
                 </td>
@@ -74,13 +75,13 @@ export function DebriefPanel({ match, onReview }: DebriefPanelProps) {
     <div className="space-y-4">
       {surprise && (
         <p className="text-warn">
-          Planned {match.maps.map(formatMapName).join(', ')}, played {playedMaps.map(formatMapName).join(', ')}.
+          {tr('Planned {list}, played {played}.', { list: match.maps.map(formatMapName).join(', '), played: playedMaps.map(formatMapName).join(', ') })}
         </p>
       )}
 
       {match.instructions.length > 0 && match.played.length > 0 && (
         <div className="space-y-2">
-          <h3 className="font-medium text-ink">Were the instructions followed?</h3>
+          <h3 className="font-medium text-ink">{tr('Were the instructions followed?')}</h3>
           {match.instructions.map((instruction, index) => (
             <div key={`${instruction.side}-${instruction.text}`} className="flex flex-wrap items-center justify-between gap-3">
               <span>
@@ -99,7 +100,7 @@ export function DebriefPanel({ match, onReview }: DebriefPanelProps) {
                       instruction.followed === followed ? 'border-accent bg-accent text-on-accent' : 'border-line-strong text-body disabled:opacity-40'
                     }`}
                   >
-                    {followed ? 'Yes' : 'No'}
+                    {followed ? tr('Yes') : tr('No')}
                   </button>
                 ))}
               </span>
@@ -111,9 +112,9 @@ export function DebriefPanel({ match, onReview }: DebriefPanelProps) {
       {match.played.map((played) => (
         <div key={played.demoId} className="space-y-2">
           <h3 className="font-medium text-ink">
-            {formatMapName(played.mapName)}: {played.ownScore} to {played.opponentScore}
+            {tr('{map}: {ownScore} to {opponentScore}', { map: formatMapName(played.mapName), ownScore: played.ownScore, opponentScore: played.opponentScore })}
             <Link to={`/demos/${played.demoId}`} className="ml-3 text-sm font-normal underline">
-              Round by round
+              {tr('Round by round')}
             </Link>
           </h3>
           {renderComparisons(played)}

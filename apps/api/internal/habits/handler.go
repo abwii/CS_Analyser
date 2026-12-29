@@ -38,8 +38,6 @@ type Match struct {
 }
 
 type Habits struct {
-	// Report is the wording of the verdicts below, one entry per paragraph.
-	Report  []string  `json:"report"`
 	Overall []Verdict `json:"overall"`
 	Matches []Match   `json:"matches"`
 	// Rounds are those of the matches above that verdicts refer to.
@@ -160,5 +158,5 @@ func Load(ctx context.Context, pool *pgxpool.Pool, steamID int64, filter, season
 	}
 
 	overall := Evaluate(total)
-	return Habits{Report: Report(overall, matches), Overall: overall, Matches: matches, Rounds: dossier.References(data)}, nil
+	return Habits{Overall: overall, Matches: matches, Rounds: dossier.References(data)}, nil
 }

@@ -5,6 +5,7 @@ import { mapOutcome, mapsToPlay, outcomeText } from '../lib/veto'
 import type { VetoActionType, VetoState } from '../types'
 import { MapPhoto } from './MapPhoto'
 import { PageLoading } from './PageState'
+import { tr } from '../lib/i18n'
 
 interface VetoBoardProps {
   wsUrl: string
@@ -22,7 +23,7 @@ function ActionMark({ action }: { action: VetoActionType }) {
 
 function Moves({ state }: { state: VetoState }) {
   return (
-    <ol aria-label="Steps of the veto" className="flex gap-1.5 overflow-x-auto pb-1">
+    <ol aria-label={tr('Steps of the veto')} className="flex gap-1.5 overflow-x-auto pb-1">
       {state.moves.map((move, index) => {
         const done = state.history[index]
         const current = index === state.history.length
@@ -35,10 +36,10 @@ function Moves({ state }: { state: VetoState }) {
           >
             <span className="flex items-center gap-1 font-semibold">
               <ActionMark action={move.action} />
-              {move.action === 'ban' ? 'Ban' : 'Pick'}
+              {move.action === 'ban' ? tr('Ban') : tr('Pick')}
             </span>
             <span className={`block truncate ${current ? 'text-ink' : 'text-muted'}`}>{move.team}</span>
-            <span className="block truncate font-medium text-ink">{done ? formatMapName(done.map) : current ? 'Now' : '\u00a0'}</span>
+            <span className="block truncate font-medium text-ink">{done ? formatMapName(done.map) : current ? tr('Now') : '\u00a0'}</span>
           </li>
         )
       })}
@@ -50,7 +51,7 @@ function Turn({ state, localTeam, connected }: { state: VetoState; localTeam: st
   if (state.completed) {
     return (
       <div role="status" className="card p-5">
-        <p className="font-display text-2xl font-semibold text-ink">Veto complete</p>
+        <p className="font-display text-2xl font-semibold text-ink">{tr('Veto complete')}</p>
         <ol className="mt-3 grid gap-3 sm:grid-cols-3">
           {mapsToPlay(state).map((map) => (
             <li key={map} className="overflow-hidden rounded-lg border-2 border-good">
@@ -71,16 +72,16 @@ function Turn({ state, localTeam, connected }: { state: VetoState; localTeam: st
     <div role="status" className={`rounded-lg border p-4 ${tone}`}>
       <p className="flex items-center gap-2 font-display text-3xl font-semibold">
         {state.nextAction && <ActionMark action={state.nextAction} />}
-        {mine ? `Your turn: ${ban ? 'ban' : 'pick'} a map` : `${state.currentTurn} ${ban ? 'bans' : 'picks'} a map`}
+        {mine ? tr(ban ? 'Your turn: ban a map' : 'Your turn: pick a map') : tr(ban ? '{team} bans a map' : '{team} picks a map', { team: state.currentTurn })}
       </p>
       <p className="text-sm text-body">
         {!connected
-          ? 'Disconnected, trying again.'
+          ? tr('Disconnected, trying again.')
           : !mine
-            ? 'Wait for their choice, it shows here at once.'
+            ? tr('Wait for their choice, it shows here at once.')
             : ban
-              ? 'The map you choose will not be played.'
-              : 'The map you choose will be played.'}
+              ? tr('The map you choose will not be played.')
+              : tr('The map you choose will be played.')}
       </p>
     </div>
   )
@@ -92,14 +93,14 @@ export function VetoBoard({ wsUrl, localTeam }: VetoBoardProps) {
   const [choice, setChoice] = useState<{ map: string; move: number } | null>(null)
 
   if (!state) {
-    return error ? <p className="p-8 text-sm text-bad">{error}</p> : <PageLoading label="Connecting to the veto" />
+    return error ? <p className="p-8 text-sm text-bad">{error}</p> : <PageLoading label={tr('Connecting to the veto')} />
   }
 
   const action = state.nextAction
   const canPlay = connected && !state.completed && state.currentTurn === localTeam && action !== undefined
   const move = state.history.length
   const selected = canPlay && choice?.move === move ? choice.map : null
-  const verb = action === 'ban' ? 'Ban' : 'Pick'
+  const verb = action === 'ban' ? tr('Ban') : tr('Pick')
 
   function confirm() {
     if (selected && action) {
@@ -113,10 +114,10 @@ export function VetoBoard({ wsUrl, localTeam }: VetoBoardProps) {
       <div className="mx-auto max-w-5xl space-y-5">
         <header>
           <h1>
-            {state.teamA} vs {state.teamB}
+            {tr('{teamA} vs {teamB}', { teamA: state.teamA, teamB: state.teamB })}
           </h1>
           <p className="text-sm text-muted">
-            {state.format} map veto. You play for <strong className="text-ink">{localTeam}</strong>.
+            {tr('{format} map veto. You play for', { format: state.format })}{' '}<strong className="text-ink">{localTeam}</strong>.
           </p>
         </header>
 
@@ -169,11 +170,11 @@ export function VetoBoard({ wsUrl, localTeam }: VetoBoardProps) {
         {selected && (
           <div className="card sticky bottom-3 flex flex-wrap items-center justify-between gap-3 p-3 shadow-lg">
             <p className="text-sm text-body">
-              {verb} <strong className="text-ink">{formatMapName(selected)}</strong>? This cannot be undone.
+              {verb} <strong className="text-ink">{formatMapName(selected)}</strong>{tr('? This cannot be undone.')}
             </p>
             <p className="flex gap-2">
               <button type="button" onClick={() => setChoice(null)} className="btn">
-                Choose another
+                {tr('Choose another')}
               </button>
               <button
                 type="button"

@@ -3,6 +3,7 @@ import { toDateTimeInput } from '../lib/matchDate'
 import { formatMapName } from '../lib/rounds'
 import { MEASURES } from '../lib/teamwork'
 import type { PracticeInput, TeamMeasureId } from '../types'
+import { tr } from '../lib/i18n'
 
 const FIELD = 'mt-1 block w-full field'
 
@@ -27,24 +28,24 @@ export function PracticeForm({ maps, initial, submitLabel, onSubmit, onCancel }:
     event.preventDefault()
     setError(null)
     onSubmit({ ...values, scheduledAt: new Date(date).toISOString() }).catch((err: unknown) =>
-      setError(err instanceof Error ? err.message : 'failed to save the practice'),
+      setError(err instanceof Error ? err.message : tr('failed to save the practice')),
     )
   }
 
   return (
     <form onSubmit={handleSubmit} className="grid gap-3 text-sm text-body sm:grid-cols-2">
       <label>
-        Date
+        {tr('Date')}
         <input type="datetime-local" required value={date} onChange={(event) => setDate(event.target.value)} className={FIELD} />
       </label>
       <label>
-        Opponent
-        <input value={values.opponent} maxLength={100} placeholder="Nobody yet" onChange={(event) => set({ opponent: event.target.value })} className={FIELD} />
+        {tr('Opponent')}
+        <input value={values.opponent} maxLength={100} placeholder={tr('Nobody yet')} onChange={(event) => set({ opponent: event.target.value })} className={FIELD} />
       </label>
       <label>
-        Map
+        {tr('Map')}
         <select value={values.mapName} onChange={(event) => set({ mapName: event.target.value })} className={FIELD}>
-          <option value="">Any map</option>
+          <option value="">{tr('Any map')}</option>
           {maps.map((name) => (
             <option key={name} value={name}>
               {formatMapName(name)}
@@ -53,23 +54,23 @@ export function PracticeForm({ maps, initial, submitLabel, onSubmit, onCancel }:
         </select>
       </label>
       <label>
-        Number to improve
+        {tr('Number to improve')}
         <select value={values.measure} onChange={(event) => set({ measure: event.target.value as TeamMeasureId | '' })} className={FIELD}>
-          <option value="">None</option>
+          <option value="">{tr('None')}</option>
           {(Object.keys(MEASURES) as TeamMeasureId[]).map((id) => (
             <option key={id} value={id}>
               {MEASURES[id].label}
             </option>
           ))}
         </select>
-        <span className="text-xs text-muted">Compared with your matches once the demo is in</span>
+        <span className="text-xs text-muted">{tr('Compared with your matches once the demo is in')}</span>
       </label>
       <label className="sm:col-span-2">
-        Goal, in your words
+        {tr('Goal, in your words')}
         <input
           value={values.goal}
           maxLength={200}
-          placeholder="Retake together, never one by one"
+          placeholder={tr('Retake together, never one by one')}
           onChange={(event) => set({ goal: event.target.value })}
           className={FIELD}
         />
@@ -80,7 +81,7 @@ export function PracticeForm({ maps, initial, submitLabel, onSubmit, onCancel }:
           {submitLabel}
         </button>
         <button type="button" onClick={onCancel} className="btn">
-          Cancel
+          {tr('Cancel')}
         </button>
       </div>
     </form>

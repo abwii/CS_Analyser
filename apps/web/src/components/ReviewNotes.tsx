@@ -4,11 +4,12 @@ import { createNote, deleteNote } from '../api/review'
 import { formatClock } from '../lib/rounds'
 import type { DemoReview, ReviewNote, ReviewNoteInput, ReviewShape } from '../types'
 import { NoteStatus } from './NoteStatus'
+import { tr } from '../lib/i18n'
 
 const MAX_LENGTH = 500
 const TOOLS: { kind: ReviewShape['kind']; label: string }[] = [
-  { kind: 'arrow', label: 'Draw an arrow' },
-  { kind: 'zone', label: 'Draw a zone' },
+  { kind: 'arrow', label: tr('Draw an arrow') },
+  { kind: 'zone', label: tr('Draw a zone') },
 ]
 
 export type NoteDraft = Pick<ReviewNoteInput, 'text' | 'playerId' | 'shapes'>
@@ -50,7 +51,7 @@ export function ReviewNotes({ demoId, teams, notes, instant, draft, onDraft, too
       after?.()
       onChange()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'failed to save the note')
+      setError(err instanceof Error ? err.message : tr('failed to save the note'))
     } finally {
       setSaving(false)
     }
@@ -66,14 +67,14 @@ export function ReviewNotes({ demoId, teams, notes, instant, draft, onDraft, too
   return (
     <section className="card text-sm">
       <header className="flex items-center justify-between gap-2 border-b border-line px-3 py-2">
-        <h2 className="font-medium text-ink">Notes</h2>
+        <h2 className="font-medium text-ink">{tr('Notes')}</h2>
         {!draft && teams.length > 0 && (
           <button
             type="button"
             onClick={() => onDraft({ text: '', playerId: '', shapes: [] })}
             className="btn btn-primary btn-sm"
           >
-            Add a note here
+            {tr('Add a note here')}
           </button>
         )}
       </header>
@@ -81,23 +82,23 @@ export function ReviewNotes({ demoId, teams, notes, instant, draft, onDraft, too
       {draft && (
         <form onSubmit={handleSubmit} className="space-y-2 border-b border-line bg-sunken p-3">
           <p className="text-xs text-muted">
-            At {formatClock(instant.seconds)} in round {instant.round}
+            {tr('At {time} in round {round}', { time: formatClock(instant.seconds), round: instant.round })}
           </p>
           <textarea
-            aria-label="Text of the note"
+            aria-label={tr('Text of the note')}
             required
             autoFocus
             rows={3}
             maxLength={MAX_LENGTH}
             value={draft.text}
             onChange={(event) => onDraft({ ...draft, text: event.target.value })}
-            placeholder="What to change next time"
+            placeholder={tr('What to change next time')}
             className="w-full field"
           />
           <div className="flex flex-wrap items-center gap-2">
             {teams.length > 1 && (
               <select
-                aria-label="Team"
+                aria-label={tr('Team')}
                 value={teamId}
                 onChange={(event) => {
                   setTeamId(event.target.value)
@@ -113,15 +114,15 @@ export function ReviewNotes({ demoId, teams, notes, instant, draft, onDraft, too
               </select>
             )}
             <select
-              aria-label="For whom"
+              aria-label={tr('For whom')}
               value={draft.playerId}
               onChange={(event) => onDraft({ ...draft, playerId: event.target.value })}
               className="field field-sm"
             >
-              <option value="">For the whole team</option>
+              <option value="">{tr('For the whole team')}</option>
               {team?.players.map((player) => (
                 <option key={player.id} value={player.id}>
-                  For {player.name}
+                  {tr('For {name}', { name: player.name })}
                 </option>
               ))}
             </select>
@@ -142,17 +143,17 @@ export function ReviewNotes({ demoId, teams, notes, instant, draft, onDraft, too
                 onClick={() => onDraft({ ...draft, shapes: draft.shapes.slice(0, -1) })}
                 className={`${TOGGLE} border-line-strong bg-surface text-body`}
               >
-                Undo last shape
+                {tr('Undo last shape')}
               </button>
             )}
           </div>
-          {tool && <p className="text-xs text-muted">Press on the map, drag, and release.</p>}
+          {tool && <p className="text-xs text-muted">{tr('Press on the map, drag, and release.')}</p>}
           <div className="flex gap-2">
             <button type="submit" disabled={saving} className="btn btn-primary btn-sm">
-              Save the note
+              {tr('Save the note')}
             </button>
             <button type="button" onClick={close} className="px-2 py-1 text-xs text-body">
-              Cancel
+              {tr('Cancel')}
             </button>
           </div>
         </form>
@@ -162,8 +163,8 @@ export function ReviewNotes({ demoId, teams, notes, instant, draft, onDraft, too
       {notes.length === 0 ? (
         <p className="px-3 py-3 text-xs text-muted">
           {teams.length > 0
-            ? 'No note yet. Pause on what matters and say it: the player finds it in their review list.'
-            : 'Give one of your teams access to this demo to keep notes on it.'}
+            ? tr('No note yet. Pause on what matters and say it: the player finds it in their review list.')
+            : tr('Give one of your teams access to this demo to keep notes on it.')}
         </p>
       ) : (
         <ul className="max-h-64 divide-y divide-line overflow-y-auto">
@@ -175,16 +176,16 @@ export function ReviewNotes({ demoId, teams, notes, instant, draft, onDraft, too
                   <button type="button" onClick={() => onOpen(note)} className="whitespace-nowrap tabular-nums text-ink underline">
                     R{note.round} {formatClock(note.seconds)}
                   </button>
-                  <span className="mr-auto min-w-0 truncate text-muted">{note.playerName || 'Whole team'}</span>
+                  <span className="mr-auto min-w-0 truncate text-muted">{note.playerName || tr('Whole team')}</span>
                   <NoteStatus note={note} onChange={onChange} />
                   {note.canDelete && (
                     <button
                       type="button"
                       disabled={saving}
-                      onClick={() => window.confirm('Delete this note?') && void run(() => deleteNote(note))}
+                      onClick={() => window.confirm(tr('Delete this note?')) && void run(() => deleteNote(note))}
                       className="text-bad underline"
                     >
-                      Delete
+                      {tr('Delete')}
                     </button>
                   )}
                 </div>

@@ -13,15 +13,16 @@ import { ANY_DUEL, balanceOf, duelPlayers, duelReplay, duelZones, filterDuels } 
 import type { DuelFilters } from '../lib/duels'
 import { useMatchFilter } from '../lib/matchFilter'
 import { useMapView } from '../lib/radarCanvas'
-import { SIDE_LABELS, formatCallout, formatClock, formatMapName, formatRounds } from '../lib/rounds'
+import { SIDE_LABELS, formatCallout, formatClock, formatMapName, formatMatches, formatRounds } from '../lib/rounds'
 import { WEAPON_CLASS_LABELS, weaponClass, weaponLabel } from '../lib/weapons'
 import type { WeaponClass } from '../lib/weapons'
 import type { DuelReport, Side, TeamMapRecord } from '../types'
+import { percent, tr, trCount } from '../lib/i18n'
 
 type View = 'duels' | 'zones' | 'awp'
 const VIEWS: { value: View; label: string }[] = [
-  { value: 'duels', label: 'Every duel' },
-  { value: 'zones', label: 'Won and lost zones' },
+  { value: 'duels', label: tr('Every duel') },
+  { value: 'zones', label: tr('Won and lost zones') },
   { value: 'awp', label: 'AWP' },
 ]
 
@@ -52,7 +53,7 @@ function DuelsPage() {
           setError(null)
         }
       },
-      (err: unknown) => !cancelled && setError(err instanceof Error ? err.message : 'failed to load the duels'),
+      (err: unknown) => !cancelled && setError(err instanceof Error ? err.message : tr('failed to load the duels')),
     )
     return () => {
       cancelled = true
@@ -69,7 +70,7 @@ function DuelsPage() {
     [report, filters.player, filters.side],
   )
   const labels = useMemo(
-    () => posts.filter((post) => post.held.percent !== null && post.held.percent >= 20).map((post) => ({ at: post.at, text: `${post.held.percent}%` })),
+    () => posts.filter((post) => post.held.percent !== null && post.held.percent >= 20).map((post) => ({ at: post.at, text: percent(post.held.percent as number) })),
     [posts],
   )
 
@@ -77,7 +78,7 @@ function DuelsPage() {
     return <PageError message={error} />
   }
   if (!report || !view) {
-    return <PageLoading label="Loading the duels" />
+    return <PageLoading label={tr('Loading the duels')} />
   }
 
   const change = (next: Partial<DuelFilters>) => {
@@ -97,21 +98,20 @@ function DuelsPage() {
           <MapPhoto mapName={mapName} className="h-14 w-24 rounded" />
           <div className="min-w-60 flex-1">
             <h1>
-              Duels of {wantedPlayer || report.name} on {map}
+              {tr('Duels of {wantedPlayer} on {map}', { wantedPlayer: wantedPlayer || report.name, map })}
             </h1>
             <p className="text-sm text-muted">
-              {formatRounds(report.rounds.length)} over {report.matches} {report.matches === 1 ? 'match' : 'matches'}. No percentage under {report.minSample}{' '}
-              duels.{' '}
+              {tr('{rounds} over {matches}. No percentage under {minSample} duels.', { rounds: formatRounds(report.rounds.length), matches: formatMatches(report.matches), minSample: report.minSample })}
               <Link to={`/teams/${teamId}/dossier/${mapName}`} className="underline">
-                Dossier
+                {tr('Dossier')}
               </Link>{' '}
               <Link to={`/teams/${teamId}/openings/${mapName}`} className="ml-2 underline">
-                Openings step by step
+                {tr('Openings step by step')}
               </Link>
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <select aria-label="Map" value={mapName} onChange={(event) => navigate(`/teams/${teamId}/duels/${event.target.value}`)} className="field">
+            <select aria-label={tr('Map')} value={mapName} onChange={(event) => navigate(`/teams/${teamId}/duels/${event.target.value}`)} className="field">
               {!maps.some((record) => record.mapName === mapName) && <option value={mapName}>{map}</option>}
               {maps.map((record) => (
                 <option key={record.mapName} value={record.mapName}>
@@ -127,16 +127,16 @@ function DuelsPage() {
 
         {report.duels.length === 0 ? (
           <p className="rounded-lg border border-warn-line bg-warn-soft p-4 text-sm text-warn">
-            No duel of {report.name} on {map} in these matches. Demos added before duels were recorded have to be reprocessed from the{' '}
+            {tr('No duel of {name} on {map} in these matches. Demos added before duels were recorded have to be reprocessed from the', { name: report.name, map })}
             <Link to="/demos" className="underline">
-              demos page
+              {tr('demos page')}
             </Link>
             .
           </p>
         ) : (
           <>
             <div className="flex flex-wrap items-center gap-3 card px-4 py-3">
-              <div className="flex overflow-hidden rounded border border-line-strong" role="group" aria-label="View">
+              <div className="flex overflow-hidden rounded border border-line-strong" role="group" aria-label={tr('View')}>
                 {VIEWS.map((option) => (
                   <button
                     key={option.value}
@@ -152,24 +152,24 @@ function DuelsPage() {
                   </button>
                 ))}
               </div>
-              <select aria-label="Player" value={filters.player} onChange={(event) => change({ player: event.target.value })} className="field">
-                <option value="">Every player</option>
+              <select aria-label={tr('Player')} value={filters.player} onChange={(event) => change({ player: event.target.value })} className="field">
+                <option value="">{tr('Every player')}</option>
                 {duelPlayers(report.duels).map(({ player, duels: count }) => (
                   <option key={player} value={player}>
                     {report.names[player]} ({count})
                   </option>
                 ))}
               </select>
-              <select aria-label="Side" value={filters.side} onChange={(event) => change({ side: event.target.value as Side | '' })} className="field">
-                <option value="">Both sides</option>
-                <option value="t">T side</option>
-                <option value="ct">CT side</option>
+              <select aria-label={tr('Side')} value={filters.side} onChange={(event) => change({ side: event.target.value as Side | '' })} className="field">
+                <option value="">{tr('Both sides')}</option>
+                <option value="t">{tr('T side')}</option>
+                <option value="ct">{tr('CT side')}</option>
               </select>
               {!awp && (
                 <>
-                  <select aria-label="Weapon of the kill" value={filters.weapon} onChange={(event) => change({ weapon: event.target.value })} className="field">
-                    <option value="">Any weapon</option>
-                    <optgroup label="Kind">
+                  <select aria-label={tr('Weapon of the kill')} value={filters.weapon} onChange={(event) => change({ weapon: event.target.value })} className="field">
+                    <option value="">{tr('Any weapon')}</option>
+                    <optgroup label={tr('Kind')}>
                       {(Object.keys(WEAPON_CLASS_LABELS) as WeaponClass[])
                         .filter((kind) => classes.includes(kind))
                         .map((kind) => (
@@ -178,7 +178,7 @@ function DuelsPage() {
                           </option>
                         ))}
                     </optgroup>
-                    <optgroup label="Weapon">
+                    <optgroup label={tr('Weapon')}>
                       {weapons.map((weapon) => (
                         <option key={weapon} value={weapon}>
                           {weaponLabel(weapon)}
@@ -187,15 +187,15 @@ function DuelsPage() {
                     </optgroup>
                   </select>
                   {mode === 'duels' && (
-                    <select aria-label="Result" value={filters.result} onChange={(event) => change({ result: event.target.value as DuelFilters['result'] })} className="field">
-                      <option value="">Kills and deaths</option>
-                      <option value="won">Kills only</option>
-                      <option value="lost">Deaths only</option>
+                    <select aria-label={tr('Result')} value={filters.result} onChange={(event) => change({ result: event.target.value as DuelFilters['result'] })} className="field">
+                      <option value="">{tr('Kills and deaths')}</option>
+                      <option value="won">{tr('Kills only')}</option>
+                      <option value="lost">{tr('Deaths only')}</option>
                     </select>
                   )}
                   <label className="flex items-center gap-1.5 text-sm text-body">
                     <input type="checkbox" checked={filters.first} onChange={(event) => change({ first: event.target.checked })} />
-                    First duel of the round
+                    {tr('First duel of the round')}
                   </label>
                 </>
               )}
@@ -225,24 +225,24 @@ function DuelsPage() {
                 </div>
                 <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
                   {mode === 'zones' ? (
-                    <span>Share of the duels won from each place, bigger where there are more. Under {report.minSample} duels, how many were won out of how many. Click one to see its duels.</span>
+                    <span>{tr('Share of the duels won from each place, bigger where there are more. Under {minSample} duels, how many were won out of how many. Click one to see its duels.', { minSample: report.minSample })}</span>
                   ) : (
                     <>
                       <span className="flex items-center gap-1.5">
                         <svg viewBox="0 0 12 12" aria-hidden className="size-3">
                           <circle cx={6} cy={6} r={5} fill={WON_COLOR} stroke="#0b1220" />
                         </svg>
-                        {awp ? 'Stood here with the AWP' : 'Killed from here'}
+                        {awp ? tr('Stood here with the AWP') : tr('Killed from here')}
                       </span>
                       {!awp && (
                         <span className="flex items-center gap-1.5">
                           <svg viewBox="0 0 12 12" aria-hidden className="size-3">
                             <path d="M2 2l8 8M10 2l-8 8" stroke={LOST_COLOR} strokeWidth={2.5} />
                           </svg>
-                          Died here
+                          {tr('Died here')}
                         </span>
                       )}
-                      <span>The line goes to the enemy.{awp && ' The rings are the places held most, with how often.'} Click a point to watch the duel.</span>
+                      <span>{tr('The line goes to the enemy.')} {awp && `${tr('The rings are the places held most, with how often.')} `}{tr('Click a point to watch the duel.')}</span>
                     </>
                   )}
                 </p>
@@ -252,18 +252,18 @@ function DuelsPage() {
                 {awp && (
                   <section className="card">
                     <header className="px-4 py-3">
-                      <h2 className="text-sm font-semibold text-ink">Places held with the AWP</h2>
-                      <p className="text-xs text-muted">At least 4 seconds in the same place, among the rounds where the player had it.</p>
+                      <h2 className="text-sm font-semibold text-ink">{tr('Places held with the AWP')}</h2>
+                      <p className="text-xs text-muted">{tr('At least 4 seconds in the same place, among the rounds where the player had it.')}</p>
                     </header>
                     {posts.length === 0 ? (
-                      <p className="px-4 pb-3 text-sm text-muted">Nobody held a place with an AWP in these rounds.</p>
+                      <p className="px-4 pb-3 text-sm text-muted">{tr('Nobody held a place with an AWP in these rounds.')}</p>
                     ) : (
                       <table className="w-full text-left text-sm text-body">
                         <thead className="text-xs text-muted">
                           <tr className="border-y border-line">
-                            <th className="px-4 py-1.5 font-medium">Player</th>
-                            <th className="px-2 py-1.5 font-medium">Place</th>
-                            <th className="px-4 py-1.5 font-medium">Rounds</th>
+                            <th className="px-4 py-1.5 font-medium">{tr('Player')}</th>
+                            <th className="px-2 py-1.5 font-medium">{tr('Place')}</th>
+                            <th className="px-4 py-1.5 font-medium">{tr('Rounds')}</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -273,13 +273,13 @@ function DuelsPage() {
                               <td className="px-2 py-1.5">
                                 {formatCallout(post.callout)}
                                 <span className="block text-xs text-muted">
-                                  {SIDE_LABELS[post.side]}, around {formatClock(post.seconds)}
+                                  {tr('{side}, around {time}', { side: SIDE_LABELS[post.side], time: formatClock(post.seconds) })}
                                 </span>
                               </td>
                               <td className="px-4 py-1.5">
                                 <ShareFigure
                                   share={post.held}
-                                  title={`${report.names[post.player]} with the AWP, ${formatCallout(post.callout)}`}
+                                  title={tr('{team} with the AWP, {place}', { team: report.names[post.player], place: formatCallout(post.callout) })}
                                   seconds={post.seconds}
                                   onShow={(title, rounds, seconds) => setShown({ title, rounds, seconds })}
                                 />
@@ -295,19 +295,19 @@ function DuelsPage() {
                 <section className="card">
                   <header className="flex items-start justify-between gap-2 px-4 py-3">
                     <div>
-                      <h2 className="text-sm font-semibold text-ink">{awp ? 'Where the AWP kills from' : 'Zones'}</h2>
+                      <h2 className="text-sm font-semibold text-ink">{awp ? tr('Where the AWP kills from') : tr('Zones')}</h2>
                       <p className="text-xs text-muted">
-                        {awp ? `${kept.length} kills.` : `${won} won, ${kept.length - won} lost.`} Click a zone to see only its duels.
+                        {awp ? tr('{count} kills.', { count: kept.length }) : tr('{won} won, {lost} lost.', { won, lost: kept.length - won })} {tr('Click a zone to see only its duels.')}
                       </p>
                     </div>
                     {zone && (
                       <button type="button" onClick={() => setZone('')} className="btn btn-sm">
-                        All zones
+                        {tr('All zones')}
                       </button>
                     )}
                   </header>
                   {zones.length === 0 ? (
-                    <p className="px-4 pb-3 text-sm text-muted">No duel with these filters.</p>
+                    <p className="px-4 pb-3 text-sm text-muted">{tr('No duel with these filters.')}</p>
                   ) : (
                     <ul className="border-t border-line text-sm">
                       {zones.slice(0, LISTED).map((item) => {
@@ -323,20 +323,20 @@ function DuelsPage() {
                               }}
                               className={`flex w-full items-center gap-3 px-4 py-1.5 text-left hover:bg-sunken ${zone === item.callout ? 'bg-accent-soft' : ''}`}
                             >
-                              <span className="flex-1 text-ink">{item.callout ? formatCallout(item.callout) : 'Unnamed place'}</span>
+                              <span className="flex-1 text-ink">{item.callout ? formatCallout(item.callout) : tr('Unnamed place')}</span>
                               {awp ? (
                                 <span className="text-muted">
-                                  {item.duels.length} {item.duels.length === 1 ? 'kill' : 'kills'}
+                                  {trCount(item.duels.length, '{count} kill', '{count} kills')}
                                 </span>
                               ) : (
                                 <>
                                   <span className="text-xs text-muted">
-                                    {item.won} won, {item.duels.length - item.won} lost
+                                    {tr('{won} won, {count} lost', { won: item.won, count: item.duels.length - item.won })}
                                   </span>
                                   <span
                                     className={`w-10 text-right font-medium ${balance === 'good' ? 'text-good' : balance === 'bad' ? 'text-bad' : 'text-body'}`}
                                   >
-                                    {item.percent === null ? '' : `${item.percent}%`}
+                                    {item.percent === null ? '' : percent(item.percent)}
                                   </span>
                                 </>
                               )}

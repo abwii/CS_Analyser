@@ -8,6 +8,7 @@ import { replayPath } from '../lib/replay'
 import { notesFor, playersToReview, STATUS_LABELS } from '../lib/review'
 import { formatClock, formatMapName } from '../lib/rounds'
 import type { ReviewNote, ReviewStatus } from '../types'
+import { getLocale, tr } from '../lib/i18n'
 
 const EVERYONE = 'all'
 
@@ -17,7 +18,7 @@ function ReviewPage() {
   const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(() => {
-    fetchNotes().then(setNotes, (err: unknown) => setError(err instanceof Error ? err.message : 'failed to load the notes'))
+    fetchNotes().then(setNotes, (err: unknown) => setError(err instanceof Error ? err.message : tr('failed to load the notes')))
   }, [])
   useEffect(load, [load])
 
@@ -32,21 +33,21 @@ function ReviewPage() {
       <div className="mx-auto max-w-5xl space-y-6">
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1>Review</h1>
-            <p className="text-sm text-muted">What each player has to look at again. A note opens the replay at the right moment.</p>
+            <h1>{tr('Review')}</h1>
+            <p className="text-sm text-muted">{tr('What each player has to look at again. A note opens the replay at the right moment.')}</p>
           </div>
           {players.length > 0 && (
             <label className="text-sm text-body">
-              List of{' '}
+              {tr('List of')}
               <select
                 value={chosen}
                 onChange={(event) => setSearchParams({ player: event.target.value }, { replace: true })}
                 className="field"
               >
-                <option value={EVERYONE}>everyone</option>
+                <option value={EVERYONE}>{tr('everyone')}</option>
                 {players.map((player) => (
                   <option key={player.id} value={player.id}>
-                    {player.name} ({player.open} to review)
+                    {tr('{name} ({open} to review)', { name: player.name, open: player.open })}
                   </option>
                 ))}
               </select>
@@ -55,14 +56,14 @@ function ReviewPage() {
         </header>
 
         {error && <p className="text-sm text-bad">{error}</p>}
-        {!error && !notes && <p className="text-sm text-muted">Loading notes</p>}
+        {!error && !notes && <p className="text-sm text-muted">{tr('Loading notes')}</p>}
         {notes && shown.length === 0 && (
           <p className="card p-4 text-sm text-body">
-            Nothing to review. Watch a round from the{' '}
+            {tr('Nothing to review. Watch a round from the')}
             <Link to="/demos" className="underline">
-              demos page
+              {tr('demos page')}
             </Link>
-            , pause on what matters and leave a note there.
+            {tr(', pause on what matters and leave a note there.')}
           </p>
         )}
 
@@ -79,11 +80,10 @@ function ReviewPage() {
                     <li key={note.id} className="space-y-1 px-4 py-3">
                       <div className="flex flex-wrap items-center gap-3">
                         <Link to={replayPath(note.demoId, note.round, note.seconds)} className="font-medium text-ink underline">
-                          {formatMapName(note.mapName)}, round {note.round} at {formatClock(note.seconds)}
+                          {tr('{map}, round {round} at {time}', { map: formatMapName(note.mapName), round: note.round, time: formatClock(note.seconds) })}
                         </Link>
                         <span className="mr-auto text-xs text-muted">
-                          {note.playerName || 'Whole team'}, match of {new Date(note.playedAt).toLocaleDateString()}
-                          {note.authorName && `, by ${note.authorName}`}
+                          {tr('{playerName}, match of {date}{authorName}', { playerName: note.playerName || tr('Whole team'), date: new Date(note.playedAt).toLocaleDateString(getLocale()), authorName: note.authorName && tr(', by {authorName}', { authorName: note.authorName }) })}
                         </span>
                         <NoteStatus note={note} onChange={load} />
                       </div>

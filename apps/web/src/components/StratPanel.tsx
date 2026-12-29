@@ -4,6 +4,7 @@ import { confirmStrat, fetchRecognition, fetchStratBook } from '../api/strats'
 import { checkpointAt, describeReason } from '../lib/recognition'
 import { formatClock } from '../lib/rounds'
 import type { DemoReview, Recognition, Strat } from '../types'
+import { percent, tr } from '../lib/i18n'
 
 const NONE = 'none'
 
@@ -34,7 +35,7 @@ export function StratPanel({ demoId, mapName, round, seconds, end, book }: Strat
     [teamId, demoId],
   )
 
-  const fail = (err: unknown) => setError(err instanceof Error ? err.message : 'failed to recognise the strat')
+  const fail = (err: unknown) => setError(err instanceof Error ? err.message : tr('failed to recognise the strat'))
   useEffect(() => {
     load().catch(fail)
   }, [load])
@@ -50,32 +51,32 @@ export function StratPanel({ demoId, mapName, round, seconds, end, book }: Strat
 
   const correction = book.canManage && choices.length > 0 && (
     <select
-      aria-label="Say which strat it is"
+      aria-label={tr('Say which strat it is')}
       value={recognised?.confirmed ?? ''}
       onChange={(event) => confirm(event.target.value)}
       className="w-full field"
     >
-      <option value="">{recognised?.confirmed ? 'Take it back' : 'It is...'}</option>
+      <option value="">{recognised?.confirmed ? tr('Take it back') : tr('It is...')}</option>
       {choices.map((strat) => (
         <option key={strat.id} value={strat.id}>
           {strat.name}
         </option>
       ))}
-      <option value={NONE}>None of the book</option>
+      <option value={NONE}>{tr('None of the book')}</option>
     </select>
   )
 
   return (
     <section className="space-y-2 card px-3 py-2 text-xs text-body">
-      <h2 className="font-semibold text-muted">Strat of {book.teamName}</h2>
+      <h2 className="font-semibold text-muted">{tr('Strat of {teamName}', { teamName: book.teamName })}</h2>
       {error && <p className="text-bad">{error}</p>}
       {loaded && choices.length === 0 && (
         <p>
-          Nothing in{' '}
+          {tr('Nothing in')}
           <Link to={`/teams/${teamId}/strats?map=${mapName}`} className="underline">
-            their book
+            {tr('their book')}
           </Link>{' '}
-          for this map and side yet.
+          {tr('for this map and side yet.')}
         </p>
       )}
       {recognised && choices.length > 0 && (
@@ -83,17 +84,16 @@ export function StratPanel({ demoId, mapName, round, seconds, end, book }: Strat
           {recognised.confirmed ? (
             <p>
               <span className="text-sm font-medium text-ink">
-                {recognised.confirmed === NONE ? 'None of the book' : names[recognised.confirmed]}
+                {recognised.confirmed === NONE ? tr('None of the book') : names[recognised.confirmed]}
               </span>
-              , said your team
+              {tr(', said your team')}
             </p>
           ) : !checkpoint ? (
-            <p>Too early to tell. A first idea comes at 0:10.</p>
+            <p>{tr('Too early to tell. A first idea comes at 0:10.')}</p>
           ) : (
             <>
               <p>
-                <span className="text-sm font-medium text-ink">{checkpoint.stratId ? names[checkpoint.stratId] : 'Unknown strat'}</span>, after{' '}
-                {formatClock(Math.min(checkpoint.seconds, end))}
+                <span className="text-sm font-medium text-ink">{checkpoint.stratId ? names[checkpoint.stratId] : tr('Unknown strat')}</span>{tr(', after {time}', { time: formatClock(Math.min(checkpoint.seconds, end)) })}
               </p>
               <ol className="space-y-1">
                 {checkpoint.guesses.map((guess) => (
@@ -102,10 +102,10 @@ export function StratPanel({ demoId, mapName, round, seconds, end, book }: Strat
                     <span className="h-1.5 w-12 rounded bg-line" aria-hidden>
                       <span className="block h-1.5 rounded bg-ink" style={{ width: `${guess.confidence * 100}%` }} />
                     </span>
-                    <span className="w-8 text-right tabular-nums">{Math.round(guess.confidence * 100)}%</span>
+                    <span className="w-10 text-right tabular-nums">{percent(guess.confidence * 100)}</span>
                     {book.canManage && (
-                      <button type="button" onClick={() => confirm(guess.stratId)} className="underline" title="Remember that this round is this strat">
-                        Yes
+                      <button type="button" onClick={() => confirm(guess.stratId)} className="underline" title={tr('Remember that this round is this strat')}>
+                        {tr('Yes')}
                       </button>
                     )}
                   </li>
@@ -113,7 +113,7 @@ export function StratPanel({ demoId, mapName, round, seconds, end, book }: Strat
               </ol>
               {checkpoint.guesses[0]?.confidence > 0 && checkpoint.guesses[0].reasons.length > 0 && (
                 <details>
-                  <summary className="cursor-pointer text-muted">Why {names[checkpoint.guesses[0].stratId]}</summary>
+                  <summary className="cursor-pointer text-muted">{tr('Why {team}', { team: names[checkpoint.guesses[0].stratId] })}</summary>
                   <ul className="list-inside list-disc">
                     {checkpoint.guesses[0].reasons.map((reason, index) => (
                       <li key={index}>{describeReason(reason)}</li>

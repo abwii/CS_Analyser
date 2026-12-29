@@ -5,6 +5,7 @@ import { fetchSteamSummary } from '../api/players'
 import { clearSteamToken, clearToken, getSessionToken, getSteamId, isAdmin } from '../lib/auth'
 import type { SteamSummary } from '../types'
 import { PlayerSearch } from './PlayerSearch'
+import { tr } from '../lib/i18n'
 
 const LINK = 'border-b-2 py-1 hover:text-ink'
 
@@ -62,20 +63,20 @@ export function NavBar() {
   // A match lives under its team, but people reach it from the matches.
   const preparing = /^\/teams\/[^/]+\/matches\//.test(pathname)
   const links = [
-    { to: '/', label: 'Home', shown: true },
-    { to: '/matches', label: 'Matches', shown: signedIn },
-    { to: '/teams', label: 'Teams', shown: signedIn },
-    { to: '/demos', label: 'Demos', shown: signedIn },
-    { to: '/review', label: 'Review', shown: signedIn },
-    { to: '/veto', label: 'Veto', shown: true },
-    { to: '/admin', label: 'Admin', shown: admin },
+    { to: '/', label: tr('Home'), shown: true },
+    { to: '/matches', label: tr('Matches'), shown: signedIn },
+    { to: '/teams', label: tr('Teams'), shown: signedIn },
+    { to: '/demos', label: tr('Demos'), shown: signedIn },
+    { to: '/review', label: tr('Review'), shown: signedIn },
+    { to: '/veto', label: tr('Veto'), shown: true },
+    { to: '/admin', label: tr('Admin'), shown: admin },
   ].filter((link) => link.shown)
 
   return (
-    <nav aria-label="Main" className="border-b border-line bg-surface px-4 text-sm sm:px-8 print:hidden">
+    <nav aria-label={tr('Main')} className="border-b border-line bg-surface px-4 text-sm sm:px-8 print:hidden">
       <div className="flex min-h-14 flex-wrap items-center gap-x-6 gap-y-2 py-2">
         <Link to="/" className="font-display text-xl font-semibold text-ink">
-          CS Analyser
+          {tr('CS Analyser')}
         </Link>
         <button
           type="button"
@@ -84,7 +85,7 @@ export function NavBar() {
           onClick={() => setOpenedOn(open ? null : pathname)}
           className="btn ml-auto md:hidden"
         >
-          {open ? 'Close' : 'Menu'}
+          {open ? tr('Close') : tr('Menu')}
         </button>
 
         <div
@@ -98,7 +99,7 @@ export function NavBar() {
           ))}
 
           <div className="flex w-full flex-wrap items-center gap-4 md:ml-auto md:w-auto">
-            {signedIn && <PlayerSearch placeholder="Find a player by nickname" onSelect={(playerId) => navigate(`/players/${playerId}`)} />}
+            {signedIn && <PlayerSearch placeholder={tr('Find a player by nickname')} onSelect={(playerId) => navigate(`/players/${playerId}`)} />}
             {steamId && (
               <>
                 <Link to={`/players/${steamId}`} className="flex items-center gap-2 text-body hover:text-ink" title={steamSummary?.personaName ?? steamId}>
@@ -107,21 +108,21 @@ export function NavBar() {
                   ) : (
                     <span className="h-8 w-8 rounded-full border border-line-strong bg-line" />
                   )}
-                  {steamSummary?.personaName ?? 'My profile'}
+                  {steamSummary?.personaName ?? tr('My profile')}
                 </Link>
                 <button type="button" onClick={handleSteamLogout} className="text-body hover:text-ink">
-                  Sign out
+                  {tr('Sign out')}
                 </button>
               </>
             )}
             {!steamId && (
               <a href={steamLoginUrl()} className={signedIn ? 'text-body hover:text-ink' : 'btn btn-primary'}>
-                Sign in with Steam
+                {tr('Sign in with Steam')}
               </a>
             )}
             {admin && (
               <button type="button" onClick={handleLogout} className="text-body hover:text-ink">
-                {steamId ? 'Leave the admin console' : 'Sign out'}
+                {steamId ? tr('Leave the admin console') : tr('Sign out')}
               </button>
             )}
           </div>

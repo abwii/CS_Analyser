@@ -1,4 +1,5 @@
 import type { Season, SeasonMatch, TeamRecord } from '../types'
+import { getLocale } from './i18n'
 
 export function seasonName(season: Pick<Season, 'competition' | 'name'>): string {
   return `${season.competition} ${season.name}`.trim()
@@ -12,7 +13,7 @@ export function dayOf(date: Date): string {
 
 /** A day as people write it. It has no time zone, unlike a date. */
 export function formatDay(day: string): string {
-  return new Date(`${day}T00:00:00`).toLocaleDateString()
+  return new Date(`${day}T00:00:00`).toLocaleDateString(getLocale())
 }
 
 /** The season going on at a date. The shortest one wins: a cup may be played during a league. */

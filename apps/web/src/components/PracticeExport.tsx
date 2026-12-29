@@ -4,6 +4,7 @@ import { fetchPractice } from '../api/strats'
 import { GRENADE_LABELS, formatCallout } from '../lib/rounds'
 import type { Practice, Strat } from '../types'
 import { CopyCommand } from './CopyCommand'
+import { tr } from '../lib/i18n'
 
 function download({ fileName, file }: Practice) {
   const url = URL.createObjectURL(new Blob([file], { type: 'text/plain' }))
@@ -27,7 +28,7 @@ export function PracticeExport({ teamId, strat }: { teamId: string; strat: Strat
     let cancelled = false
     fetchPractice(teamId, strat.id).then(
       (loaded) => !cancelled && setPractice(loaded),
-      (err: unknown) => !cancelled && setError(err instanceof Error ? err.message : 'failed to write the file'),
+      (err: unknown) => !cancelled && setError(err instanceof Error ? err.message : tr('failed to write the file')),
     )
     return () => {
       cancelled = true
@@ -36,24 +37,24 @@ export function PracticeExport({ teamId, strat }: { teamId: string; strat: Strat
   }, [teamId, strat])
 
   if (!practice) {
-    return <p className={`text-xs ${error ? 'text-bad' : 'text-muted'}`}>{error ?? 'Writing the file'}</p>
+    return <p className={`text-xs ${error ? 'text-bad' : 'text-muted'}`}>{error ?? tr('Writing the file')}</p>
   }
   const unknown = practice.roles.some((role) => role.grenades.some((grenade) => !grenade.key))
 
   return (
-    <section aria-label="Repeat it on a server" className="space-y-3 rounded border border-line p-4 text-sm text-body">
+    <section aria-label={tr('Repeat it on a server')} className="space-y-3 rounded border border-line p-4 text-sm text-body">
       <ol className="list-decimal space-y-2 pl-5">
         <li>
-          Everyone puts this file in the <code className="text-xs">game/csgo/cfg</code> folder of Counter-Strike.{' '}
+          {tr('Everyone puts this file in the')}{' '}<code className="text-xs">game/csgo/cfg</code>{' '}{tr('folder of Counter-Strike.')}
           <button type="button" onClick={() => download(practice)} className="btn btn-sm btn-primary ml-1">
-            Download {practice.fileName}
+            {tr('Download {fileName}', { fileName: practice.fileName })}
           </button>
         </li>
         <li>
-          One player opens a practice game on the map and the others join. In the console, each one types:
+          {tr('One player opens a practice game on the map and the others join. In the console, each one types:')}
           <CopyCommand command={practice.command} className="mt-1 max-w-sm" />
         </li>
-        <li>Then the command of their role. It gives them these keys, and they can change role at any time.</li>
+        <li>{tr('Then the command of their role. It gives them these keys, and they can change role at any time.')}</li>
       </ol>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {practice.roles.map((role) => (
@@ -64,14 +65,14 @@ export function PracticeExport({ teamId, strat }: { teamId: string; strat: Strat
             <ul className="mt-1.5 space-y-1.5">
               {role.place && (
                 <li>
-                  <Key>{practice.placeKey}</Key> Go to {formatCallout(role.place)}
+                  <Key>{practice.placeKey}</Key>{' '}{tr('Go to {place}', { place: formatCallout(role.place) })}
                 </li>
               )}
               {role.grenades.map((grenade, index) => (
                 <li key={index} className={grenade.key ? '' : 'text-muted'}>
                   {grenade.key && <Key>{grenade.key}</Key>} {GRENADE_LABELS[grenade.kind]} {formatCallout(grenade.place)}
                   {grenade.how && <span className="text-muted">, {grenade.how}</span>}
-                  {!grenade.key && ', no key'}
+                  {!grenade.key && tr(', no key')}
                 </li>
               ))}
             </ul>
@@ -79,13 +80,12 @@ export function PracticeExport({ teamId, strat }: { teamId: string; strat: Strat
         ))}
       </div>
       <p className="text-xs text-muted">
-        <Key>{practice.rethrowKey}</Key> throws the last grenade again. The file replaces what you had on these keys: note it down first if you use them.
+        <Key>{practice.rethrowKey}</Key>{' '}{tr('throws the last grenade again. The file replaces what you had on these keys: note it down first if you use them.')}
         {unknown && (
           <>
-            {' '}
-            A grenade without a key has no known place to stand on: add it from the{' '}
+            {tr('A grenade without a key has no known place to stand on: add it from the')}
             <Link to={`/teams/${teamId}/grenades/${strat.mapName}`} className="underline">
-              grenade library
+              {tr('grenade library')}
             </Link>
             .
           </>

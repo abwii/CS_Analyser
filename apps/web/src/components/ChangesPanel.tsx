@@ -5,6 +5,7 @@ import { formatMapName } from '../lib/rounds'
 import type { MapChanges, MatchComparison, RoundReference } from '../types'
 import { ShareFigure } from './RoundFigure'
 import { RoundsDialog } from './RoundsDialog'
+import { getLocale, tr } from '../lib/i18n'
 
 /** Matches on a map from which two periods can be compared. */
 const WANTED_MATCHES = 7
@@ -22,14 +23,14 @@ function Change({ change, onShow }: { change: MatchComparison; onShow: (title: s
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 text-body">
       <span className="min-w-56 flex-1 text-ink">{title}</span>
-      <span className="rounded bg-accent-soft px-2 py-0.5 text-xs font-medium text-ink">{more ? '↑ More often' : '↓ Less often'}</span>
+      <span className="rounded bg-accent-soft px-2 py-0.5 text-xs font-medium text-ink">{more ? tr('↑ More often') : tr('↓ Less often')}</span>
       <span>
-        <ShareFigure share={change.expected} title={`${title}, before`} seconds={comparisonSeconds(change)} onShow={onShow} />
+        <ShareFigure share={change.expected} title={tr('{title}, before', { title })} seconds={comparisonSeconds(change)} onShow={onShow} />
         <span aria-hidden className="mx-2 text-muted">
           →
         </span>
-        <span className="sr-only">, now </span>
-        <ShareFigure share={change.played} title={`${title}, last matches`} seconds={comparisonSeconds(change)} onShow={onShow} />
+        <span className="sr-only">{tr(', now')}{' '}</span>
+        <ShareFigure share={change.played} title={tr('{title}, last matches', { title })} seconds={comparisonSeconds(change)} onShow={onShow} />
       </span>
     </li>
   )
@@ -50,7 +51,7 @@ export function ChangesPanel({ teamId, query, mapName }: ChangesPanelProps) {
           setError(null)
         }
       },
-      (err: unknown) => !cancelled && setError(err instanceof Error ? err.message : 'failed to compare the matches'),
+      (err: unknown) => !cancelled && setError(err instanceof Error ? err.message : tr('failed to compare the matches')),
     )
     return () => {
       cancelled = true
@@ -68,14 +69,13 @@ export function ChangesPanel({ teamId, query, mapName }: ChangesPanelProps) {
   return (
     <section className="card text-sm">
       <div className="border-b border-line px-4 py-3">
-        <h2 className="block-title">What changed lately</h2>
-        <p className="text-xs text-muted">The last matches on a map against those before. Only what luck would rarely explain is listed.</p>
+        <h2 className="block-title">{tr('What changed lately')}</h2>
+        <p className="text-xs text-muted">{tr('The last matches on a map against those before. Only what luck would rarely explain is listed.')}</p>
       </div>
       {changed.map((map) => (
         <div key={map.mapName} className="border-b border-line last:border-0">
           <p className="bg-sunken px-4 py-1.5 text-xs text-muted">
-            <strong className="font-medium text-ink">{formatMapName(map.mapName)}</strong>, last {map.nowMatches} matches
-            {map.since && `, since ${new Date(map.since).toLocaleDateString()}`}, against the {map.beforeMatches} before
+            <strong className="font-medium text-ink">{formatMapName(map.mapName)}</strong>{map.since ? tr(', last {nowMatches} matches, since {date}, against the {beforeMatches} before', { nowMatches: map.nowMatches, date: new Date(map.since).toLocaleDateString(getLocale()), beforeMatches: map.beforeMatches }) : tr(', last {nowMatches} matches, against the {beforeMatches} before', { nowMatches: map.nowMatches, beforeMatches: map.beforeMatches })}
           </p>
           <ul className="divide-y divide-line">
             {map.changes.map((change) => (
@@ -90,17 +90,15 @@ export function ChangesPanel({ teamId, query, mapName }: ChangesPanelProps) {
       ))}
       {compared.length > changed.length && (
         <p className="px-4 py-3 text-body">
-          No clear change on{' '}
-          {compared
+          {tr('No clear change on {list}.', { list: compared
             .filter((map) => map.changes.length === 0)
             .map((map) => formatMapName(map.mapName))
-            .join(', ')}
-          .
+            .join(', ') })}
         </p>
       )}
       {short.length > 0 && (
         <p className="px-4 py-3 text-xs text-muted">
-          Too few matches to compare on {short.map((map) => `${formatMapName(map.mapName)} (${map.beforeMatches})`).join(', ')}: it takes {WANTED_MATCHES} on the same map.
+          {tr('Too few matches to compare on {list}: it takes {WANTED_MATCHES} on the same map.', { list: short.map((map) => `${formatMapName(map.mapName)} (${map.beforeMatches})`).join(', '), WANTED_MATCHES })}
         </p>
       )}
       {shown && <RoundsDialog title={shown.title} rounds={shown.rounds} seconds={shown.seconds} onClose={() => setShown(null)} />}

@@ -1,20 +1,22 @@
 import type { Goal, HabitRule, Statistic, TeamMeasureId, Trend } from '../types'
 import { MEASURES } from './teamwork'
+import { percent, tr } from './i18n'
+import { formatMatches } from './rounds'
 
 const PLAYER_LABELS: Record<HabitRule, string> = {
-  kast: 'Rounds with an impact',
-  damage: 'Damage per round',
-  survival: 'Deaths per round',
-  trades: 'Own deaths traded',
-  openings: 'Opening duels won',
-  setups: 'Same CT position',
-  flashes: 'Enemies blinded per flash',
-  flash_kills: 'Flashes followed by a kill',
-  team_flashes: 'Teammates blinded per flash',
-  utility_damage: 'Grenade damage per round',
-  unused_utility: 'Grenades left at death',
-  buys: 'Buys out of step',
-  stopping: 'Stopped before shooting',
+  kast: tr('Rounds with an impact'),
+  damage: tr('Damage per round'),
+  survival: tr('Deaths per round'),
+  trades: tr('Own deaths traded'),
+  openings: tr('Opening duels won'),
+  setups: tr('Same CT position'),
+  flashes: tr('Enemies blinded per flash'),
+  flash_kills: tr('Flashes followed by a kill'),
+  team_flashes: tr('Teammates blinded per flash'),
+  utility_damage: tr('Grenade damage per round'),
+  unused_utility: tr('Grenades left at death'),
+  buys: tr('Buys out of step'),
+  stopping: tr('Stopped before shooting'),
 }
 
 export function statisticLabel(id: string, ofPlayer: boolean): string {
@@ -23,7 +25,7 @@ export function statisticLabel(id: string, ofPlayer: boolean): string {
 
 export function formatStatistic(value: number, unit: string): string {
   if (unit === '%') {
-    return `${Math.round(value)}%`
+    return percent(value)
   }
   if (unit.startsWith('$')) {
     return `$${Math.round(value)}`
@@ -37,30 +39,30 @@ export function formatStatistic(value: number, unit: string): string {
 /** What changed between two periods, in words. */
 export function describeTrend(trend: Trend, unit: string): string {
   if (trend.now === null) {
-    return 'No match yet.'
+    return tr('No match yet.')
   }
   const now = formatStatistic(trend.now, unit)
   if (trend.before === null) {
-    return `${now}, nothing before to compare with.`
+    return tr('{now}, nothing before to compare with.', { now })
   }
-  const values = `${now} over ${trend.nowMatches} ${trend.nowMatches === 1 ? 'match' : 'matches'}, ${formatStatistic(trend.before, unit)} over the ${trend.beforeMatches} before`
+  const values = tr('{now} over {matches}, {before} over the {beforeMatches} before', { now, matches: formatMatches(trend.nowMatches), before: formatStatistic(trend.before, unit), beforeMatches: trend.beforeMatches })
   switch (trend.change) {
     case 'better':
-      return `Better: ${values}.`
+      return tr('Better: {values}.', { values })
     case 'worse':
-      return `Worse: ${values}.`
+      return tr('Worse: {values}.', { values })
     case 'unclear':
-      return `${values}. Luck could explain the gap.`
+      return tr('{values}. Luck could explain the gap.', { values })
     case 'too_few':
-      return `${values}. Too few matches to conclude.`
+      return tr('{values}. Too few matches to conclude.', { values })
   }
 }
 
 export const GOAL_STATES: Record<Goal['state'], string> = {
-  waiting: 'Waiting for matches',
-  in_progress: 'Not there yet',
-  reached: 'Reached',
-  missed: 'Missed',
+  waiting: tr('Waiting for matches'),
+  in_progress: tr('Not there yet'),
+  reached: tr('Reached'),
+  missed: tr('Missed'),
 }
 
 /** Statistics with something to show, those that changed for sure first. */

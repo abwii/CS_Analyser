@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { fetchStorageUsage } from '../api/storage'
 import { formatFileSize } from '../lib/fileSize'
 import type { StorageUsage } from '../types'
+import { tr, trCount } from '../lib/i18n'
 
 /** What the files take, and how long the original demos are kept. */
 export function StoragePanel() {
@@ -12,7 +13,7 @@ export function StoragePanel() {
     let cancelled = false
     fetchStorageUsage()
       .then((data) => !cancelled && setUsage(data))
-      .catch((err: unknown) => !cancelled && setError(err instanceof Error ? err.message : 'failed to load the storage'))
+      .catch((err: unknown) => !cancelled && setError(err instanceof Error ? err.message : tr('failed to load the storage')))
     return () => {
       cancelled = true
     }
@@ -26,12 +27,12 @@ export function StoragePanel() {
     )
   }
   if (!usage) {
-    return <p className="text-sm text-muted">Measuring the storage</p>
+    return <p className="text-sm text-muted">{tr('Measuring the storage')}</p>
   }
   const rooms = [
-    { label: 'Original demos', ...usage.demos },
-    { label: 'Replays', ...usage.replays },
-    { label: 'Map images', ...usage.images },
+    { label: tr('Original demos'), ...usage.demos },
+    { label: tr('Replays'), ...usage.replays },
+    { label: tr('Map images'), ...usage.images },
   ]
   return (
     <div className="card space-y-3 px-4 py-3">
@@ -41,16 +42,16 @@ export function StoragePanel() {
             <dt className="text-xs text-muted">{room.label}</dt>
             <dd className="text-2xl font-semibold tabular-nums text-ink">{formatFileSize(room.bytes)}</dd>
             <dd className="text-xs text-muted">
-              {room.files} {room.files === 1 ? 'file' : 'files'}
+              {trCount(room.files, '{count} file', '{count} files')}
             </dd>
           </div>
         ))}
       </dl>
       <p className="text-sm text-body">
         {usage.days === 0
-          ? 'Original demos are kept until someone deletes them. Set DEMO_RETENTION_DAYS on the server to remove them after a while: only processing a demo again needs them.'
-          : `Original demos are removed after ${usage.days} days. Stats and replays stay.`}
-        {usage.removed > 0 && ` ${usage.removed} ${usage.removed === 1 ? 'was' : 'were'} removed so far.`}
+          ? tr('Original demos are kept until someone deletes them. Set DEMO_RETENTION_DAYS on the server to remove them after a while: only processing a demo again needs them.')
+          : tr('Original demos are removed after {days} days. Stats and replays stay.', { days: usage.days })}
+        {usage.removed > 0 && ` ${trCount(usage.removed, '1 was removed so far.', '{count} were removed so far.')}`}
       </p>
     </div>
   )

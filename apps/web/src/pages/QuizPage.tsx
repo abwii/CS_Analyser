@@ -11,6 +11,7 @@ import { describeOutcome, quizPath, SAID, scoreOf } from '../lib/quiz'
 import { replayPath } from '../lib/replay'
 import { formatMapName, formatRounds } from '../lib/rounds'
 import type { QuizAnswer, QuizSeries, Side, Team } from '../types'
+import { tr } from '../lib/i18n'
 
 function Result({ series, answers, onRestart }: { series: QuizSeries; answers: QuizAnswer[]; onRestart: () => void }) {
   const score = scoreOf(series.questions, answers)
@@ -19,18 +20,17 @@ function Result({ series, answers, onRestart }: { series: QuizSeries; answers: Q
       <div className="grid grid-cols-2 gap-4 text-center">
         <div>
           <p className="text-3xl font-semibold tabular-nums text-ink">
-            {score.right} of {score.of}
+            {tr('{right} of {of}', { right: score.right, of: score.of })}
           </p>
-          <p className="text-sm text-muted">You</p>
+          <p className="text-sm text-muted">{tr('You')}</p>
         </div>
         <div>
-          <p className="text-3xl font-semibold tabular-nums text-ink">{score.guessedOf > 0 ? `${score.guessed} of ${score.guessedOf}` : 'None'}</p>
-          <p className="text-sm text-muted">The application, on the same rounds</p>
+          <p className="text-3xl font-semibold tabular-nums text-ink">{score.guessedOf > 0 ? tr('{guessed} of {guessedOf}', { guessed: score.guessed, guessedOf: score.guessedOf }) : tr('None')}</p>
+          <p className="text-sm text-muted">{tr('The application, on the same rounds')}</p>
         </div>
       </div>
       <p className="text-xs text-muted">
-        The application only looks at which site the attackers are closest to after {series.stopSeconds} seconds, so it never sees a turn back coming. Doing better than it means reading more
-        than distances.
+        {tr('The application only looks at which site the attackers are closest to after {stopSeconds} seconds, so it never sees a turn back coming. Doing better than it means reading more than distances.', { stopSeconds: series.stopSeconds })}
       </p>
       <ol className="divide-y divide-line border-y border-line text-sm text-body">
         {answers.map((answer, i) => {
@@ -40,17 +40,17 @@ function Result({ series, answers, onRestart }: { series: QuizSeries; answers: Q
             <li key={`${question.demoId}-${question.round}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
               <span className={`w-20 shrink-0 whitespace-nowrap font-medium ${right ? 'text-good' : 'text-bad'}`}>{right ? '✓ Right' : '✗ Missed'}</span>
               <span className="min-w-40 flex-1">
-                {describeOutcome(question)} You said {SAID[answer]}.
+                {tr('{question} You said {answer}.', { question: describeOutcome(question), answer: SAID[answer] })}
               </span>
               <Link to={replayPath(question.demoId, question.round, series.stopSeconds)} className="underline">
-                Watch
+                {tr('Watch')}
               </Link>
             </li>
           )
         })}
       </ol>
       <button type="button" onClick={onRestart} className="btn btn-primary min-h-12 w-full justify-center">
-        New series
+        {tr('New series')}
       </button>
     </section>
   )
@@ -82,10 +82,10 @@ function QuizPage() {
           const found = teams.find((item) => item.id === teamId) ?? null
           setTeam(found)
           setMaps(dashboard.maps.filter((map) => map.mapName !== '').sort((a, b) => b.matches - a.matches))
-          setError(found ? null : 'This team is not one of yours.')
+          setError(found ? null : tr('This team is not one of yours.'))
         }
       },
-      (err: unknown) => !cancelled && setError(err instanceof Error ? err.message : 'failed to load the team'),
+      (err: unknown) => !cancelled && setError(err instanceof Error ? err.message : tr('failed to load the team')),
     )
     return () => {
       cancelled = true
@@ -107,7 +107,7 @@ function QuizPage() {
           setError(null)
         }
       },
-      (err: unknown) => !cancelled && setError(err instanceof Error ? err.message : 'failed to draw a series'),
+      (err: unknown) => !cancelled && setError(err instanceof Error ? err.message : tr('failed to draw a series')),
     )
     return () => {
       cancelled = true
@@ -115,7 +115,7 @@ function QuizPage() {
   }, [ready, teamId, mapName, side, query, draw])
 
   if (!team || !maps) {
-    return error ? <PageError message={error} /> : <PageLoading label="Loading the quiz" />
+    return error ? <PageError message={error} /> : <PageLoading label={tr('Loading the quiz')} />
   }
 
   const question = series?.questions[at]
@@ -126,33 +126,33 @@ function QuizPage() {
       <div className="mx-auto max-w-3xl space-y-4">
         <header className="space-y-3">
           <div>
-            <h1>Read the attack</h1>
-            <p className="text-sm text-muted">Watch the first 20 seconds of a round, say where it ends, then see. Ten rounds, under five minutes.</p>
+            <h1>{tr('Read the attack')}</h1>
+            <p className="text-sm text-muted">{tr('Watch the first 20 seconds of a round, say where it ends, then see. Ten rounds, under five minutes.')}</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <select aria-label="Map" value={mapName} onChange={(event) => navigate(`${quizPath(teamId, event.target.value)}?${searchParams}`)} className="field">
-              {!maps.some((map) => map.mapName === mapName) && <option value={mapName}>{mapName ? formatMapName(mapName) : 'No map yet'}</option>}
+            <select aria-label={tr('Map')} value={mapName} onChange={(event) => navigate(`${quizPath(teamId, event.target.value)}?${searchParams}`)} className="field">
+              {!maps.some((map) => map.mapName === mapName) && <option value={mapName}>{mapName ? formatMapName(mapName) : tr('No map yet')}</option>}
               {maps.map((map) => (
                 <option key={map.mapName} value={map.mapName}>
                   {formatMapName(map.mapName)} ({map.matches})
                 </option>
               ))}
             </select>
-            <select aria-label="Attacks" value={side} onChange={(event) => setSearchParams({ side: event.target.value }, { replace: true })} className="field">
-              <option value="t">Attacks of {team.name}</option>
-              <option value="ct">Attacks against {team.name}</option>
+            <select aria-label={tr('Attacks')} value={side} onChange={(event) => setSearchParams({ side: event.target.value }, { replace: true })} className="field">
+              <option value="t">{tr('Attacks of {name}', { name: team.name })}</option>
+              <option value="ct">{tr('Attacks against {name}', { name: team.name })}</option>
             </select>
             <MatchTypeFilter value={types} onChange={setTypes} />
           </div>
         </header>
 
         {error && <p className="text-sm text-bad">{error}</p>}
-        {ready && !series && !error && <p className="text-sm text-muted">Drawing the rounds</p>}
+        {ready && !series && !error && <p className="text-sm text-muted">{tr('Drawing the rounds')}</p>}
         {((series && series.questions.length === 0) || !mapName) && (
           <p className="rounded-lg border border-warn-line bg-warn-soft p-4 text-sm text-warn">
-            No round to read here yet. A quiz needs attacks that reach a site after the first 20 seconds, with their replay. Choose another map, or add a demo from the{' '}
+            {tr('No round to read here yet. A quiz needs attacks that reach a site after the first 20 seconds, with their replay. Choose another map, or add a demo from the')}
             <Link to="/demos" className="underline">
-              demos page
+              {tr('demos page')}
             </Link>
             .
           </p>
@@ -162,10 +162,10 @@ function QuizPage() {
           <section className="card space-y-3 p-3 sm:p-4">
             <p className="flex items-center justify-between text-sm text-muted">
               <span>
-                Round {at + 1} of {series.questions.length}
+                {tr('Round {at} of {count}', { at: at + 1, count: series.questions.length })}
               </span>
               <span>
-                {scoreOf(series.questions, answers).right} right, drawn from {formatRounds(series.available)}
+                {tr('{right} right, drawn from {rounds}', { right: scoreOf(series.questions, answers).right, rounds: formatRounds(series.available) })}
               </span>
             </p>
             <QuizRound
@@ -182,7 +182,7 @@ function QuizPage() {
                   setSeries({ ...series, questions: series.questions.filter((other) => other !== question) })
                 }
               }}
-              nextLabel={last ? 'See the result' : 'Next round'}
+              nextLabel={last ? tr('See the result') : tr('Next round')}
             />
           </section>
         )}

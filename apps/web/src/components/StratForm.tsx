@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { BUY_LABELS, SIDE_LABELS, formatCallout, formatClock, formatMapName } from '../lib/rounds'
 import { emptyRole, MAX_STEPS, parseClock, STEP_LABELS, STRAT_PLAYERS, STRAT_TYPE_LABELS } from '../lib/strats'
 import type { Buy, Side, StratInput, StratRole, StratStep, StratStepKind, StratType, TeamMember } from '../types'
+import { tr } from '../lib/i18n'
 
 const INPUT = 'field'
 const LABEL = 'block text-xs text-muted'
@@ -45,13 +46,13 @@ function StepRow({ step, listId, onChange, onRemove }: {
   return (
     <li className="flex flex-wrap items-center gap-2">
       <input
-        aria-label="Time in the round"
+        aria-label={tr('Time in the round')}
         value={step.clock}
         onChange={(event) => onChange({ ...step, clock: event.target.value })}
         className={`${INPUT} w-16 tabular-nums ${parseClock(step.clock) === null ? 'border-bad' : ''}`}
       />
       <select
-        aria-label="What to do"
+        aria-label={tr('What to do')}
         value={step.kind}
         onChange={(event) => onChange({ ...step, kind: event.target.value as StratStepKind, from: undefined, to: undefined, throw: undefined })}
         className={INPUT}
@@ -63,7 +64,7 @@ function StepRow({ step, listId, onChange, onRemove }: {
         ))}
       </select>
       <input
-        aria-label="Place"
+        aria-label={tr('Place')}
         required
         list={listId}
         maxLength={64}
@@ -72,8 +73,8 @@ function StepRow({ step, listId, onChange, onRemove }: {
         onChange={(event) => onChange({ ...step, place: event.target.value, from: undefined, to: undefined, throw: undefined })}
         className={`${INPUT} min-w-0 flex-1`}
       />
-      <button type="button" onClick={onRemove} aria-label="Remove this step" className="px-1 text-xs text-bad underline">
-        Remove
+      <button type="button" onClick={onRemove} aria-label={tr('Remove this step')} className="px-1 text-xs text-bad underline">
+        {tr('Remove')}
       </button>
     </li>
   )
@@ -94,7 +95,7 @@ export function StratForm({ initial, maps, places, players, onSubmit, onCancel }
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     if (roles.some((role) => role.steps.some((step) => parseClock(step.clock) === null))) {
-      setError('Write times as 0:35, or as seconds.')
+      setError(tr('Write times as 0:35, or as seconds.'))
       return
     }
     setSaving(true)
@@ -109,7 +110,7 @@ export function StratForm({ initial, maps, places, players, onSubmit, onCancel }
         })),
       })
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'failed to save the strat')
+      setError(err instanceof Error ? err.message : tr('failed to save the strat'))
       setSaving(false)
     }
   }
@@ -125,7 +126,7 @@ export function StratForm({ initial, maps, places, players, onSubmit, onCancel }
       <section className="space-y-3 card p-4">
         <div className="flex flex-wrap gap-3">
           <label className={`${LABEL} min-w-48 flex-1`}>
-            Name
+            {tr('Name')}
             <input
               required
               maxLength={80}
@@ -135,7 +136,7 @@ export function StratForm({ initial, maps, places, players, onSubmit, onCancel }
             />
           </label>
           <label className={LABEL}>
-            Map
+            {tr('Map')}
             <select value={strat.mapName} onChange={(event) => setStrat({ ...strat, mapName: event.target.value })} className={`${INPUT} mt-1 block`}>
               {maps.map((map) => (
                 <option key={map} value={map}>
@@ -145,7 +146,7 @@ export function StratForm({ initial, maps, places, players, onSubmit, onCancel }
             </select>
           </label>
           <label className={LABEL}>
-            Side
+            {tr('Side')}
             <select value={strat.side} onChange={(event) => setStrat({ ...strat, side: event.target.value as Side })} className={`${INPUT} mt-1 block`}>
               {Object.entries(SIDE_LABELS).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -155,7 +156,7 @@ export function StratForm({ initial, maps, places, players, onSubmit, onCancel }
             </select>
           </label>
           <label className={LABEL}>
-            Type
+            {tr('Type')}
             <select value={strat.type} onChange={(event) => setStrat({ ...strat, type: event.target.value as StratType })} className={`${INPUT} mt-1 block`}>
               {Object.entries(STRAT_TYPE_LABELS).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -165,9 +166,9 @@ export function StratForm({ initial, maps, places, players, onSubmit, onCancel }
             </select>
           </label>
           <label className={LABEL}>
-            Buy
+            {tr('Buy')}
             <select value={strat.buy} onChange={(event) => setStrat({ ...strat, buy: event.target.value as Buy | '' })} className={`${INPUT} mt-1 block`}>
-              <option value="">Any</option>
+              <option value="">{tr('Any')}</option>
               {Object.entries(BUY_LABELS).map(([value, label]) => (
                 <option key={value} value={value}>
                   {label}
@@ -177,7 +178,7 @@ export function StratForm({ initial, maps, places, players, onSubmit, onCancel }
           </label>
         </div>
         <label className={LABEL}>
-          The idea in one or two sentences
+          {tr('The idea in one or two sentences')}
           <textarea
             rows={2}
             maxLength={500}
@@ -187,7 +188,7 @@ export function StratForm({ initial, maps, places, players, onSubmit, onCancel }
           />
         </label>
         <label className={LABEL}>
-          How to beat it, if an opponent plays it
+          {tr('How to beat it, if an opponent plays it')}
           <textarea
             rows={2}
             maxLength={500}
@@ -200,28 +201,28 @@ export function StratForm({ initial, maps, places, players, onSubmit, onCancel }
 
       {roles.map((role, index) => (
         <fieldset key={index} className="space-y-3 card p-4">
-          <legend className="px-1 text-sm font-medium text-ink">Player {index + 1}</legend>
+          <legend className="px-1 text-sm font-medium text-ink">{tr('Player {index}', { index: index + 1 })}</legend>
           <div className="flex flex-wrap gap-3">
             <label className={LABEL}>
-              Player
+              {tr('Player')}
               <select value={role.playerId} onChange={(event) => changeRole(index, { playerId: event.target.value })} className={`${INPUT} mt-1 block`}>
-                <option value="">Not decided</option>
+                <option value="">{tr('Not decided')}</option>
                 {players.map((player) => (
                   <option key={player.playerId} value={player.playerId}>
                     {player.name}
                   </option>
                 ))}
                 {role.playerId && !players.some((player) => player.playerId === role.playerId) && (
-                  <option value={role.playerId}>No longer in the roster</option>
+                  <option value={role.playerId}>{tr('No longer in the roster')}</option>
                 )}
               </select>
             </label>
             <label className={LABEL}>
-              Role
+              {tr('Role')}
               <input maxLength={80} value={role.name} onChange={(event) => changeRole(index, { name: event.target.value })} className={`${INPUT} mt-1 block w-36`} />
             </label>
             <label className={LABEL}>
-              Zone
+              {tr('Zone')}
               <input
                 list={listId}
                 maxLength={64}
@@ -231,7 +232,7 @@ export function StratForm({ initial, maps, places, players, onSubmit, onCancel }
               />
             </label>
             <label className={`${LABEL} min-w-48 flex-1`}>
-              What to do
+              {tr('What to do')}
               <input maxLength={500} value={role.task} onChange={(event) => changeRole(index, { task: event.target.value })} className={`${INPUT} mt-1 block w-full`} />
             </label>
           </div>
@@ -256,10 +257,10 @@ export function StratForm({ initial, maps, places, players, onSubmit, onCancel }
               }}
               className="underline disabled:opacity-40"
             >
-              Add a step
+              {tr('Add a step')}
             </button>
             <button type="button" onClick={() => setRoles(roles.filter((_, position) => position !== index))} className="underline">
-              Remove this player
+              {tr('Remove this player')}
             </button>
           </div>
         </fieldset>
@@ -267,17 +268,17 @@ export function StratForm({ initial, maps, places, players, onSubmit, onCancel }
 
       {roles.length < STRAT_PLAYERS && (
         <button type="button" onClick={() => setRoles([...roles, toEdited(emptyRole())])} className="text-sm text-body underline">
-          Add a player
+          {tr('Add a player')}
         </button>
       )}
 
       {error && <p className="text-sm text-bad">{error}</p>}
       <div className="flex gap-3">
         <button type="submit" disabled={saving} className="btn btn-primary">
-          Save the strat
+          {tr('Save the strat')}
         </button>
         <button type="button" onClick={onCancel} className="px-2 text-sm text-body">
-          Cancel
+          {tr('Cancel')}
         </button>
       </div>
     </form>

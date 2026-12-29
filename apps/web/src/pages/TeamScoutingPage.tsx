@@ -13,12 +13,13 @@ import { quizPath } from '../lib/quiz'
 import { useMatchFilter } from '../lib/matchFilter'
 import { formatMapName } from '../lib/rounds'
 import type { PlayerHabits, MapScouting, Team, TeamScouting } from '../types'
+import { percent, tr } from '../lib/i18n'
 
 const KEY_PLAYERS = 5
 
 const TENDENCY_LABELS: Record<MapScouting['tendency'], string> = {
-  preferred: 'Often played',
-  avoided: 'Avoided, likely ban',
+  preferred: tr('Often played'),
+  avoided: tr('Avoided, likely ban'),
   neutral: '',
   unknown: '',
 }
@@ -32,9 +33,9 @@ const TENDENCY_STYLES: Record<MapScouting['tendency'], string> = {
 
 function formatWins(map: MapScouting | undefined): string {
   if (!map || map.matches === 0) {
-    return 'Never played'
+    return tr('Never played')
   }
-  return `${map.wins} of ${map.matches} won`
+  return tr('{wins} of {matches} won', { wins: map.wins, matches: map.matches })
 }
 
 function TeamScoutingPage() {
@@ -54,7 +55,7 @@ function TeamScoutingPage() {
     let cancelled = false
     const fail = (err: unknown) => {
       if (!cancelled) {
-        setError(err instanceof Error ? err.message : 'failed to load scouting')
+        setError(err instanceof Error ? err.message : tr('failed to load scouting'))
       }
     }
 
@@ -102,7 +103,7 @@ function TeamScoutingPage() {
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'failed to load your team')
+          setError(err instanceof Error ? err.message : tr('failed to load your team'))
         }
       })
     return () => {
@@ -114,7 +115,7 @@ function TeamScoutingPage() {
     return <PageError message={error} />
   }
   if (!scouting) {
-    return <PageLoading label="Loading scouting" />
+    return <PageLoading label={tr('Loading scouting')} />
   }
 
   return (
@@ -122,11 +123,11 @@ function TeamScoutingPage() {
       <div className="mx-auto max-w-5xl space-y-6">
         <header>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h1>Preparing for {scouting.name}</h1>
+            <h1>{tr('Preparing for {name}', { name: scouting.name })}</h1>
             <MatchTypeFilter value={types} onChange={setTypes} />
           </div>
           <p className="text-sm text-muted">
-            Based on {scouting.matches} matches on the active map pool.
+            {tr('Based on {matches} matches on the active map pool.', { matches: scouting.matches })}
           </p>
         </header>
 
@@ -134,9 +135,9 @@ function TeamScoutingPage() {
 
         {!scouting.reliable && (
           <p className="rounded-lg border border-warn-line bg-warn-soft p-4 text-sm text-warn">
-            Too few matches to call tendencies. Upload more demos of this team from the{' '}
+            {tr('Too few matches to call tendencies. Upload more demos of this team from the')}
             <Link to="/demos" className="underline">
-              demos page
+              {tr('demos page')}
             </Link>
             .
           </p>
@@ -145,19 +146,19 @@ function TeamScoutingPage() {
         <section className="overflow-x-auto card">
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-4 py-3">
             <div>
-              <h2 className="block-title">Maps</h2>
+              <h2 className="block-title">{tr('Maps')}</h2>
               <p className="text-xs text-muted">
-                Demos do not record vetoes: picks are estimated from how often each map was played and won. Open a map for its dossier, or its openings to see what they do step by step.
+                {tr('Demos do not record vetoes: picks are estimated from how often each map was played and won. Open a map for its dossier, or its openings to see what they do step by step.')}
               </p>
             </div>
             <label className="text-sm text-body">
-              Your team
+              {tr('Your team')}
               <select
                 value={ownTeamId}
                 onChange={(event) => setOwnTeamId(event.target.value)}
                 className="ml-2 field"
               >
-                <option value="">None</option>
+                <option value="">{tr('None')}</option>
                 {teams.map((team) => (
                   <option key={team.id} value={team.id}>
                     {team.name}
@@ -169,11 +170,11 @@ function TeamScoutingPage() {
           <table className="w-full text-left text-sm">
             <thead className="border-b border-line text-muted">
               <tr>
-                <th className="px-4 py-2 font-medium">Map</th>
-                <th className="px-4 py-2 font-medium">Pick estimate</th>
+                <th className="px-4 py-2 font-medium">{tr('Map')}</th>
+                <th className="px-4 py-2 font-medium">{tr('Pick estimate')}</th>
                 <th className="px-4 py-2 font-medium">{scouting.name}</th>
                 {ownScouting && <th className="px-4 py-2 font-medium">{ownScouting.name}</th>}
-                <th className="px-4 py-2 font-medium">Tendency</th>
+                <th className="px-4 py-2 font-medium">{tr('Tendency')}</th>
               </tr>
             </thead>
             <tbody className="text-body">
@@ -187,23 +188,23 @@ function TeamScoutingPage() {
                           {formatMapName(map.mapName)}
                         </Link>
                         <Link to={`/teams/${scouting.id}/openings/${map.mapName}`} className="ml-3 text-xs text-muted underline">
-                          Openings
+                          {tr('Openings')}
                         </Link>
                         <Link to={`/teams/${scouting.id}/duels/${map.mapName}`} className="ml-3 text-xs text-muted underline">
-                          Duels
+                          {tr('Duels')}
                         </Link>
                         <Link to={`/teams/${scouting.id}/grenades/${map.mapName}`} className="ml-3 text-xs text-muted underline">
-                          Grenades
+                          {tr('Grenades')}
                         </Link>
                         <Link to={quizPath(scouting.id, map.mapName)} className="ml-3 text-xs text-muted underline">
-                          Quiz
+                          {tr('Quiz')}
                         </Link>
                       </>
                     ) : (
                       formatMapName(map.mapName)
                     )}
                   </td>
-                  <td className="px-4 py-2">{map.pickProbability.toFixed(0)}%</td>
+                  <td className="px-4 py-2">{percent(map.pickProbability)}</td>
                   <td className="px-4 py-2">{formatWins(map)}</td>
                   {ownScouting && (
                     <td className="px-4 py-2">{formatWins(ownScouting.maps.find((own) => own.mapName === map.mapName))}</td>
@@ -222,14 +223,14 @@ function TeamScoutingPage() {
         <ChangesPanel teamId={scouting.id} query={anyDateQuery} />
 
         <section className="card">
-          <h2 className="border-b border-line px-4 py-3 block-title">Players to watch</h2>
+          <h2 className="border-b border-line px-4 py-3 block-title">{tr('Players to watch')}</h2>
           {scouting.players.length === 0 && (
             <p className="px-4 py-3 text-sm text-body">
-              No demo of this team yet. Send some from the{' '}
+              {tr('No demo of this team yet. Send some from the')}
               <Link to="/demos" className="underline">
-                demos page
+                {tr('demos page')}
               </Link>
-              : with at least 3 of its players in the roster, it is recognised by itself.
+              {tr(': with at least 3 of its players in the roster, it is recognised by itself.')}
             </p>
           )}
           <ul>
@@ -240,7 +241,7 @@ function TeamScoutingPage() {
                     {player.playerName}
                   </Link>
                   <span>
-                    {player.metrics.adr.toFixed(0)} ADR, {player.metrics.kpr.toFixed(2)} KPR
+                    {tr('{adr} ADR, {kpr} KPR', { adr: player.metrics.adr.toFixed(0), kpr: player.metrics.kpr.toFixed(2) })}
                   </span>
                 </div>
                 {habits[player.playerId] && <HabitVerdictList verdicts={habits[player.playerId].overall} rounds={habits[player.playerId].rounds} />}

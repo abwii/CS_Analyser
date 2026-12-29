@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { fetchTeamwork } from '../api/teams'
-import { SIDE_LABELS, formatMapName, formatRounds } from '../lib/rounds'
+import { SIDE_LABELS, formatMapName, formatMatches, formatRounds } from '../lib/rounds'
 import { MEASURES, percentOf } from '../lib/teamwork'
 import type { Side, TeamMeasure, TeamResults, Teamwork } from '../types'
 import { ShareFigure, TimingFigure } from './RoundFigure'
 import type { ShowRounds } from './RoundFigure'
 import { RoundsDialog } from './RoundsDialog'
+import { percent, tr } from '../lib/i18n'
 
 const HEADING = 'block-title'
 const LINK = 'underline decoration-slate-300 underline-offset-2 hover:decoration-slate-900'
@@ -18,12 +19,12 @@ function Highlight({ measure, good, onShow }: { measure: TeamMeasure; good: bool
     <li className={`rounded border p-3 text-sm ${good ? 'border-good-line bg-good-soft text-good' : 'border-bad-line bg-bad-soft text-bad'}`}>
       <p className="font-medium">{text}</p>
       <p>
-        {percentOf(measure)}% ({measure.count} of {measure.of}), usually {measure.usual}%
-        {!measure.sure && <span className="opacity-70">, to confirm with more rounds</span>}
+        {tr('{measure}% ({count} of {of}), usually {usual}%', { measure: percentOf(measure), count: measure.count, of: measure.of, usual: measure.usual })}
+        {!measure.sure && <span className="opacity-70">{tr(', to confirm with more rounds')}</span>}
       </p>
       {rounds.length > 0 && (
         <button type="button" onClick={() => onShow(text, rounds)} className="underline">
-          Watch {formatRounds(rounds.length)}
+          {tr('Watch {rounds}', { rounds: formatRounds(rounds.length) })}
         </button>
       )}
     </li>
@@ -50,7 +51,7 @@ function Results({ title, results, onShow }: { title: string; results: TeamResul
                     result && (
                       <span key={side}>
                         {SIDE_LABELS[side]}{' '}
-                        <ShareFigure share={result.won} title={`${name}, ${SIDE_LABELS[side]}, won`} onShow={onShow} />
+                        <ShareFigure share={result.won} title={tr('{name}, {side}, won', { name, side: SIDE_LABELS[side] })} onShow={onShow} />
                       </span>
                     )
                   )
@@ -91,7 +92,7 @@ export function TeamworkPanel({ teamId, query }: { teamId: string; query: string
           setError(null)
         }
       },
-      (err: unknown) => !cancelled && setError(err instanceof Error ? err.message : 'failed to measure the team'),
+      (err: unknown) => !cancelled && setError(err instanceof Error ? err.message : tr('failed to measure the team')),
     )
     return () => {
       cancelled = true
@@ -102,12 +103,12 @@ export function TeamworkPanel({ teamId, query }: { teamId: string; query: string
     return <p className="text-sm text-bad">{error}</p>
   }
   if (!report) {
-    return <p className="text-sm text-muted">Measuring how the team plays together</p>
+    return <p className="text-sm text-muted">{tr('Measuring how the team plays together')}</p>
   }
   if (report.rounds.length === 0) {
     return (
       <p className="rounded-lg border border-warn-line bg-warn-soft p-4 text-sm text-warn">
-        No round to measure how the team plays together. Reprocess its demos if they were added before rounds were recorded.
+        {tr('No round to measure how the team plays together. Reprocess its demos if they were added before rounds were recorded.')}
       </p>
     )
   }
@@ -119,17 +120,17 @@ export function TeamworkPanel({ teamId, query }: { teamId: string; query: string
   return (
     <>
       <Card
-        title="Playing together"
-        note={`Last ${report.matches} ${report.matches === 1 ? 'match' : 'matches'}, ${formatRounds(report.rounds.length)}. Compared with what teams usually get, measured on real matches.`}
+        title={tr('Playing together')}
+        note={tr('{matches}, {rounds}. Compared with what teams usually get, measured on real matches.', { matches: formatMatches(report.matches), rounds: formatRounds(report.rounds.length) })}
       >
         <div className="grid gap-4 p-4 sm:grid-cols-2">
           {[
-            { title: 'Strengths', measures: pick(report.strengths), good: true },
-            { title: 'To work on', measures: pick(report.weaknesses), good: false },
+            { title: tr('Strengths'), measures: pick(report.strengths), good: true },
+            { title: tr('To work on'), measures: pick(report.weaknesses), good: false },
           ].map(({ title, measures, good }) => (
             <div key={title} className="space-y-2">
               <h3 className="text-sm font-medium text-ink">{title}</h3>
-              {measures.length === 0 && <p className="text-sm text-muted">Nothing yet. Each measure takes at least {report.minSample} rounds.</p>}
+              {measures.length === 0 && <p className="text-sm text-muted">{tr('Nothing yet. Each measure takes at least {minSample} rounds.', { minSample: report.minSample })}</p>}
               <ul className="space-y-2">
                 {measures.map((measure) => (
                   <Highlight key={measure.id} measure={measure} good={good} onShow={show} />
@@ -139,12 +140,12 @@ export function TeamworkPanel({ teamId, query }: { teamId: string; query: string
           ))}
         </div>
         <details className="border-t border-line">
-          <summary className="cursor-pointer px-4 py-3 text-sm text-body">Every measure</summary>
+          <summary className="cursor-pointer px-4 py-3 text-sm text-body">{tr('Every measure')}</summary>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm text-body">
               <thead className="border-y border-line text-muted">
                 <tr>
-                  {['Measure', 'Team', 'Usual', 'Rounds'].map((heading) => (
+                  {[tr('Measure'), tr('Team'), tr('Usual'), tr('Rounds')].map((heading) => (
                     <th key={heading} className="px-4 py-2 font-medium">
                       {heading}
                     </th>
@@ -160,19 +161,18 @@ export function TeamworkPanel({ teamId, query }: { teamId: string; query: string
                         <span className="text-ink">{label}</span> <span className="block text-xs text-muted">{help}</span>
                       </td>
                       <td className="px-4 py-2 whitespace-nowrap">
-                        {measure.of >= report.minSample && <span className="font-medium text-ink">{percentOf(measure)}% </span>}({measure.count} of{' '}
-                        {measure.of})
+                        {measure.of >= report.minSample && <span className="font-medium text-ink">{percent(percentOf(measure))} </span>}{tr('({count} of {of})', { count: measure.count, of: measure.of })}
                       </td>
-                      <td className="px-4 py-2">{measure.usual}%</td>
+                      <td className="px-4 py-2">{percent(measure.usual)}</td>
                       <td className="space-x-3 px-4 py-2 whitespace-nowrap">
                         {measure.good.length > 0 && (
                           <button type="button" className={LINK} onClick={() => show(good, measure.good)}>
-                            Good ({measure.good.length})
+                            {tr('Good ({count})', { count: measure.good.length })}
                           </button>
                         )}
                         {measure.bad.length > 0 && (
                           <button type="button" className={LINK} onClick={() => show(bad, measure.bad)}>
-                            Bad ({measure.bad.length})
+                            {tr('Bad ({count})', { count: measure.bad.length })}
                           </button>
                         )}
                       </td>
@@ -184,18 +184,18 @@ export function TeamworkPanel({ teamId, query }: { teamId: string; query: string
           </div>
           <p className="flex flex-wrap gap-x-6 gap-y-1 border-t border-line px-4 py-3 text-sm text-body">
             <span>
-              Time to trade: <TimingFigure timing={report.tradeDelay} title="Traded deaths" onShow={show} format={(seconds) => `${seconds.toFixed(1)} s`} />
+              {tr('Time to trade:')}{' '}<TimingFigure timing={report.tradeDelay} title={tr('Traded deaths')} onShow={show} format={(seconds) => `${seconds.toFixed(1)} s`} />
             </span>
             <span>
-              Closest teammate at a death: <TimingFigure timing={report.distance} title="Deaths" onShow={show} format={(metres) => `${Math.round(metres)} m`} />
+              {tr('Closest teammate at a death:')}{' '}<TimingFigure timing={report.distance} title={tr('Deaths')} onShow={show} format={(metres) => `${Math.round(metres)} m`} />
             </span>
           </p>
         </details>
       </Card>
 
-      <Card title="Results" note="Rounds won by map and side, then by strat of the book when it is recognised.">
-        <Results title="Maps" results={report.maps} onShow={show} />
-        {report.strats.length > 0 && <Results title="Strats" results={report.strats} onShow={show} />}
+      <Card title={tr('Results')} note={tr('Rounds won by map and side, then by strat of the book when it is recognised.')}>
+        <Results title={tr('Maps')} results={report.maps} onShow={show} />
+        {report.strats.length > 0 && <Results title={tr('Strats')} results={report.strats} onShow={show} />}
       </Card>
 
       {shown && <RoundsDialog title={shown.title} rounds={shown.rounds.map((position) => report.rounds[position])} onClose={() => setShown(null)} />}

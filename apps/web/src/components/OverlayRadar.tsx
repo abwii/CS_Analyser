@@ -6,6 +6,7 @@ import { GRENADE_COLORS, GRENADE_RADIUS, RADAR_SIZE, drawMap, useImage } from '.
 import type { MapLevel, MapView } from '../lib/radarCanvas'
 import type { GrenadeState } from '../lib/replay'
 import { formatClock } from '../lib/rounds'
+import { getLocale, tr } from '../lib/i18n'
 
 const SIZE = { width: RADAR_SIZE, height: RADAR_SIZE }
 /** How far from a dot, in screen pixels, it still answers to the pointer. */
@@ -146,7 +147,7 @@ export function OverlayRadar({ points, grenades, view, level, marks, names, dens
         width={RADAR_SIZE}
         height={RADAR_SIZE}
         role="img"
-        aria-label={`${visible.length} positions${level.name ? `, ${level.name.toLowerCase()}` : ''}. The list of rounds opens each of them.`}
+        aria-label={tr('{count} positions. The list of rounds opens each of them.', { count: visible.length }) + (level.name && ` (${level.name})`)}
         onPointerMove={(event) => hover(pointNear(event))}
         onPointerLeave={() => hover(null)}
         onClick={(event) => {
@@ -166,9 +167,8 @@ export function OverlayRadar({ points, grenades, view, level, marks, names, dens
             transform: `translate(${near.x > 0.6 ? 'calc(-100% - 12px)' : '12px'}, -50%)`,
           }}
         >
-          <strong className="font-medium text-ink">{names[near.point.steamid]}</strong>, round {near.point.round.round} of{' '}
-          {new Date(near.point.round.demo.playedAt).toLocaleDateString()}
-          <span className="block text-muted">Click to watch from {formatClock(seconds)}</span>
+          <strong className="font-medium text-ink">{names[near.point.steamid]}</strong>{tr(', round {round} of {date}', { round: near.point.round.round, date: new Date(near.point.round.demo.playedAt).toLocaleDateString(getLocale()) })}
+          <span className="block text-muted">{tr('Click to watch from {time}', { time: formatClock(seconds) })}</span>
         </p>
       )}
     </div>

@@ -4,6 +4,7 @@ import { createInvite, fetchTeamMembers, removeMember, setMemberRole } from '../
 import { getSteamId, isAdmin } from '../lib/auth'
 import { canManage, ROLE_LABELS, TEAM_ROLES } from '../lib/teamRoles'
 import type { Team, TeamMember, TeamRole } from '../types'
+import { tr } from '../lib/i18n'
 
 /** Who can open a team, and the links to invite others. */
 export function TeamMembersPanel({ team }: { team: Team }) {
@@ -18,7 +19,7 @@ export function TeamMembersPanel({ team }: { team: Team }) {
   const manages = canManage(team.role)
   const roles = TEAM_ROLES.filter((role) => role !== 'captain' || team.role === 'captain')
 
-  const fail = (err: unknown) => setError(err instanceof Error ? err.message : 'something went wrong')
+  const fail = (err: unknown) => setError(err instanceof Error ? err.message : tr('something went wrong'))
 
   const load = useCallback(() => {
     fetchTeamMembers(team.id)
@@ -42,11 +43,11 @@ export function TeamMembersPanel({ team }: { team: Team }) {
     navigator.clipboard
       .writeText(inviteUrl)
       .then(() => setCopied(true))
-      .catch(() => setError('could not copy, select the link and copy it manually'))
+      .catch(() => setError(tr('could not copy, select the link and copy it manually')))
   }
 
   function handleRemove(member: TeamMember, leaving: boolean) {
-    const question = leaving ? `Leave ${team.name}?` : `Remove ${member.name || member.playerId} from ${team.name}?`
+    const question = leaving ? tr('Leave {team}?', { team: team.name }) : tr('Remove {name} from {team}?', { name: member.name || member.playerId, team: team.name })
     if (!window.confirm(question)) {
       return
     }
@@ -64,10 +65,9 @@ export function TeamMembersPanel({ team }: { team: Team }) {
   return (
     <section className="card">
       <div className="border-b border-line px-4 py-3">
-        <h2 className="block-title">Members</h2>
+        <h2 className="block-title">{tr('Members')}</h2>
         <p className="text-xs text-muted">
-          Captains and coaches manage demos, opponents and members. Players can read everything. People without access are only
-          used to recognise the team in demos.
+          {tr('Captains and coaches manage demos, opponents and members. Players can read everything. People without access are only used to recognise the team in demos.')}
         </p>
       </div>
 
@@ -85,7 +85,7 @@ export function TeamMembersPanel({ team }: { team: Team }) {
               <span className="flex items-center gap-3 text-body">
                 {editable ? (
                   <select
-                    aria-label={`Role of ${member.name || member.playerId}`}
+                    aria-label={tr('Role of {name}', { name: member.name || member.playerId })}
                     value={member.role ?? ''}
                     onChange={(event) => setMemberRole(team.id, member.playerId, event.target.value as TeamRole).then(load).catch(fail)}
                     className="field field-sm"
@@ -97,11 +97,11 @@ export function TeamMembersPanel({ team }: { team: Team }) {
                     ))}
                   </select>
                 ) : (
-                  <span className="text-xs">{member.role ? ROLE_LABELS[member.role] : 'No access'}</span>
+                  <span className="text-xs">{member.role ? ROLE_LABELS[member.role] : tr('No access')}</span>
                 )}
                 {member.role && (editable || self) && (
                   <button type="button" onClick={() => handleRemove(member, self)} className="text-xs text-bad underline">
-                    {self ? 'Leave' : 'Remove'}
+                    {self ? tr('Leave') : tr('Remove')}
                   </button>
                 )}
               </span>
@@ -114,7 +114,7 @@ export function TeamMembersPanel({ team }: { team: Team }) {
         <div className="space-y-2 border-t border-line px-4 py-3 text-sm text-body">
           <div className="flex flex-wrap items-center gap-2">
             <label>
-              Invite as
+              {tr('Invite as')}
               <select
                 value={inviteRole}
                 onChange={(event) => {
@@ -131,7 +131,7 @@ export function TeamMembersPanel({ team }: { team: Team }) {
               </select>
             </label>
             <button type="button" onClick={handleInvite} className="btn btn-primary">
-              Create a link
+              {tr('Create a link')}
             </button>
           </div>
           {inviteUrl && (
@@ -139,17 +139,17 @@ export function TeamMembersPanel({ team }: { team: Team }) {
               <div className="flex gap-2">
                 <input
                   readOnly
-                  aria-label="Invitation link"
+                  aria-label={tr('Invitation link')}
                   value={inviteUrl}
                   onFocus={(event) => event.target.select()}
                   className="flex-1 field field-sm"
                 />
                 <button type="button" onClick={handleCopy} className="btn btn-sm">
-                  {copied ? 'Copied' : 'Copy'}
+                  {copied ? tr('Copied') : tr('Copy')}
                 </button>
               </div>
               <p className="text-xs text-muted">
-                Anyone who opens this link within 7 days and signs in with Steam joins the team. Send it to your team only.
+                {tr('Anyone who opens this link within 7 days and signs in with Steam joins the team. Send it to your team only.')}
               </p>
             </>
           )}

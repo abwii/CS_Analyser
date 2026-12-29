@@ -1,18 +1,19 @@
 import type { FoundLineup, GrenadeKind, GrenadeLineup, GrenadeTarget, Point3D, Side, StratInput, StratStep, ThrowInfo } from '../types'
 import { GRENADE_LABELS, formatCallout } from './rounds'
 import { MAX_STEPS } from './strats'
+import { tr } from './i18n'
 
 const STYLE_LABELS: Record<ThrowInfo['style'], string> = {
-  stand: 'Standing throw',
-  run: 'Throw while running',
-  jump: 'Jump throw',
-  run_jump: 'Running jump throw',
+  stand: tr('Standing throw'),
+  run: tr('Throw while running'),
+  jump: tr('Jump throw'),
+  run_jump: tr('Running jump throw'),
 }
-const BUTTON_LABELS: Record<ThrowInfo['strength'], string> = { '': '', full: 'left click', medium: 'both clicks', light: 'right click' }
+const BUTTON_LABELS: Record<ThrowInfo['strength'], string> = { '': '', full: tr('left click'), medium: tr('both clicks'), light: tr('right click') }
 
 /** Such as "Jump throw, left click, crouched". */
 export function describeThrow(lineup: ThrowInfo): string {
-  return [STYLE_LABELS[lineup.style], BUTTON_LABELS[lineup.strength], lineup.crouched && 'crouched'].filter(Boolean).join(', ')
+  return [STYLE_LABELS[lineup.style], BUTTON_LABELS[lineup.strength], lineup.crouched && tr('crouched')].filter(Boolean).join(', ')
 }
 
 export function consoleCommand({ from, pitch, yaw }: Pick<ThrowInfo, 'pitch' | 'yaw'> & { from: Point3D }): string {
@@ -22,8 +23,8 @@ export function consoleCommand({ from, pitch, yaw }: Pick<ThrowInfo, 'pitch' | '
 
 /** Such as "Smoke Window from T Spawn". */
 export function lineupName(lineup: Pick<GrenadeLineup, 'kind' | 'landedCallout' | 'fromCallout'>): string {
-  const from = lineup.fromCallout && ` from ${formatCallout(lineup.fromCallout)}`
-  return `${GRENADE_LABELS[lineup.kind]} ${lineup.landedCallout ? formatCallout(lineup.landedCallout) : 'on an unnamed place'}${from}`
+  const from = lineup.fromCallout && tr(' from {place}', { place: formatCallout(lineup.fromCallout) })
+  return `${GRENADE_LABELS[lineup.kind]} ${lineup.landedCallout ? formatCallout(lineup.landedCallout) : tr('on an unnamed place')}${from}`
 }
 
 export interface GrenadeFilters {
@@ -67,7 +68,7 @@ export function stepOf(lineup: GrenadeLineup, seconds: number): StratStep {
   return {
     seconds,
     kind: lineup.kind,
-    place: lineup.landedCallout || 'Unnamed place',
+    place: lineup.landedCallout || tr('Unnamed place'),
     from: lineup.from,
     to: lineup.landed,
     throw: { style, strength, crouched, steady, pitch, yaw },

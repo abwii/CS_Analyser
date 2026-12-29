@@ -2,6 +2,7 @@ import { expect, test as base } from '@playwright/test'
 import type { Page, Request } from '@playwright/test'
 import { HOME } from './data.ts'
 import { ADMIN, steamToken } from './environment.ts'
+import type { Viewer } from './routes.ts'
 
 export const PHONE = { width: 375, height: 812 }
 export const COMPUTER = { width: 1200, height: 800 }
@@ -41,6 +42,16 @@ export async function signInAsAdmin(page: Page) {
   await expect(page.getByRole('heading', { name: 'Admin console' })).toBeVisible()
 }
 
+export async function signInAs(page: Page, viewer: Viewer) {
+  if (viewer === 'captain') {
+    await signInAsCaptain(page)
+  } else if (viewer === 'admin') {
+    await signInAsAdmin(page)
+  } else {
+    await page.goto('/')
+  }
+}
+
 /** Waits until everything the page asks for has arrived. */
 export async function settled(page: Page) {
   await expect(page.locator('h1')).toBeVisible()
@@ -52,7 +63,7 @@ export async function settled(page: Page) {
     await page.waitForTimeout(100)
   }
   await expect(page.locator('.animate-pulse')).toHaveCount(0)
-  await expect(page.getByText('This page could not be shown')).toHaveCount(0)
+  await expect(page.getByText(/This page could not be shown|Cette page n'a pas pu être affichée/)).toHaveCount(0)
 }
 
 /** Nothing may go past the right edge: the whole page would slide sideways. */

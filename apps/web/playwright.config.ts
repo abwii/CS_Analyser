@@ -14,6 +14,8 @@ export default defineConfig({
   maxFailures: process.env.CI ? 8 : 0,
   use: {
     baseURL: SITE_URL,
+    // The journeys read the English site.
+    locale: 'en-US',
     // The one already on the computer, here and in the CI.
     channel: process.env.E2E_BROWSER ?? 'chrome',
     screenshot: 'only-on-failure',

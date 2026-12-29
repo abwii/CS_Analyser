@@ -1,5 +1,7 @@
 import type { RecognisedRound, StratCheckpoint, StratReason } from '../types'
 import { GRENADE_LABELS, formatCallout, formatClock } from './rounds'
+import { formatRounds } from './rounds'
+import { tr, trCount } from './i18n'
 
 /** What can be said at this instant: later in the round, more is known. */
 export function checkpointAt(round: RecognisedRound, seconds: number, end: number): StratCheckpoint | null {
@@ -10,11 +12,11 @@ export function checkpointAt(round: RecognisedRound, seconds: number, end: numbe
 export function describeReason(reason: StratReason): string {
   const zone = formatCallout(reason.zone)
   if (reason.kind === 'zone') {
-    return `${reason.players} ${reason.players === 1 ? 'player' : 'players'} around ${zone}`
+    return trCount(reason.players, '1 player around {zone}', '{count} players around {zone}', { zone })
   }
-  const what = reason.kind === 'fight' ? `Duel at ${zone}` : `${GRENADE_LABELS[reason.kind]} on ${zone}`
+  const what = reason.kind === 'fight' ? tr('Duel at {zone}', { zone }) : tr('{grenade} on {zone}', { grenade: GRENADE_LABELS[reason.kind], zone })
   const [here, there] = [formatClock(reason.seconds), formatClock(reason.otherSeconds)]
-  return here === there ? `${what} at ${here}` : `${what} at ${here}, ${there} in the book`
+  return here === there ? tr('{what} at {here}', { what, here }) : tr('{what} at {here}, {there} in the book', { what, here, there })
 }
 
 /** How often the application is right, in words. Empty while nobody checked a round. */
@@ -22,10 +24,10 @@ export function describeAccuracy({ checked, named, right }: { checked: number; n
   if (checked === 0) {
     return ''
   }
-  const rounds = `${checked} ${checked === 1 ? 'round' : 'rounds'} checked by your team`
+  const rounds = tr('{rounds} checked by your team', { rounds: formatRounds(checked) })
   if (named === 0) {
-    return `On ${rounds}, it preferred not to name any strat.`
+    return tr('On {rounds}, it preferred not to name any strat.', { rounds })
   }
-  const share = named >= 10 ? `, right ${Math.round((100 * right) / named)}% of the time` : ''
-  return `On ${rounds}, it named ${named} and got ${right} right${share}.`
+  const share = named >= 10 ? tr(', right {percent}% of the time', { percent: Math.round((100 * right) / named) }) : ''
+  return tr('On {rounds}, it named {named} and got {right} right{share}.', { rounds, named, right, share })
 }

@@ -1,4 +1,5 @@
 import { getSessionToken } from '../lib/auth'
+import { tr, trRefusal } from '../lib/i18n'
 
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? ''
 
@@ -15,7 +16,7 @@ async function ensureOk(response: Response, path: string): Promise<void> {
     return
   }
   const body = (await response.text().catch(() => '')).trim()
-  throw new Error(body || `request to ${path} failed with status ${response.status}`)
+  throw new Error(trRefusal(body) || tr('request to {path} failed with status {status}', { path, status: response.status }))
 }
 
 export async function apiGet<T>(path: string, token?: string | null): Promise<T> {

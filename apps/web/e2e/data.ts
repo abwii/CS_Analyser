@@ -6,11 +6,15 @@ import { gzipSync } from 'node:zlib'
  */
 export const HOME = ['76561190000000101', '76561190000000102', '76561190000000103', '76561190000000104', '76561190000000105']
 export const RIVALS = ['76561190000000201', '76561190000000202', '76561190000000203', '76561190000000204', '76561190000000205']
+export const SEASON = { competition: 'A league with a long name', name: 'Season 1' }
+export const NOTE = 'Look at the timing of this peek'
+export const PRACTICE = { goal: 'Trade the first death', title: 'Opening duels', detail: 'In pairs' }
+export const GRENADE = { name: 'A grenade with a name that says everything', note: 'Aim at the corner' }
 export const TEAM_NAMES = { home: 'The Quite Long Name Of A Home Team', rivals: 'Rivals With A Rather Long Name Too' }
 
 // Steam allows 32 characters, and nothing forces a space in them.
 const NICKNAMES = ['ThirtyTwoCharactersWithoutSpaces', 'Ace', 'A name with several short words', 'Echo', 'WWWWWWWWWWWWWWWW']
-const nameOf = (id: string) => (HOME.includes(id) ? NICKNAMES[HOME.indexOf(id)] : `Rival ${RIVALS.indexOf(id) + 1}`)
+export const nameOf = (id: string) => (HOME.includes(id) ? NICKNAMES[HOME.indexOf(id)] : `Rival ${RIVALS.indexOf(id) + 1}`)
 
 interface Spot {
   callout: string

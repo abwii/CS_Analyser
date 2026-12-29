@@ -1,5 +1,6 @@
 import { formatClock, formatRounds } from '../lib/rounds'
 import type { RoundShare, RoundTiming } from '../types'
+import { percent, tr } from '../lib/i18n'
 
 /** Opens the rounds behind a figure, given by their position in the list, and the moment to watch in them. */
 export type ShowRounds = (title: string, rounds: number[], seconds?: number) => void
@@ -16,19 +17,19 @@ interface ShareFigureProps {
 
 /** A percentage with its sample. Under the minimum sample, only the count. */
 export function ShareFigure({ share, title, seconds, onShow }: ShareFigureProps) {
-  const count = `${share.rounds.length} of ${share.of}`
+  const count = tr('{count} of {of}', { count: share.rounds.length, of: share.of })
   if (share.rounds.length === 0) {
     return <span className="whitespace-nowrap text-muted">{share.percent === null ? count : `0% (${count})`}</span>
   }
   return (
     <button type="button" onClick={() => onShow(title, share.rounds, seconds)} className={BUTTON}>
       {share.percent === null ? (
-        <span className="text-muted" title="Too few rounds to conclude">
+        <span className="text-muted" title={tr('Too few rounds to conclude')}>
           {count}
         </span>
       ) : (
         <>
-          <span className="font-medium text-ink">{share.percent}%</span> <span className="text-muted">({count})</span>
+          <span className="font-medium text-ink">{percent(share.percent)}</span> <span className="text-muted">({count})</span>
         </>
       )}
     </button>
@@ -46,20 +47,20 @@ interface TimingFigureProps {
 /** The usual moment, with the range half of the rounds fall in. */
 export function TimingFigure({ timing, title, onShow, format = formatClock }: TimingFigureProps) {
   if (timing.rounds.length === 0) {
-    return <span className="text-muted">Never</span>
+    return <span className="text-muted">{tr('Never')}</span>
   }
   const { earlySeconds: early, medianSeconds: median, lateSeconds: late } = timing
   return (
     <button type="button" onClick={() => onShow(title, timing.rounds)} className={BUTTON}>
       {early === null || median === null || late === null ? (
-        <span className="text-muted" title="Too few rounds to conclude">
+        <span className="text-muted" title={tr('Too few rounds to conclude')}>
           {formatRounds(timing.rounds.length)}
         </span>
       ) : (
         <>
           <span className="font-medium text-ink">{format(median)}</span>{' '}
           <span className="text-muted">
-            ({format(early)} to {format(late)}, {formatRounds(timing.rounds.length)})
+            {tr('({early} to {late}, {rounds})', { early: format(early), late: format(late), rounds: formatRounds(timing.rounds.length) })}
           </span>
         </>
       )}

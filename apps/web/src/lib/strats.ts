@@ -1,17 +1,18 @@
 import type { Strat, StratInput, StratRole, StratStepKind, StratType } from '../types'
 import { BUY_LABELS, GRENADE_LABELS, SIDE_LABELS } from './rounds'
+import { tr } from './i18n'
 
 export const STRAT_TYPE_LABELS: Record<StratType, string> = {
-  default: 'Default',
-  execute: 'Execute',
-  split: 'Split',
-  rush: 'Rush',
-  fake: 'Fake',
-  retake: 'Retake',
-  anti_eco: 'Anti-eco',
+  default: tr('Default'),
+  execute: tr('Execute'),
+  split: tr('Split'),
+  rush: tr('Rush'),
+  fake: tr('Fake'),
+  retake: tr('Retake'),
+  anti_eco: tr('Anti-eco'),
 }
 
-export const STEP_LABELS: Record<StratStepKind, string> = { move: 'Go to', ...GRENADE_LABELS }
+export const STEP_LABELS: Record<StratStepKind, string> = { move: tr('Go to'), ...GRENADE_LABELS }
 
 export const STRAT_PLAYERS = 5
 export const MAX_STEPS = 15

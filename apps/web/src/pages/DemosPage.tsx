@@ -13,6 +13,7 @@ import { withAuth } from '../hoc/withAuth'
 import { MapPhoto } from '../components/MapPhoto'
 import { formatMapName } from '../lib/rounds'
 import type { Demo, Season, Team } from '../types'
+import { tr } from '../lib/i18n'
 
 const PAGE_SIZE = 20
 
@@ -24,7 +25,7 @@ interface DemoGroup {
 function groupByMap(demos: Demo[]): DemoGroup[] {
   const groups = new Map<string, Demo[]>()
   for (const demo of demos) {
-    const key = demo.mapName || 'Unknown map'
+    const key = demo.mapName || tr('Unknown map')
     const bucket = groups.get(key)
     if (bucket) {
       bucket.push(demo)
@@ -64,7 +65,7 @@ function DemosPage() {
         setError(null)
       })
       .catch((err: unknown) => {
-        setError(err instanceof Error ? err.message : 'failed to load demos')
+        setError(err instanceof Error ? err.message : tr('failed to load demos'))
       })
   }, [page])
 
@@ -83,7 +84,7 @@ function DemosPage() {
         const managed = all.filter((team) => !team.ownerTeamId && canManage(team.role))
         setSeasons((await Promise.all(managed.map((team) => fetchSeasons(team.id)))).flat())
       })
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : 'failed to load teams'))
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : tr('failed to load teams')))
   }, [])
 
   // Subscribed once, independent of the current page: a demo finishing
@@ -99,27 +100,27 @@ function DemosPage() {
   async function handleReprocess(demo: Demo) {
     try {
       await reprocessDemo(demo.id)
-      setNotice('Demo queued, its stats will update once processed')
+      setNotice(tr('Demo queued, its stats will update once processed'))
       setEventCount((count) => count + 1)
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'failed to reprocess demo')
+      setNotice(err instanceof Error ? err.message : tr('failed to reprocess demo'))
     }
   }
 
   async function handleDelete(demo: Demo) {
-    if (!window.confirm('Delete this demo and its stats? This cannot be undone. Other teams that use it keep it.')) {
+    if (!window.confirm(tr('Delete this demo and its stats? This cannot be undone. Other teams that use it keep it.'))) {
       return
     }
     try {
       await deleteDemo(demo.id)
-      setNotice('Demo deleted')
+      setNotice(tr('Demo deleted'))
       if (demos.length === 1 && page > 1) {
         setPage(page - 1)
       } else {
         await loadDemos()
       }
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'failed to delete demo')
+      setNotice(err instanceof Error ? err.message : tr('failed to delete demo'))
     }
   }
 
@@ -128,7 +129,7 @@ function DemosPage() {
       setPage(await fetchDemoPage(demoId, PAGE_SIZE))
       setShownDemoId(demoId)
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'failed to find the demo')
+      setNotice(err instanceof Error ? err.message : tr('failed to find the demo'))
     }
   }
 
@@ -139,8 +140,8 @@ function DemosPage() {
     <div className="min-h-screen p-8">
       <div className="mx-auto max-w-5xl space-y-6">
         <header>
-          <h1>Demos</h1>
-          <p className="text-sm text-muted">Upload demo files and browse processed matches</p>
+          <h1>{tr('Demos')}</h1>
+          <p className="text-sm text-muted">{tr('Upload demo files and browse processed matches')}</p>
         </header>
 
         <DemoUploader teams={managedTeams} seasons={seasons} refreshKey={eventCount} onShowDemo={(demoId) => void showDemo(demoId)} />
@@ -151,33 +152,33 @@ function DemosPage() {
 
         <div className="card">
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
-            <h2 className="block-title">Processed demos</h2>
+            <h2 className="block-title">{tr('Processed demos')}</h2>
             <button
               type="button"
               onClick={() => void loadDemos()}
               className="btn btn-sm"
             >
-              Refresh
+              {tr('Refresh')}
             </button>
           </div>
 
           {error && <p className="px-4 py-3 text-sm text-bad">{error}</p>}
 
-          {!error && loading && <p className="px-4 py-3 text-sm text-muted">Loading demos</p>}
+          {!error && loading && <p className="px-4 py-3 text-sm text-muted">{tr('Loading demos')}</p>}
 
           {!error && !loading && demos.length === 0 && (
             <p className="px-4 py-3 text-sm text-body">
               {ownTeam(teams) ? (
                 managedTeams.length > 0 ? (
-                  'No demo yet. Send one above: download it from the match page of your competition or FACEIT, or in the game from Watch, Your Matches.'
+                  tr('No demo yet. Send one above: download it from the match page of your competition or FACEIT, or in the game from Watch, Your Matches.')
                 ) : (
-                  'No demo yet. Your captain or coach sends them.'
+                  tr('No demo yet. Your captain or coach sends them.')
                 )
               ) : (
                 <>
-                  Demos belong to a team, and you are not in one yet.{' '}
+                  {tr('Demos belong to a team, and you are not in one yet.')}
                   <Link to="/teams" className="underline">
-                    See how to get one
+                    {tr('See how to get one')}
                   </Link>
                   .
                 </>
@@ -195,12 +196,12 @@ function DemosPage() {
                 <table className="w-full text-left text-sm">
                   <thead className="border-b border-line text-muted">
                     <tr>
-                      <th className="px-4 py-2 font-medium">Date</th>
-                      <th className="px-4 py-2 font-medium">Teams (T vs CT)</th>
-                      <th className="px-4 py-2 font-medium">Score (T - CT)</th>
-                      <th className="px-4 py-2 font-medium">Winner</th>
-                      <th className="px-4 py-2 font-medium">Players</th>
-                      <th className="px-4 py-2 font-medium">Actions</th>
+                      <th className="px-4 py-2 font-medium">{tr('Date')}</th>
+                      <th className="px-4 py-2 font-medium">{tr('Teams (T vs CT)')}</th>
+                      <th className="px-4 py-2 font-medium">{tr('Score (T - CT)')}</th>
+                      <th className="px-4 py-2 font-medium">{tr('Winner')}</th>
+                      <th className="px-4 py-2 font-medium">{tr('Players')}</th>
+                      <th className="px-4 py-2 font-medium">{tr('Actions')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -219,29 +220,29 @@ function DemosPage() {
                         <td className="px-4 py-2 text-body">
                           {demo.teamTScore} - {demo.teamCtScore}
                         </td>
-                        <td className="px-4 py-2 text-body">{demo.winner || 'Unknown'}</td>
+                        <td className="px-4 py-2 text-body">{demo.winner || tr('Unknown')}</td>
                         <td className="px-4 py-2 text-body">{demo.playerCount}</td>
                         <td className="space-x-2 whitespace-nowrap px-4 py-2 text-xs">
                           <Link to={`/demos/${demo.id}`} className="text-ink underline">
-                            Summary
+                            {tr('Summary')}
                           </Link>
                           <Link to={`/demos/${demo.id}/replay`} className="text-ink underline">
-                            Watch
+                            {tr('Watch')}
                           </Link>
                           {demo.canManage && (
                             <>
                               {!demo.fileDeletedAt && (
                                 <button type="button" onClick={() => void handleReprocess(demo)} className="text-body underline">
-                                  Reprocess
+                                  {tr('Reprocess')}
                                 </button>
                               )}
                               <button type="button" onClick={() => void handleDelete(demo)} className="text-bad underline">
-                                Delete
+                                {tr('Delete')}
                               </button>
                             </>
                           )}
                           {demo.canManage && demo.fileDeletedAt && (
-                            <p className="mt-1 text-muted">Original file removed. Send it again to reprocess.</p>
+                            <p className="mt-1 text-muted">{tr('Original file removed. Send it again to reprocess.')}</p>
                           )}
                         </td>
                       </tr>
@@ -254,7 +255,7 @@ function DemosPage() {
           {!error && !loading && demos.length > 0 && (
             <div className="flex items-center justify-between border-t border-line px-4 py-3">
               <span className="text-sm text-muted">
-                Page {page} of {totalPages} ({total} demos)
+                {tr('Page {page} of {totalPages} ({total} demos)', { page, totalPages, total })}
               </span>
               <div className="flex gap-2">
                 <button
@@ -263,7 +264,7 @@ function DemosPage() {
                   disabled={page <= 1}
                   onClick={() => setPage((current) => current - 1)}
                 >
-                  Previous
+                  {tr('Previous')}
                 </button>
                 <button
                   type="button"
@@ -271,7 +272,7 @@ function DemosPage() {
                   disabled={page >= totalPages}
                   onClick={() => setPage((current) => current + 1)}
                 >
-                  Next
+                  {tr('Next')}
                 </button>
               </div>
             </div>

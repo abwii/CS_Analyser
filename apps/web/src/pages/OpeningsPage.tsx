@@ -14,17 +14,18 @@ import { withAuth } from '../hoc/withAuth'
 import { useMatchFilter } from '../lib/matchFilter'
 import { buildTree, endings, filterRounds, shareOf, stratsPlayed } from '../lib/openings'
 import type { RoundFilters } from '../lib/openings'
-import { BUY_LABELS, SIDE_LABELS, formatMapName, formatRounds } from '../lib/rounds'
+import { BUY_LABELS, SIDE_LABELS, formatMapName, formatMatches, formatRounds } from '../lib/rounds'
 import { canManage } from '../lib/teamRoles'
 import type { OpeningExplorer, RoundGroup, Side, StratBook, TeamMapRecord } from '../types'
+import { tr } from '../lib/i18n'
 
 const SELECT = 'field'
 const LATEST = [3, 5, 10]
 
 /** Each step of the tree, and when to watch it. */
 const STEPS: Record<Side, { note: string; moments: number[] }> = {
-  t: { note: 'Where most players are after 15 seconds, the place they hold before the attack, then the site they get to.', moments: [10, 20, 30] },
-  ct: { note: 'Who holds what after 15 seconds, where the first duel is, then the site under attack.', moments: [10, 10, 30] },
+  t: { note: tr('Where most players are after 15 seconds, the place they hold before the attack, then the site they get to.'), moments: [10, 20, 30] },
+  ct: { note: tr('Who holds what after 15 seconds, where the first duel is, then the site under attack.'), moments: [10, 10, 30] },
 }
 
 function Section({ title, note, children }: { title: string; note: string; children: ReactNode }) {
@@ -50,7 +51,7 @@ function OpeningsPage() {
   const [shown, setShown] = useState<{ title: string; rounds: number[]; seconds?: number } | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  const fail = (err: unknown) => setError(err instanceof Error ? err.message : 'failed to load the openings')
+  const fail = (err: unknown) => setError(err instanceof Error ? err.message : tr('failed to load the openings'))
   const load = useCallback(
     () => Promise.all([fetchOpenings(teamId, mapName, query), fetchStratBook(teamId)]).then(([explorer, book]) => ({ explorer, book })),
     [teamId, mapName, query],
@@ -89,7 +90,7 @@ function OpeningsPage() {
   }, [teamId, query])
 
   if (!loaded) {
-    return <div className={`p-8 text-sm ${error ? 'text-bad' : 'text-muted'}`}>{error ?? 'Loading the openings'}</div>
+    return <div className={`p-8 text-sm ${error ? 'text-bad' : 'text-muted'}`}>{error ?? tr('Loading the openings')}</div>
   }
 
   const { explorer, book } = loaded
@@ -129,24 +130,23 @@ function OpeningsPage() {
           <MapPhoto mapName={mapName} className="h-14 w-24 rounded" />
           <div className="min-w-60 flex-1">
             <h1>
-              Openings of {explorer.name} on {map}
+              {tr('Openings of {name} on {map}', { name: explorer.name, map })}
             </h1>
             <p className="text-sm text-muted">
-              {formatRounds(explorer.rounds.length)} over {explorer.matches} {explorer.matches === 1 ? 'match' : 'matches'}. No percentage under{' '}
-              {explorer.minSample} rounds.{' '}
+              {tr('{rounds} over {matches}. No percentage under {minSample} rounds.', { rounds: formatRounds(explorer.rounds.length), matches: formatMatches(explorer.matches), minSample: explorer.minSample })}
               <Link to={`/teams/${teamId}/dossier/${mapName}`} className="underline">
-                Dossier
+                {tr('Dossier')}
               </Link>{' '}
               <Link to={`/teams/${teamId}/duels/${mapName}`} className="ml-2 underline">
-                Duels
+                {tr('Duels')}
               </Link>{' '}
               <Link to={`/teams/${teamId}/strats?map=${mapName}`} className="ml-2 underline">
-                Strat book
+                {tr('Strat book')}
               </Link>
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <select aria-label="Map" value={mapName} onChange={(event) => navigate(`/teams/${teamId}/openings/${event.target.value}`)} className={SELECT}>
+            <select aria-label={tr('Map')} value={mapName} onChange={(event) => navigate(`/teams/${teamId}/openings/${event.target.value}`)} className={SELECT}>
               {!maps.some((record) => record.mapName === mapName) && <option value={mapName}>{map}</option>}
               {maps.map((record) => (
                 <option key={record.mapName} value={record.mapName}>
@@ -162,16 +162,16 @@ function OpeningsPage() {
 
         {explorer.rounds.length === 0 ? (
           <p className="rounded-lg border border-warn-line bg-warn-soft p-4 text-sm text-warn">
-            No round of {explorer.name} on {map} yet. Upload a demo of theirs from the{' '}
+            {tr('No round of {name} on {map} yet. Upload a demo of theirs from the', { name: explorer.name, map })}
             <Link to="/demos" className="underline">
-              demos page
+              {tr('demos page')}
             </Link>
-            , or reprocess the demos added before rounds were recorded.
+            {tr(', or reprocess the demos added before rounds were recorded.')}
           </p>
         ) : (
           <>
             <div className="flex flex-wrap items-center gap-3 card px-4 py-3">
-              <div className="flex overflow-hidden rounded border border-line-strong" role="group" aria-label="Side">
+              <div className="flex overflow-hidden rounded border border-line-strong" role="group" aria-label={tr('Side')}>
                 {(['t', 'ct'] as Side[]).map((side) => (
                   <button
                     key={side}
@@ -184,8 +184,8 @@ function OpeningsPage() {
                   </button>
                 ))}
               </div>
-              <select aria-label="Buy" value={filters.buy} onChange={(event) => change({ buy: event.target.value })} className={SELECT}>
-                <option value="">Any buy</option>
+              <select aria-label={tr('Buy')} value={filters.buy} onChange={(event) => change({ buy: event.target.value })} className={SELECT}>
+                <option value="">{tr('Any buy')}</option>
                 {Object.entries(BUY_LABELS).map(([value, label]) => (
                   <option key={value} value={value}>
                     {label}
@@ -193,43 +193,43 @@ function OpeningsPage() {
                 ))}
               </select>
               {opponents.length > 0 && (
-                <select aria-label="Opponent" value={filters.opponent} onChange={(event) => change({ opponent: event.target.value })} className={SELECT}>
-                  <option value="">Against anyone</option>
+                <select aria-label={tr('Opponent')} value={filters.opponent} onChange={(event) => change({ opponent: event.target.value })} className={SELECT}>
+                  <option value="">{tr('Against anyone')}</option>
                   {opponents.map((name) => (
                     <option key={name} value={name}>
-                      Against {name}
+                      {tr('Against {name}', { name })}
                     </option>
                   ))}
                 </select>
               )}
-              <select aria-label="Period" value={filters.matches} onChange={(event) => change({ matches: Number(event.target.value) })} className={SELECT}>
-                <option value={0}>All matches</option>
+              <select aria-label={tr('Period')} value={filters.matches} onChange={(event) => change({ matches: Number(event.target.value) })} className={SELECT}>
+                <option value={0}>{tr('All matches')}</option>
                 {LATEST.filter((count) => count < explorer.matches).map((count) => (
                   <option key={count} value={count}>
-                    Last {count} matches
+                    {tr('Last {count} matches', { count })}
                   </option>
                 ))}
               </select>
-              <select aria-label="Score" value={filters.score} onChange={(event) => change({ score: event.target.value as RoundFilters['score'] })} className={SELECT}>
-                <option value="">Any score</option>
-                <option value="ahead">Ahead</option>
-                <option value="level">Level</option>
-                <option value="behind">Behind</option>
+              <select aria-label={tr('Score')} value={filters.score} onChange={(event) => change({ score: event.target.value as RoundFilters['score'] })} className={SELECT}>
+                <option value="">{tr('Any score')}</option>
+                <option value="ahead">{tr('Ahead')}</option>
+                <option value="level">{tr('Level')}</option>
+                <option value="behind">{tr('Behind')}</option>
               </select>
-              <select aria-label="Round before" value={filters.after} onChange={(event) => change({ after: event.target.value as RoundFilters['after'] })} className={SELECT}>
-                <option value="">After any round</option>
-                <option value="won">After a round won</option>
-                <option value="lost">After a round lost</option>
+              <select aria-label={tr('Round before')} value={filters.after} onChange={(event) => change({ after: event.target.value as RoundFilters['after'] })} className={SELECT}>
+                <option value="">{tr('After any round')}</option>
+                <option value="won">{tr('After a round won')}</option>
+                <option value="lost">{tr('After a round lost')}</option>
               </select>
             </div>
 
-            <Section title={`What they do in ${formatRounds(positions.length)}`} note={`${STEPS[filters.side].note} Click a figure to watch its rounds.`}>
+            <Section title={tr('What they do in {rounds}', { rounds: formatRounds(positions.length) })} note={tr('{note} Click a figure to watch its rounds.', { note: STEPS[filters.side].note })}>
               {positions.length === 0 ? (
-                <p className="px-4 pb-3 text-sm text-muted">No round with these filters. Widen them to see more.</p>
+                <p className="px-4 pb-3 text-sm text-muted">{tr('No round with these filters. Widen them to see more.')}</p>
               ) : (
                 <div className="px-4 pb-3">
                   <p className="flex flex-wrap gap-x-6 gap-y-1 border-b border-line pb-3 text-sm text-body">
-                    <span>{filters.side === 't' ? 'Site they get to:' : 'Site attacked:'}</span>
+                    <span>{filters.side === 't' ? tr('Site they get to:') : tr('Site attacked:')}</span>
                     {endings(explorer.rounds, positions).map((ending) => (
                       <span key={ending.key}>
                         <span className="font-medium text-ink">{ending.label}</span>{' '}
@@ -247,7 +247,7 @@ function OpeningsPage() {
               )}
             </Section>
 
-            <Section title="What they repeat" note="Starts that look alike over the first minute, whoever holds each role. The other filters do not apply here.">
+            <Section title={tr('What they repeat')} note={tr('Starts that look alike over the first minute, whoever holds each role. The other filters do not apply here.')}>
               <RoundGroups
                 key={`${filters.side}-${filters.buy}-${explorer.mapName}`}
                 groups={groups}
@@ -261,14 +261,14 @@ function OpeningsPage() {
             </Section>
 
             {strats.length > 0 && (
-              <Section title="How to beat them" note="Strats of the book recognised in these rounds.">
+              <Section title={tr('How to beat them')} note={tr('Strats of the book recognised in these rounds.')}>
                 <ul className="space-y-2 px-4 pb-4 text-sm text-body">
                   {strats.map(({ strat, rounds }) => (
                     <li key={strat.id}>
-                      <span className="font-medium text-ink">{strat.name}</span> ({formatRounds(rounds)}): {strat.counter || 'nothing written yet. '}
+                      <span className="font-medium text-ink">{strat.name}</span> ({formatRounds(rounds)}): {strat.counter || tr('nothing written yet. ')}
                       {!strat.counter && manages && (
                         <Link to={`/teams/${teamId}/strats/${strat.id}`} className="underline">
-                          Write the answer
+                          {tr('Write the answer')}
                         </Link>
                       )}
                     </li>
@@ -287,7 +287,7 @@ function OpeningsPage() {
           onClose={() => setShown(null)}
           note={shownStrats.flatMap(({ stratId, rounds }) => {
             const strat = book.strats.find((candidate) => candidate.id === stratId)
-            return strat ? [`${strat.name} in ${formatRounds(rounds)}.${strat.counter ? ` To beat it: ${strat.counter}` : ''}`] : []
+            return strat ? [tr('{name} in {rounds}.', { name: strat.name, rounds: formatRounds(rounds) }) + (strat.counter ? ` ${tr('To beat it: {counter}', { counter: strat.counter })}` : '')] : []
           })}
         />
       )}

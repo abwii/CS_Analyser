@@ -7,6 +7,7 @@ import { SIDE_LABELS, formatMapName } from '../lib/rounds'
 import { MAX_STEPS, parseClock } from '../lib/strats'
 import type { SavedGrenade, Strat } from '../types'
 import { CopyCommand } from './CopyCommand'
+import { tr } from '../lib/i18n'
 
 /** Gives a grenade of the book to a role of a strat. */
 function AddToStrat({ grenade, strats, teamId, onDone }: { grenade: SavedGrenade; strats: Strat[]; teamId: string; onDone: (message: string) => void }) {
@@ -22,16 +23,16 @@ function AddToStrat({ grenade, strats, teamId, onDone }: { grenade: SavedGrenade
     const seconds = parseClock(clock)
     const changed = seconds === null ? null : withStep(strat, role, stepOf(grenade, seconds))
     if (!changed) {
-      setError(seconds === null ? 'Write the time as 0:35, or as seconds.' : `This player already has ${MAX_STEPS} things to do.`)
+      setError(seconds === null ? tr('Write the time as 0:35, or as seconds.') : tr('This player already has {MAX_STEPS} things to do.', { MAX_STEPS }))
       return
     }
     setSaving(true)
     setError(null)
     try {
       await updateStrat(teamId, strat.id, changed)
-      onDone(`${grenade.name} added to "${strat.name}".`)
+      onDone(tr('{name} added to "{strat}".', { name: grenade.name, strat: strat.name }))
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'failed to change the strat')
+      setError(err instanceof Error ? err.message : tr('failed to change the strat'))
       setSaving(false)
     }
   }
@@ -39,7 +40,7 @@ function AddToStrat({ grenade, strats, teamId, onDone }: { grenade: SavedGrenade
   return (
     <form onSubmit={(event) => void submit(event)} className="flex flex-wrap items-end gap-2 rounded bg-sunken p-2 text-xs text-muted">
       <label className="min-w-36 flex-1">
-        Strat
+        {tr('Strat')}
         <select
           value={strat.id}
           onChange={(event) => {
@@ -56,21 +57,21 @@ function AddToStrat({ grenade, strats, teamId, onDone }: { grenade: SavedGrenade
         </select>
       </label>
       <label>
-        Role
+        {tr('Role')}
         <select value={role} onChange={(event) => setRole(Number(event.target.value))} className="field field-sm mt-1 block">
           {strat.roles.map((item, index) => (
             <option key={index} value={index}>
-              {item.name || `Player ${index + 1}`}
+              {item.name || tr('Player {index}', { index: index + 1 })}
             </option>
           ))}
         </select>
       </label>
       <label>
-        Time
+        {tr('Time')}
         <input value={clock} onChange={(event) => setClock(event.target.value)} className="field field-sm mt-1 block w-16 tabular-nums" />
       </label>
       <button type="submit" disabled={saving} className="btn btn-sm btn-primary">
-        Add
+        {tr('Add')}
       </button>
       {error && <p className="w-full text-bad">{error}</p>}
     </form>
@@ -94,8 +95,7 @@ export function GrenadeBook({ teamId, mapName, grenades, strats, manages, onChan
   if (grenades.length === 0) {
     return (
       <p className="card p-4 text-sm text-body">
-        Nothing on {formatMapName(mapName)} yet.{' '}
-        {manages ? 'Choose a grenade on the radar, then one of the ways to throw it, and add it here.' : 'The captain or the coach chooses them.'}
+        {tr('Nothing on {map} yet.', { map: formatMapName(mapName) })} {manages ? tr('Choose a grenade on the radar, then one of the ways to throw it, and add it here.') : tr('The captain or the coach chooses them.')}
       </p>
     )
   }
@@ -111,12 +111,12 @@ export function GrenadeBook({ teamId, mapName, grenades, strats, manages, onChan
               <div>
                 <h3 className="font-medium text-ink">{grenade.name}</h3>
                 <p className="text-xs text-muted">
-                  {SIDE_LABELS[grenade.side]} side, {lineupName(grenade)}
+                  {tr('{side} side, {grenade}', { side: SIDE_LABELS[grenade.side], grenade: lineupName(grenade) })}
                 </p>
               </div>
               <p>
                 {describeThrow(grenade)}
-                {!grenade.steady && <span className="text-warn">, on the move: only the direction is sure</span>}
+                {!grenade.steady && <span className="text-warn">{tr(', on the move: only the direction is sure')}</span>}
               </p>
               {grenade.note && <p>{grenade.note}</p>}
               <CopyCommand command={consoleCommand(grenade)} />
@@ -124,22 +124,22 @@ export function GrenadeBook({ teamId, mapName, grenades, strats, manages, onChan
                 <div className="flex gap-4 text-xs">
                   {fitting.length > 0 && (
                     <button type="button" aria-expanded={adding === grenade.id} onClick={() => setAdding(adding === grenade.id ? '' : grenade.id)} className="underline">
-                      Add to a strat
+                      {tr('Add to a strat')}
                     </button>
                   )}
                   <button
                     type="button"
                     onClick={() => {
-                      if (window.confirm(`Remove "${grenade.name}" from the book?`)) {
+                      if (window.confirm(tr('Remove "{name}" from the book?', { name: grenade.name }))) {
                         deleteGrenade(teamId, grenade.id).then(
-                          () => onChange(`${grenade.name} removed.`),
-                          (err: unknown) => setError(err instanceof Error ? err.message : 'failed to remove the grenade'),
+                          () => onChange(tr('{name} removed.', { name: grenade.name })),
+                          (err: unknown) => setError(err instanceof Error ? err.message : tr('failed to remove the grenade')),
                         )
                       }
                     }}
                     className="text-bad underline"
                   >
-                    Remove
+                    {tr('Remove')}
                   </button>
                 </div>
               )}

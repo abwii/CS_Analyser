@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { parseSteamIds } from '../lib/steamId'
+import { tr } from '../lib/i18n'
 
 interface TeamFormProps {
   title: string
@@ -19,7 +20,7 @@ export function TeamForm({ title, initialName = '', initialMembers = [], submitL
     event.preventDefault()
     const { ids, invalid } = parseSteamIds(membersText)
     if (invalid.length > 0) {
-      setError(`Not a SteamID64 or a steamcommunity.com/profiles link: ${invalid.join(', ')}`)
+      setError(tr('Not a SteamID64 or a steamcommunity.com/profiles link: {list}', { list: invalid.join(', ') }))
       return
     }
     onSubmit(name.trim(), ids)
@@ -28,14 +29,14 @@ export function TeamForm({ title, initialName = '', initialMembers = [], submitL
         setMembersText('')
         setError(null)
       })
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : 'failed to save the team'))
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : tr('failed to save the team')))
   }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-3 card p-4 text-sm text-body">
       <h3 className="font-medium text-ink">{title}</h3>
       <label className="block">
-        Name
+        {tr('Name')}
         <input
           value={name}
           onChange={(event) => setName(event.target.value)}
@@ -43,7 +44,7 @@ export function TeamForm({ title, initialName = '', initialMembers = [], submitL
         />
       </label>
       <label className="block">
-        Players, one SteamID64 or Steam profile link per line
+        {tr('Players, one SteamID64 or Steam profile link per line')}
         <textarea
           rows={5}
           value={membersText}
@@ -52,7 +53,7 @@ export function TeamForm({ title, initialName = '', initialMembers = [], submitL
           placeholder="76561198000000001"
         />
       </label>
-      <p className="text-xs text-muted">With at least 3 of them on a side, the team is recognised in a demo by itself.</p>
+      <p className="text-xs text-muted">{tr('With at least 3 of them on a side, the team is recognised in a demo by itself.')}</p>
       {error && <p className="text-bad">{error}</p>}
       <div className="flex gap-2">
         <button type="submit" disabled={!name.trim()} className="btn btn-primary">
@@ -60,7 +61,7 @@ export function TeamForm({ title, initialName = '', initialMembers = [], submitL
         </button>
         {onCancel && (
           <button type="button" onClick={onCancel} className="btn">
-            Cancel
+            {tr('Cancel')}
           </button>
         )}
       </div>

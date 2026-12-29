@@ -5,6 +5,7 @@ import { fetchFaceitRecentMatches, importFaceitMatch } from '../api/players'
 import { getSessionToken } from '../lib/auth'
 import { canManage } from '../lib/teamRoles'
 import type { FaceitRecentMatches, Team } from '../types'
+import { tr } from '../lib/i18n'
 
 interface FaceitRecentMatchesPanelProps {
   playerId: string
@@ -30,7 +31,7 @@ export function FaceitRecentMatchesPanel({ playerId }: FaceitRecentMatchesPanelP
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'failed to load faceit matches')
+          setError(err instanceof Error ? err.message : tr('failed to load faceit matches'))
         }
       })
 
@@ -69,13 +70,13 @@ export function FaceitRecentMatchesPanel({ playerId }: FaceitRecentMatchesPanelP
   return (
     <div className="card">
       <div className="flex items-center justify-between border-b border-line px-4 py-3">
-        <h2 className="block-title">Faceit recent matches</h2>
+        <h2 className="block-title">{tr('Faceit recent matches')}</h2>
         {matches?.available && matches.faceitNickname && (
           <span className="text-sm text-muted">{matches.faceitNickname}</span>
         )}
         {teams.length > 1 && (
           <label className="text-xs text-muted">
-            Import for
+            {tr('Import for')}
             <select
               value={teamId}
               onChange={(event) => setChosenTeamId(event.target.value)}
@@ -93,14 +94,14 @@ export function FaceitRecentMatchesPanel({ playerId }: FaceitRecentMatchesPanelP
 
       {error && <p className="px-4 py-3 text-sm text-bad">{error}</p>}
 
-      {!error && !matches && <p className="px-4 py-3 text-sm text-muted">Loading faceit matches</p>}
+      {!error && !matches && <p className="px-4 py-3 text-sm text-muted">{tr('Loading faceit matches')}</p>}
 
       {!error && matches && !matches.available && (
-        <p className="px-4 py-3 text-sm text-muted">No linked faceit account found for this player</p>
+        <p className="px-4 py-3 text-sm text-muted">{tr('No linked faceit account found for this player')}</p>
       )}
 
       {!error && matches?.available && matches.matches.length === 0 && (
-        <p className="px-4 py-3 text-sm text-muted">No recent matches with a known map</p>
+        <p className="px-4 py-3 text-sm text-muted">{tr('No recent matches with a known map')}</p>
       )}
 
       {!error && matches?.available && matches.matches.length > 0 && (
@@ -108,8 +109,8 @@ export function FaceitRecentMatchesPanel({ playerId }: FaceitRecentMatchesPanelP
           <table className="w-full text-left text-sm">
             <thead className="border-b border-line text-muted">
               <tr>
-                <th className="px-4 py-2 font-medium">Map</th>
-                <th className="px-4 py-2 font-medium">Result</th>
+                <th className="px-4 py-2 font-medium">{tr('Map')}</th>
+                <th className="px-4 py-2 font-medium">{tr('Result')}</th>
                 <th className="px-4 py-2 font-medium" />
               </tr>
             </thead>
@@ -120,13 +121,13 @@ export function FaceitRecentMatchesPanel({ playerId }: FaceitRecentMatchesPanelP
                   <tr key={match.matchId} className="border-b border-line last:border-0">
                     <td className="px-4 py-2 text-ink">{match.map}</td>
                     <td className={`px-4 py-2 ${match.won ? 'text-good' : 'text-bad'}`}>
-                      {match.won ? 'Won' : 'Lost'}
+                      {match.won ? tr('Won') : tr('Lost')}
                     </td>
                     <td className="px-4 py-2 text-right">
                       {teams.length === 0 ? null : match.demoAvailable ? (
                         state === 'queued' ? (
                           <Link to="/demos" className="text-xs text-good hover:underline">
-                            Queued, see Demos
+                            {tr('Queued, see Demos')}
                           </Link>
                         ) : (
                           <button
@@ -135,16 +136,16 @@ export function FaceitRecentMatchesPanel({ playerId }: FaceitRecentMatchesPanelP
                             onClick={() => handleImport(match.matchId)}
                             className="btn btn-sm"
                           >
-                            {state === 'importing' ? 'Importing...' : state === 'error' ? 'Retry import' : 'Analyse'}
+                            {state === 'importing' ? tr('Importing...') : state === 'error' ? tr('Retry import') : tr('Analyse')}
                           </button>
                         )
                       ) : (
                         <Link
                           to="/demos"
-                          title="Faceit did not expose a direct demo download for this match - upload the .dem manually"
+                          title={tr('Faceit did not expose a direct demo download for this match - upload the .dem manually')}
                           className="btn btn-sm"
                         >
-                          Analyse
+                          {tr('Analyse')}
                         </Link>
                       )}
                     </td>

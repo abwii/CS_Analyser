@@ -1,13 +1,14 @@
 import type { KeyMoment, KeyMomentKind, ReviewNote, ReviewStatus } from '../types'
 import { SIDE_LABELS } from './rounds'
+import { tr } from './i18n'
 
-export const STATUS_LABELS: Record<ReviewStatus, string> = { to_review: 'To review', seen: 'Seen', fixed: 'Fixed' }
+export const STATUS_LABELS: Record<ReviewStatus, string> = { to_review: tr('To review'), seen: tr('Seen'), fixed: tr('Fixed') }
 
 export const MOMENT_LABELS: Record<KeyMomentKind, string> = {
-  clutch: 'Clutches',
-  lost_advantage: 'Lost advantages',
-  untraded_death: 'Untraded deaths',
-  teamflash: 'Teamflashes',
+  clutch: tr('Clutches'),
+  lost_advantage: tr('Lost advantages'),
+  untraded_death: tr('Untraded deaths'),
+  teamflash: tr('Teamflashes'),
 }
 
 /** Says what happened, in the words a note can start with. */
@@ -16,13 +17,13 @@ export function describeMoment(moment: KeyMoment, names: Record<string, string>)
   const other = names[moment.otherId] ?? moment.otherId
   switch (moment.kind) {
     case 'clutch':
-      return `${player} in a 1v${moment.against}, ${moment.won ? 'won' : 'lost'}`
+      return tr(moment.won ? '{player} in a 1v{against}, won' : '{player} in a 1v{against}, lost', { player, against: moment.against })
     case 'lost_advantage':
-      return `${SIDE_LABELS[moment.side]} lost a ${moment.own}v${moment.against}`
+      return tr('{side} lost a {own}v{against}', { side: SIDE_LABELS[moment.side], own: moment.own, against: moment.against })
     case 'untraded_death':
-      return `${player} died next to ${other}, not traded`
+      return tr('{player} died next to {other}, not traded', { player, other })
     case 'teamflash':
-      return `${player} blinded ${other} for ${moment.blindSeconds.toFixed(1)}s`
+      return tr('{player} blinded {other} for {blindSeconds}s', { player, other, blindSeconds: moment.blindSeconds.toFixed(1) })
   }
 }
 

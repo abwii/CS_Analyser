@@ -3,6 +3,7 @@ import type { Branch } from '../lib/openings'
 import { ShareFigure } from './RoundFigure'
 import type { ShowRounds } from './RoundFigure'
 import type { ExploredRound } from '../types'
+import { tr } from '../lib/i18n'
 
 interface OpeningTreeProps {
   branches: Branch[]
@@ -33,7 +34,7 @@ export function OpeningTree({ branches, rounds, minSample, moments, onShow, dept
               <ShareFigure share={shareOf(branch.rounds, total, minSample)} title={name} seconds={moments[depth]} onShow={onShow} />
             </span>
             <span className="w-32 text-muted">
-              Won <ShareFigure share={shareOf(won, branch.rounds.length, minSample)} title={`${name}, won`} seconds={moments[depth]} onShow={onShow} />
+              {tr('Won')}{' '}<ShareFigure share={shareOf(won, branch.rounds.length, minSample)} title={tr('{name}, won', { name })} seconds={moments[depth]} onShow={onShow} />
             </span>
           </span>
         )

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { getLanguage } from '../lib/i18n'
 import { legalInfo, legalSections, type LegalLanguage } from '../lib/legal'
 
 const LANGUAGES: { id: LegalLanguage; label: string }[] = [
@@ -7,7 +8,7 @@ const LANGUAGES: { id: LegalLanguage; label: string }[] = [
 ]
 
 export function LegalPage() {
-  const [language, setLanguage] = useState<LegalLanguage>('fr')
+  const [language, setLanguage] = useState<LegalLanguage>(getLanguage)
 
   return (
     <div className="min-h-screen p-8">

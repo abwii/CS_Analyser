@@ -1,10 +1,11 @@
 import type { PlayerMetrics, RadarAxisConfig, RadarPoint } from '../types'
+import { tr } from './i18n'
 
 export const DEFAULT_RADAR_AXES: RadarAxisConfig[] = [
   { key: 'kpr', label: 'KPR', min: 0, max: 1.5 },
   { key: 'dpr', label: 'DPR', min: 0, max: 1.5 },
   { key: 'kast', label: 'KAST', min: 0, max: 100 },
-  { key: 'impact', label: 'Impact', min: 0, max: 3 },
+  { key: 'impact', label: tr('Impact'), min: 0, max: 3 },
   { key: 'adr', label: 'ADR', min: 0, max: 120 },
 ]
 

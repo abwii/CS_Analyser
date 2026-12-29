@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react'
 import { fetchMonitoring } from '../api/monitoring'
 import { formatDuration, secondsSince } from '../lib/duration'
 import type { AlertKind, Monitoring } from '../types'
+import { getLocale, tr } from '../lib/i18n'
 
 const REFRESH_MS = 30_000
 
 const ALERT_TEXTS: Record<AlertKind, string> = {
-  worker_stopped: 'The worker has stopped: demos are no longer processed.',
-  queue_stuck: 'The worker runs, but the demos no longer move forward.',
-  many_failures: 'Many demos fail. The reasons are below.',
+  worker_stopped: tr('The worker has stopped: demos are no longer processed.'),
+  queue_stuck: tr('The worker runs, but the demos no longer move forward.'),
+  many_failures: tr('Many demos fail. The reasons are below.'),
 }
 
 const milliseconds = (value: number) => (value < 1000 ? `${value} ms` : `${value / 1000} s`)
@@ -28,7 +29,7 @@ export function MonitoringPanel() {
             setError(null)
           }
         })
-        .catch((err: unknown) => !cancelled && setError(err instanceof Error ? err.message : 'failed to load the monitoring'))
+        .catch((err: unknown) => !cancelled && setError(err instanceof Error ? err.message : tr('failed to load the monitoring')))
     void load()
     const timer = setInterval(() => void load(), REFRESH_MS)
     return () => {
@@ -45,30 +46,30 @@ export function MonitoringPanel() {
     )
   }
   if (!state) {
-    return <p className="text-sm text-muted">Asking the server</p>
+    return <p className="text-sm text-muted">{tr('Asking the server')}</p>
   }
   const { queue, processing, requests } = state
   const figures = [
     {
-      label: 'Worker',
-      value: queue.workerRunning ? 'Running' : 'Stopped',
+      label: tr('Worker'),
+      value: queue.workerRunning ? tr('Running') : tr('Stopped'),
       tone: queue.workerRunning ? 'text-good' : 'text-bad',
-      detail: queue.workerSeenAt ? `seen ${formatDuration(secondsSince(queue.workerSeenAt))} ago` : 'never seen',
+      detail: queue.workerSeenAt ? tr('seen {duration} ago', { duration: formatDuration(secondsSince(queue.workerSeenAt)) }) : tr('never seen'),
     },
     {
-      label: 'Demos waiting',
+      label: tr('Demos waiting'),
       value: String(queue.waiting),
-      detail: queue.oldestSince ? `the oldest for ${formatDuration(secondsSince(queue.oldestSince))}` : 'nothing to do',
+      detail: queue.oldestSince ? tr('the oldest for {duration}', { duration: formatDuration(secondsSince(queue.oldestSince)) }) : tr('nothing to do'),
     },
     {
-      label: 'Demos in 24 hours',
+      label: tr('Demos in 24 hours'),
       value: String(processing.finished),
-      detail: `${processing.failed} failed`,
+      detail: tr('{failed} failed', { failed: processing.failed }),
     },
     {
-      label: 'Time for a demo',
-      value: processing.medianSeconds === null ? 'None yet' : formatDuration(processing.medianSeconds),
-      detail: processing.longestSeconds === null ? 'in 24 hours' : `usually, ${formatDuration(processing.longestSeconds)} at most`,
+      label: tr('Time for a demo'),
+      value: processing.medianSeconds === null ? tr('None yet') : formatDuration(processing.medianSeconds),
+      detail: processing.longestSeconds === null ? tr('in 24 hours') : tr('usually, {duration} at most', { duration: formatDuration(processing.longestSeconds) }),
     },
   ]
   return (
@@ -77,7 +78,7 @@ export function MonitoringPanel() {
         <ul role="alert" className="space-y-1 bg-bad-soft px-4 py-3 text-sm text-bad">
           {state.alerts.map((alert) => (
             <li key={alert.kind}>
-              {ALERT_TEXTS[alert.kind]} Since {new Date(alert.since).toLocaleString()}.
+              {tr('{alert} Since {date}.', { alert: ALERT_TEXTS[alert.kind], date: new Date(alert.since).toLocaleString(getLocale()) })}
             </li>
           ))}
         </ul>
@@ -94,18 +95,18 @@ export function MonitoringPanel() {
       <div className="space-y-1 px-4 py-3 text-sm text-body">
         <p>
           {requests.requests === 0
-            ? 'No request in the last hour.'
-            : `${requests.requests} requests in the last hour, ${requests.errors} of them failed. 95 out of 100 took less than ${milliseconds(requests.within)}.`}
+            ? tr('No request in the last hour.')
+            : tr('{requests} requests in the last hour, {errors} of them failed. 95 out of 100 took less than {within}.', { requests: requests.requests, errors: requests.errors, within: milliseconds(requests.within) })}
         </p>
         {requests.slowest.length > 0 && (
           <details>
-            <summary className="cursor-pointer text-muted">Slowest requests</summary>
+            <summary className="cursor-pointer text-muted">{tr('Slowest requests')}</summary>
             <ul className="mt-1 space-y-0.5 text-xs">
               {requests.slowest.map((route) => (
                 <li key={route.route} className="flex justify-between gap-3">
                   <span className="min-w-0 truncate">{route.route}</span>
                   <span className="whitespace-nowrap tabular-nums text-muted">
-                    {milliseconds(route.within)}, {route.requests} times
+                    {tr('{within}, {requests} times', { within: milliseconds(route.within), requests: route.requests })}
                   </span>
                 </li>
               ))}
@@ -113,24 +114,24 @@ export function MonitoringPanel() {
           </details>
         )}
         {!state.told && (
-          <p className="text-muted">Nobody is told when something goes wrong. Set ALERT_WEBHOOK_URL on the server to receive the alerts in a Discord channel.</p>
+          <p className="text-muted">{tr('Nobody is told when something goes wrong. Set ALERT_WEBHOOK_URL on the server to receive the alerts in a Discord channel.')}</p>
         )}
       </div>
       <div className="px-4 py-3 text-sm">
-        <h3 className="font-medium text-ink">Latest failures</h3>
+        <h3 className="font-medium text-ink">{tr('Latest failures')}</h3>
         {state.failures.length === 0 ? (
-          <p className="text-muted">No demo has failed.</p>
+          <p className="text-muted">{tr('No demo has failed.')}</p>
         ) : (
           <ul className="mt-1 max-h-72 divide-y divide-line overflow-y-auto">
             {state.failures.map((failure, index) => (
               <li key={index} className="py-1.5">
                 <p className="flex flex-wrap justify-between gap-x-3">
                   <span className="text-body wrap-anywhere">{failure.fileName}</span>
-                  <span className="text-xs text-muted">{new Date(failure.at).toLocaleString()}</span>
+                  <span className="text-xs text-muted">{new Date(failure.at).toLocaleString(getLocale())}</span>
                 </p>
                 <p className="text-xs text-bad wrap-anywhere">
                   {failure.reason}
-                  {failure.retrying && ' (another attempt is planned)'}
+                  {failure.retrying && tr(' (another attempt is planned)')}
                 </p>
               </li>
             ))}

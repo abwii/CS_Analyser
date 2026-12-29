@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { DemoReplay, GrenadeKind, Side, WorldBounds } from '../types'
 import { projectToCanvas } from './projection'
+import { tr } from './i18n'
 
 /** Width and height of every radar, in canvas pixels. */
 export const RADAR_SIZE = 1024
@@ -49,8 +50,8 @@ export function mapViewOf({ map, ground }: Pick<DemoReplay, 'map' | 'ground'>): 
   const { lower } = map
   const levels = lower
     ? [
-        { name: 'Upper level', imageUrl: map.imageUrl, isOnLevel: (z: number) => z >= lower.belowZ, isLower: false },
-        { name: 'Lower level', imageUrl: lower.imageUrl, isOnLevel: (z: number) => z < lower.belowZ, isLower: true },
+        { name: tr('Upper level'), imageUrl: map.imageUrl, isOnLevel: (z: number) => z >= lower.belowZ, isLower: false },
+        { name: tr('Lower level'), imageUrl: lower.imageUrl, isOnLevel: (z: number) => z < lower.belowZ, isLower: true },
       ]
     : [{ name: '', imageUrl: map.imageUrl, isOnLevel: () => true, isLower: false }]
   if (map.bounds) {

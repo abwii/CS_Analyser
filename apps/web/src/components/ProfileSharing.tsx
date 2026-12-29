@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { fetchPlayerAccount, setProfilePublic } from '../api/account'
+import { tr } from '../lib/i18n'
 
 /** Lets signed-in players choose who can open their own profile. */
 export function ProfileSharing() {
@@ -16,7 +17,7 @@ export function ProfileSharing() {
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'failed to load your settings')
+          setError(err instanceof Error ? err.message : tr('failed to load your settings'))
         }
       })
     return () => {
@@ -30,7 +31,7 @@ export function ProfileSharing() {
         setIsPublic(next)
         setError(null)
       })
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : 'failed to save your choice'))
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : tr('failed to save your choice')))
   }
 
   return (
@@ -38,11 +39,11 @@ export function ProfileSharing() {
       {isPublic !== null && (
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={isPublic} onChange={(event) => handleChange(event.target.checked)} />
-          Anyone with the link can see my profile
+          {tr('Anyone with the link can see my profile')}
         </label>
       )}
       <p className="text-xs text-muted">
-        Otherwise only you, the teams that have one of your demos and the site administrators can open it.
+        {tr('Otherwise only you, the teams that have one of your demos and the site administrators can open it.')}
       </p>
       {error && <p className="text-bad">{error}</p>}
     </section>

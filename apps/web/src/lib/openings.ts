@@ -1,5 +1,6 @@
 import type { ExploredRound, RoundGroup, RoundShare, Side } from '../types'
 import { formatCallout } from './rounds'
+import { tr } from './i18n'
 
 export interface RoundFilters {
   side: Side
@@ -21,34 +22,34 @@ export interface Branch {
   next: Branch[]
 }
 
-const PARTS: Record<string, string> = { a: 'Towards A', mid: 'Through the middle', b: 'Towards B', spread: 'Spread over the map' }
+const PARTS: Record<string, string> = { a: tr('Towards A'), mid: tr('Through the middle'), b: tr('Towards B'), spread: tr('Spread over the map') }
 
 function startLabel(round: ExploredRound): string {
   if (!round.start) {
-    return 'Start unknown'
+    return tr('Start unknown')
   }
   if (round.side === 't') {
     return PARTS[round.start] ?? round.start
   }
   const [a, middle, b] = round.start.split('-')
-  return `${a} on A, ${middle} in the middle, ${b} on B`
+  return tr('{a} on A, {middle} in the middle, {b} on B', { a, middle, b })
 }
 
 function spaceLabel(round: ExploredRound): string {
   if (round.side === 't') {
-    return round.space ? `Takes ${formatCallout(round.space)}` : 'Takes no space'
+    return round.space ? tr('Takes {place}', { place: formatCallout(round.space) }) : tr('Takes no space')
   }
-  return round.space ? `First duel at ${formatCallout(round.space)}` : 'No early duel'
+  return round.space ? tr('First duel at {place}', { place: formatCallout(round.space) }) : tr('No early duel')
 }
 
 function finishLabel(round: ExploredRound): string {
   if (!round.finish) {
-    return round.side === 't' ? 'Never gets to a site' : 'No site attacked'
+    return round.side === 't' ? tr('Never gets to a site') : tr('No site attacked')
   }
   if (round.side === 'ct') {
-    return `Attacked on ${round.finish}`
+    return tr('Attacked on {finish}', { finish: round.finish })
   }
-  return round.rotated ? `Rotates to ${round.finish}` : `Ends on ${round.finish}`
+  return round.rotated ? tr('Rotates to {finish}', { finish: round.finish }) : tr('Ends on {finish}', { finish: round.finish })
 }
 
 const STEPS = [startLabel, spaceLabel, finishLabel]
@@ -93,7 +94,7 @@ export function buildTree(rounds: ExploredRound[], positions: number[], depth = 
 export function endings(rounds: ExploredRound[], positions: number[]): Branch[] {
   return ['A', 'B', ''].flatMap((site) => {
     const ended = positions.filter((position) => rounds[position].finish === site)
-    return ended.length > 0 ? [{ key: site, label: site || 'No site', rounds: ended, next: [] }] : []
+    return ended.length > 0 ? [{ key: site, label: site || tr('No site'), rounds: ended, next: [] }] : []
   })
 }
 
@@ -102,7 +103,7 @@ export function suggestName(group: RoundGroup, typical: ExploredRound): string {
   if (typical.side === 'ct') {
     return typical.start ? `${group.name} ${typical.start}` : group.name
   }
-  return typical.space ? `${group.name} from ${formatCallout(typical.space)}` : group.name
+  return typical.space ? tr('{name} from {place}', { name: group.name, place: formatCallout(typical.space) }) : group.name
 }
 
 /** Same rule as the API: no percentage under the minimum sample. */

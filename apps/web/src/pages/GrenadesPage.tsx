@@ -17,6 +17,7 @@ import { GRENADE_COLORS, useMapView } from '../lib/radarCanvas'
 import { GRENADE_LABELS, formatCallout, formatMapName } from '../lib/rounds'
 import { canManage } from '../lib/teamRoles'
 import type { GrenadeKind, GrenadeLibrary, SavedGrenade, Side, StratBook, Team } from '../types'
+import { tr, trCount } from '../lib/i18n'
 
 const LISTED = 15
 const KINDS = Object.keys(GRENADE_LABELS) as GrenadeKind[]
@@ -42,7 +43,7 @@ function GrenadesPage() {
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  const fail = (err: unknown) => setError(err instanceof Error ? err.message : 'failed to load the grenades')
+  const fail = (err: unknown) => setError(err instanceof Error ? err.message : tr('failed to load the grenades'))
 
   // What is learnt from an opponent goes in the book of the team that follows it.
   const bookTeamId = owner?.id ?? ''
@@ -70,7 +71,7 @@ function GrenadesPage() {
         setOwner(found?.ownerTeamId ? (teams.find((item) => item.id === found.ownerTeamId) ?? null) : found)
         setPlayed(Object.fromEntries(dashboard.maps.filter((map) => map.mapName !== '').map((map) => [map.mapName, map.matches])))
         if (!found) {
-          setError('This team is not one of yours.')
+          setError(tr('This team is not one of yours.'))
         }
       },
       (err: unknown) => !cancelled && fail(err),
@@ -120,7 +121,7 @@ function GrenadesPage() {
   const targets = useMemo(() => filterTargets(library?.targets ?? [], filters), [library, filters])
 
   if (!team || !played || (mapName && (!library || !view))) {
-    return error ? <PageError message={error} /> : <PageLoading label="Loading the grenades" />
+    return error ? <PageError message={error} /> : <PageLoading label={tr('Loading the grenades')} />
   }
 
   const chosen = targetIndex === null ? null : (targets[targetIndex] ?? null)
@@ -151,13 +152,13 @@ function GrenadesPage() {
         <header className="flex flex-wrap items-start justify-between gap-3">
           <MapPhoto mapName={mapName} className="h-14 w-24 rounded" />
           <div className="min-w-60 flex-1">
-            <h1>Grenades{mapName && ` on ${map}`}</h1>
+            <h1>{tr('Grenades{mapName}', { mapName: mapName && tr(' on {map}', { map }) })}</h1>
             <p className="text-sm text-muted">
-              Choose where a grenade lands to see where it is thrown from, by whom and how. Copy the command to try it on a local server.
+              {tr('Choose where a grenade lands to see where it is thrown from, by whom and how. Copy the command to try it on a local server.')}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <select aria-label="Map" value={mapName} onChange={(event) => navigate(`/teams/${teamId}/grenades/${event.target.value}?${searchParams}`)} className="field">
+            <select aria-label={tr('Map')} value={mapName} onChange={(event) => navigate(`/teams/${teamId}/grenades/${event.target.value}?${searchParams}`)} className="field">
               {!maps.includes(mapName) && <option value={mapName}>{map}</option>}
               {maps.map((name) => (
                 <option key={name} value={name}>
@@ -178,7 +179,7 @@ function GrenadesPage() {
 
         <div className="flex flex-wrap items-center gap-3 card px-4 py-3">
           <select
-            aria-label="Whose grenades"
+            aria-label={tr('Whose grenades')}
             value={by}
             onChange={(event) =>
               setSearchParams(
@@ -192,44 +193,43 @@ function GrenadesPage() {
             }
             className="field"
           >
-            <option value="team">Thrown by {team.name}</option>
-            <option value="all">Thrown by anyone in your demos</option>
+            <option value="team">{tr('Thrown by {name}', { name: team.name })}</option>
+            <option value="all">{tr('Thrown by anyone in your demos')}</option>
           </select>
-          <select aria-label="Kind of grenade" value={filters.kind} onChange={(event) => change({ kind: event.target.value as GrenadeKind | '' })} className="field">
-            <option value="">Every grenade</option>
+          <select aria-label={tr('Kind of grenade')} value={filters.kind} onChange={(event) => change({ kind: event.target.value as GrenadeKind | '' })} className="field">
+            <option value="">{tr('Every grenade')}</option>
             {KINDS.map((kind) => (
               <option key={kind} value={kind}>
                 {GRENADE_LABELS[kind]}
               </option>
             ))}
           </select>
-          <select aria-label="Side" value={filters.side} onChange={(event) => change({ side: event.target.value as Side | '' })} className="field">
-            <option value="">Both sides</option>
-            <option value="t">T side</option>
-            <option value="ct">CT side</option>
+          <select aria-label={tr('Side')} value={filters.side} onChange={(event) => change({ side: event.target.value as Side | '' })} className="field">
+            <option value="">{tr('Both sides')}</option>
+            <option value="t">{tr('T side')}</option>
+            <option value="ct">{tr('CT side')}</option>
           </select>
-          <select aria-label="Player" value={filters.player} onChange={(event) => change({ player: event.target.value })} className="field">
-            <option value="">Every player</option>
+          <select aria-label={tr('Player')} value={filters.player} onChange={(event) => change({ player: event.target.value })} className="field">
+            <option value="">{tr('Every player')}</option>
             {throwersOf(library?.targets ?? []).map(({ playerId, count }) => (
               <option key={playerId} value={playerId}>
-                {library?.names[playerId] ?? 'Unknown player'} ({count})
+                {library?.names[playerId] ?? tr('Unknown player')} ({count})
               </option>
             ))}
           </select>
           <label className="flex items-center gap-1.5 text-sm text-body">
             <input type="checkbox" checked={filters.moving} onChange={(event) => change({ moving: event.target.checked })} />
-            Also those thrown on the move
+            {tr('Also those thrown on the move')}
           </label>
         </div>
 
         {library && library.outdated > 0 && (
           <p className="rounded-lg border border-warn-line bg-warn-soft p-3 text-sm text-warn">
-            {library.outdated} of these {library.matches} matches {library.outdated === 1 ? 'was' : 'were'} processed before throws were recorded. Reprocess{' '}
-            {library.outdated === 1 ? 'it' : 'them'} from the{' '}
+            {trCount(library.outdated, '1 of these {matches} matches was processed before throws were recorded. Reprocess it from the', '{count} of these {matches} matches were processed before throws were recorded. Reprocess them from the', { matches: library.matches })}
             <Link to="/demos" className="underline">
-              demos page
+              {tr('demos page')}
             </Link>{' '}
-            to see {library.outdated === 1 ? 'its' : 'their'} grenades.
+            {trCount(library.outdated, 'to see its grenades.', 'to see their grenades.')}
           </p>
         )}
 
@@ -266,7 +266,7 @@ function GrenadesPage() {
                   </span>
                 ))}
                 <span>
-                  {chosen ? 'The numbers are how often it is thrown from there. A dashed line is a throw on the move.' : 'Each point is where grenades land.'}
+                  {chosen ? tr('The numbers are how often it is thrown from there. A dashed line is a throw on the move.') : tr('Each point is where grenades land.')}
                 </span>
               </p>
             </div>
@@ -277,14 +277,14 @@ function GrenadesPage() {
                   <header className="flex items-start justify-between gap-2 border-b border-line px-4 py-3">
                     <div>
                       <h2 className="text-sm font-semibold text-ink">
-                        {GRENADE_LABELS[chosen.kind]} {chosen.callout ? formatCallout(chosen.callout) : 'on an unnamed place'}
+                        {GRENADE_LABELS[chosen.kind]} {chosen.callout ? formatCallout(chosen.callout) : tr('on an unnamed place')}
                       </h2>
                       <p className="text-xs text-muted">
-                        Thrown {chosen.count === 1 ? 'once' : `${chosen.count} times`}, {chosen.lineups.length} {chosen.lineups.length === 1 ? 'way' : 'ways'} to do it.
+                        {trCount(chosen.count, 'Thrown once', 'Thrown {count} times')}, {trCount(chosen.lineups.length, '1 way to do it.', '{count} ways to do it.')}
                       </p>
                     </div>
                     <button type="button" onClick={() => choose(null)} className="btn btn-sm">
-                      All grenades
+                      {tr('All grenades')}
                     </button>
                   </header>
                   <ul>
@@ -304,11 +304,11 @@ function GrenadesPage() {
               ) : (
                 <>
                   <header className="border-b border-line px-4 py-3">
-                    <h2 className="text-sm font-semibold text-ink">Where grenades land</h2>
-                    <p className="text-xs text-muted">The most thrown first. Choose one to see how.</p>
+                    <h2 className="text-sm font-semibold text-ink">{tr('Where grenades land')}</h2>
+                    <p className="text-xs text-muted">{tr('The most thrown first. Choose one to see how.')}</p>
                   </header>
                   {targets.length === 0 ? (
-                    <p className="px-4 py-3 text-sm text-muted">No grenade with these filters.</p>
+                    <p className="px-4 py-3 text-sm text-muted">{tr('No grenade with these filters.')}</p>
                   ) : (
                     <ul className="text-sm">
                       {targets.slice(0, everything ? undefined : LISTED).map((target, index) => (
@@ -322,11 +322,11 @@ function GrenadesPage() {
                               {GRENADE_LABELS[target.kind][0]}
                             </span>
                             <span className="flex-1 text-ink">
-                              {GRENADE_LABELS[target.kind]} {target.callout ? formatCallout(target.callout) : 'on an unnamed place'}
+                              {GRENADE_LABELS[target.kind]} {target.callout ? formatCallout(target.callout) : tr('on an unnamed place')}
                             </span>
                             <span className="text-xs text-muted">
-                              {target.count === 1 ? 'once' : `${target.count} times`}
-                              {target.lineups.length > 1 && `, ${target.lineups.length} ways`}
+                              {trCount(target.count, 'once', '{count} times')}
+                              {target.lineups.length > 1 && tr(', {count} ways', { count: target.lineups.length })}
                             </span>
                           </button>
                         </li>
@@ -335,7 +335,7 @@ function GrenadesPage() {
                   )}
                   {targets.length > LISTED && (
                     <button type="button" onClick={() => setEverything(!everything)} className="px-4 py-2 text-xs text-body underline">
-                      {everything ? 'Show fewer' : `Show the ${targets.length - LISTED} others`}
+                      {everything ? tr('Show fewer') : tr('Show the {count} others', { count: targets.length - LISTED })}
                     </button>
                   )}
                 </>
@@ -346,7 +346,7 @@ function GrenadesPage() {
 
         {owner && mapName && (
           <section className="space-y-3 pt-4">
-            <h2 className="block-title">Grenade book of {owner.name}</h2>
+            <h2 className="block-title">{tr('Grenade book of {name}', { name: owner.name })}</h2>
             <GrenadeBook
               teamId={owner.id}
               mapName={mapName}
