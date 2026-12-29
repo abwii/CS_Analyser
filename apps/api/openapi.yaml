@@ -71,13 +71,152 @@ paths:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
 
+  /uploads:
+    post:
+      tags: [upload]
+      operationId: startUpload
+      summary: Start sending a demo in parts
+      description: >
+        Each part can be sent again on its own, so a cut connection loses
+        nothing that arrived. Every part but the last one holds `partSize` bytes
+        of the file, and weighs at least 5 MB once compressed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fileName, size, playedAt, matchType]
+              properties:
+                fileName: { type: string, maxLength: 255, description: "Ends in .dem, .zst, .gz, .zip or .7z." }
+                size: { type: integer, description: "Bytes of the file, before compression. Up to 2 GB." }
+                gzip: { type: boolean, description: Each part is compressed on its own with gzip. }
+                playedAt: { type: string, format: date-time }
+                matchType: { $ref: "#/components/schemas/MatchType" }
+                teamId: { type: string, description: Only administrators can leave it out. }
+                seasonId: { type: string }
+      responses:
+        "201":
+          description: Ready for the parts.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UploadProgress" }
+        "400":
+          description: Unknown type of file, wrong size, date or match type.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Needs the captain or coach role in the team.
+        "429":
+          description: Rate limit exceeded, or too many uploads left unfinished.
+
+  /uploads/{id}:
+    get:
+      tags: [upload]
+      operationId: getUpload
+      summary: Which parts arrived
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: The upload.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UploadProgress" }
+        "401":
+          description: Missing or invalid bearer token.
+        "404":
+          description: Upload not found, or of someone else. Unfinished ones are kept for 48 hours.
+        "429":
+          description: Rate limit exceeded.
+    delete:
+      tags: [upload]
+      operationId: cancelUpload
+      summary: Give an upload up
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "204":
+          description: Its parts are removed.
+        "401":
+          description: Missing or invalid bearer token.
+        "404":
+          description: Upload not found, or of someone else. Unfinished ones are kept for 48 hours.
+        "429":
+          description: Rate limit exceeded.
+
+  /uploads/{id}/parts/{number}:
+    put:
+      tags: [upload]
+      operationId: sendPart
+      summary: Send a part, or send it again
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: number
+          in: path
+          required: true
+          description: From 1.
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        "204":
+          description: Stored.
+        "400":
+          description: Unknown part, or one that did not arrive whole.
+        "401":
+          description: Missing or invalid bearer token.
+        "404":
+          description: Upload not found, or of someone else. Unfinished ones are kept for 48 hours.
+        "409":
+          description: The upload is over.
+        "413":
+          description: The part is larger than announced.
+        "429":
+          description: Rate limit exceeded.
+
+  /uploads/{id}/complete:
+    post:
+      tags: [upload]
+      operationId: completeUpload
+      summary: Put the parts together and process the demo
+      description: Can be called again when the answer was lost.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "204":
+          description: Queued for parsing.
+        "401":
+          description: Missing or invalid bearer token.
+        "404":
+          description: Upload not found, or of someone else. Unfinished ones are kept for 48 hours.
+        "409":
+          description: Parts are missing.
+        "429":
+          description: Rate limit exceeded.
+
   /upload:
     post:
       tags: [upload]
       operationId: uploadDemo
       summary: Upload a demo file for processing
       description: >
-        Streams a `.dem` file, or a `.zst`, `.zip` or `.7z` archive holding
+        Streams a `.dem` file, or a `.zst`, `.gz`, `.zip` or `.7z` archive holding
         one, to S3 and publishes an SQS message so the Rust
         worker picks it up. A demo already stored is not added twice: see
         `GET /demos/uploads` for the outcome. Rate limited.
@@ -3035,6 +3174,17 @@ components:
         database: { type: string, enum: [ok, unreachable] }
         redis: { type: string, enum: [ok, unreachable] }
 
+    UploadProgress:
+      type: object
+      required: [id, partSize, parts, received]
+      properties:
+        id: { type: string }
+        partSize: { type: integer, description: "Bytes of the file in each part, before compression." }
+        parts: { type: integer }
+        received:
+          type: array
+          description: Numbers of the parts already there, from 1.
+          items: { type: integer }
     UploadMessage:
       type: object
       properties:

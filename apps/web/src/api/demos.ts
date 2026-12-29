@@ -1,7 +1,7 @@
-import { API_BASE_URL, apiDelete, apiGet, apiSend, apiUpload } from './client'
+import { API_BASE_URL, apiDelete, apiGet, apiSend } from './client'
 import { getSessionToken } from '../lib/auth'
 import { parseSseEvents } from '../lib/sse'
-import type { DemoDetailsInput, DemoProcessedEvent, DemoTeamsInput, DemoUpload, MatchReport, MatchType, PaginatedDemos, UploadResult } from '../types'
+import type { DemoDetailsInput, DemoProcessedEvent, DemoTeamsInput, DemoUpload, MatchReport, PaginatedDemos } from '../types'
 
 const reconnectDelayMs = 3000
 
@@ -28,10 +28,6 @@ export function deleteDemo(demoId: string): Promise<void> {
 
 export function updateDemoDetails(demoId: string, input: DemoDetailsInput): Promise<void> {
   return apiSend<void>(`/demos/${demoId}`, 'PUT', input)
-}
-
-export function uploadDemo(file: File, playedAt: Date, matchType: MatchType, teamId: string, seasonId: string): Promise<UploadResult> {
-  return apiUpload<UploadResult>('/upload', file, { playedAt: playedAt.toISOString(), matchType, teamId, seasonId })
 }
 
 export function fetchDemoUploads(): Promise<DemoUpload[]> {
