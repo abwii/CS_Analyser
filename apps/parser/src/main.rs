@@ -131,7 +131,7 @@ async fn parse_and_save(
         Ok::<_, String>(ParsedDemo { fingerprint, data })
     })
     .await;
-    let ParsedDemo { fingerprint, data } = match parsed {
+    let ParsedDemo { fingerprint, mut data } = match parsed {
         Ok(Ok(parsed)) => parsed,
         Ok(Err(reason)) => return Ok(Status::Failed { reason }.into()),
         Err(_) => return Ok(Status::damaged().into()),
@@ -145,6 +145,10 @@ async fn parse_and_save(
     }
 
     let player_stats = stats::compute_player_stats(&data.match_events);
+    let erased = db::erased_players(pool, &data.players).await?;
+    if !erased.is_empty() {
+        data.replay.replace_players(&erased)?;
+    }
     // Named after its content, so that the file in use is never overwritten.
     let replay_key = format!("replays/{}", uploads::fingerprint(&data.replay.bytes));
     storage::upload(s3_client, &upload.bucket, &replay_key, data.replay.bytes.clone()).await?;

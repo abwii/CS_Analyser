@@ -94,8 +94,9 @@ function frenchSections({ publisher, contactEmail, host, dataCountry, demoRetent
     {
       title: 'Vos droits',
       items: [
-        `Vous pouvez demander l'accès à vos données, leur rectification, leur effacement ou la limitation de leur traitement, et vous opposer à celui-ci, en écrivant à ${contactEmail || missing} avec votre SteamID. Réponse sous un mois. Un justificatif montrant que le compte est le vôtre peut être demandé.`,
-        'Vous pouvez aussi adresser une réclamation à la CNIL (cnil.fr).',
+        "Depuis votre profil, une fois connecté avec Steam, vous pouvez télécharger vos données et les effacer vous-même. L'effacement supprime votre compte, vos objectifs et vos notes, remplace votre pseudo et votre SteamID par un numéro dans les matchs que vous avez joués, et supprime les fichiers de démo d'origine de ces matchs. Pour vous écarter aussi des démos envoyées plus tard, une empreinte de votre SteamID est gardée, sans le SteamID lui-même. Le fichier d'origine d'une démo envoyée plus tard, qui ne peut pas être modifié, le contient jusqu'à sa suppression.",
+        `Vous pouvez aussi demander l'accès à vos données, leur rectification, leur effacement ou la limitation de leur traitement, et vous opposer à celui-ci, en écrivant à ${contactEmail || missing} avec votre SteamID. Réponse sous un mois. Un justificatif montrant que le compte est le vôtre peut être demandé.`,
+        'Vous pouvez adresser une réclamation à la CNIL (cnil.fr).',
       ],
     },
   ]
@@ -165,8 +166,9 @@ function englishSections({ publisher, contactEmail, host, dataCountry, demoReten
     {
       title: 'Your rights',
       items: [
-        `You can request access to your data, its correction or erasure, or the restriction of its processing, and object to it, by writing to ${contactEmail || missing} with your SteamID. You will get an answer within one month. You may be asked to show that the account is yours.`,
-        'You can also lodge a complaint with your data protection authority; in France, the CNIL (cnil.fr).',
+        'From your profile, once signed in with Steam, you can download your data and erase it yourself. Erasing deletes your account, your goals and your notes, replaces your nickname and SteamID with a number in the matches you played, and deletes the original demo files of these matches. To leave you out of the demos sent later too, a digest of your SteamID is kept, without the SteamID itself. The original file of a demo sent later, which cannot be changed, holds it until the file is deleted.',
+        `You can also request access to your data, its correction or erasure, or the restriction of its processing, and object to it, by writing to ${contactEmail || missing} with your SteamID. You will get an answer within one month. You may be asked to show that the account is yours.`,
+        'You can lodge a complaint with your data protection authority; in France, the CNIL (cnil.fr).',
       ],
     },
   ]

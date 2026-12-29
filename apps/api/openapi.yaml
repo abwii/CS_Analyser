@@ -1315,6 +1315,9 @@ paths:
                   playerId: { type: string, nullable: true, description: Null for an administrator. }
                   profilePublic: { type: boolean }
                   canCreateTeams: { type: boolean }
+                  erased:
+                    type: boolean
+                    description: The player erased their data, so the demos sent since then hide them.
         "401":
           description: Missing or invalid bearer token.
     put:
@@ -1335,6 +1338,62 @@ paths:
           description: Choice saved.
         "400":
           description: Invalid request body.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Not signed in with Steam.
+
+    delete:
+      tags: [auth]
+      operationId: eraseAccount
+      summary: Erase everything about oneself
+      description: >
+        Deletes the account, its goals and notes, and puts a number in place of
+        the player in the demos of others, replays included. The original files
+        of these demos are deleted. Can be called again when it stopped halfway.
+      responses:
+        "204":
+          description: Erased.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Not signed in with Steam.
+        "429":
+          description: Rate limit exceeded.
+        "500":
+          description: Not everything could be erased. Calling again goes on.
+
+  /account/export:
+    get:
+      tags: [auth]
+      operationId: exportAccount
+      summary: Everything stored about oneself
+      responses:
+        "200":
+          description: One list for each kind of data. Other players are left out.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: array
+                  items: { type: object }
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Not signed in with Steam.
+        "429":
+          description: Rate limit exceeded.
+
+  /account/erasure:
+    delete:
+      tags: [auth]
+      operationId: undoErasure
+      summary: Appear again in the demos sent from now on
+      description: What was erased does not come back.
+      responses:
+        "204":
+          description: Saved.
         "401":
           description: Missing or invalid bearer token.
         "403":

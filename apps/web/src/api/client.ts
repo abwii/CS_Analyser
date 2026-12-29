@@ -26,6 +26,12 @@ export async function apiGet<T>(path: string, token?: string | null): Promise<T>
   return response.json() as Promise<T>
 }
 
+export async function apiGetFile(path: string, token?: string | null): Promise<Blob> {
+  const response = await fetch(`${API_BASE_URL}${path}`, { headers: authHeaders(token) })
+  await ensureOk(response, path)
+  return response.blob()
+}
+
 export async function apiSend<T>(path: string, method: string, body: unknown, token?: string | null): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, {
     method,

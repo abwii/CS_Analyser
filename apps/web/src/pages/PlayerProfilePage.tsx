@@ -8,6 +8,7 @@ import { HabitsPanel } from '../components/HabitsPanel'
 import { PlayerSearch } from '../components/PlayerSearch'
 import { ProfileSharing } from '../components/ProfileSharing'
 import { MatchHistoryPanel } from '../components/MatchHistoryPanel'
+import { MyDataPanel } from '../components/MyDataPanel'
 import { MetricsDashboard } from '../components/MetricsDashboard'
 import { WeaponsPanel } from '../components/WeaponsPanel'
 import { PositionsPanel } from '../components/PositionsPanel'
@@ -66,6 +67,7 @@ export function PlayerProfilePage() {
           )}
         </p>
         {own && <ProfileSharing />}
+        {own && <MyDataPanel />}
       </div>
     )
   }
@@ -102,6 +104,8 @@ export function PlayerProfilePage() {
         <FaceitStatsPanel playerId={profile.playerId} />
 
         <FaceitRecentMatchesPanel playerId={profile.playerId} />
+
+        {own && <MyDataPanel />}
       </div>
     </div>
   )
