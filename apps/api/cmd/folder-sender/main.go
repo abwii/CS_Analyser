@@ -27,7 +27,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	err := run(ctx, *path, *setup)
 	stop()
-	if err == nil || errors.Is(err, context.Canceled) {
+	if errors.Is(err, context.Canceled) {
 		return
 	}
 	say("%v", err)
@@ -43,6 +43,7 @@ func say(format string, args ...any) {
 	fmt.Printf(time.Now().Format("15:04:05")+"  "+format+"\n", args...)
 }
 
+// run only ends with an error, the one of the context when the person stops it.
 func run(ctx context.Context, path string, setup bool) error {
 	if path == "" {
 		var err error
