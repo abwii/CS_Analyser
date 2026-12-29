@@ -4,6 +4,7 @@ import { withAuth } from '../hoc/withAuth'
 import { UsersTable } from '../components/UsersTable'
 import { QueueSizeIndicator } from '../components/QueueSizeIndicator'
 import { MapsCrud } from '../components/MapsCrud'
+import { StoragePanel } from '../components/StoragePanel'
 
 function AdminPage() {
   const navigate = useNavigate()
@@ -32,6 +33,11 @@ function AdminPage() {
         <section className="space-y-3">
           <h2 className="block-title">Users</h2>
           <UsersTable />
+        </section>
+
+        <section className="space-y-3">
+          <h2 className="block-title">Storage</h2>
+          <StoragePanel />
         </section>
 
         <section className="space-y-3">

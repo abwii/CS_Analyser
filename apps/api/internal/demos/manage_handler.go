@@ -26,8 +26,14 @@ type ObjectDeleter interface {
 // in the stats computation. The worker replaces the existing rows.
 func NewReprocessHandler(pool *pgxpool.Pool, enqueue EnqueueFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		bucket, keys, ok := findDemoFiles(w, r, pool, "SELECT s3_bucket, ARRAY[s3_key] FROM demos WHERE id = $1")
+		bucket, keys, ok := findDemoFiles(
+			w, r, pool, "SELECT s3_bucket, CASE WHEN file_deleted_at IS NULL THEN ARRAY[s3_key] ELSE '{}' END FROM demos WHERE id = $1",
+		)
 		if !ok {
+			return
+		}
+		if len(keys) == 0 {
+			http.Error(w, "the original file was removed: send the demo again to process it", http.StatusConflict)
 			return
 		}
 		key := keys[0]

@@ -54,6 +54,12 @@ func TestReprocessEnqueuesTheStoredFile(t *testing.T) {
 	if code := call(handler, id); code != http.StatusInternalServerError {
 		t.Fatalf("expected 500, got %d", code)
 	}
+	if _, err := pool.Exec(context.Background(), "UPDATE demos SET file_deleted_at = now()"); err != nil {
+		t.Fatal(err)
+	}
+	if code := call(handler, id); code != http.StatusConflict || len(sent) != 2 {
+		t.Fatalf("expected 409 without the file, got %d and %v", code, sent)
+	}
 }
 
 func TestDeleteRemovesTheDemoAndItsFiles(t *testing.T) {

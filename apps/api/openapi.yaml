@@ -1981,6 +1981,29 @@ paths:
         "500":
           description: Failed to query the queue.
 
+  /admin/storage:
+    get:
+      tags: [admin]
+      operationId: getStorageUsage
+      summary: What the files take
+      responses:
+        "200":
+          description: Files and bytes by kind.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  demos: { $ref: "#/components/schemas/StorageRoom" }
+                  replays: { $ref: "#/components/schemas/StorageRoom" }
+                  images: { $ref: "#/components/schemas/StorageRoom" }
+                  removed: { type: integer, description: Demos whose original file is gone. }
+                  days: { type: integer, description: "How long original files are kept, 0 for ever." }
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Token does not have the admin scope.
+
   /admin/users:
     get:
       tags: [admin]
@@ -3143,6 +3166,8 @@ paths:
           description: Needs the captain or coach role in the team.
         "404":
           description: Demo not found.
+        "409":
+          description: The original file was removed. Sending the demo again gives it back.
 
   /demos/{id}/teams:
     put:
@@ -3274,6 +3299,11 @@ components:
         database: { type: string, enum: [ok, unreachable] }
         redis: { type: string, enum: [ok, unreachable] }
 
+    StorageRoom:
+      type: object
+      properties:
+        files: { type: integer }
+        bytes: { type: integer }
     UploadProgress:
       type: object
       required: [id, partSize, parts, received]
@@ -3316,6 +3346,11 @@ components:
               teamId: { type: string }
               name: { type: string }
         canManage: { type: boolean }
+        fileDeletedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: When the original file was removed. The demo cannot be processed again without it.
         t: { $ref: "#/components/schemas/DemoSide" }
         ct: { $ref: "#/components/schemas/DemoSide" }
 

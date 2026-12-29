@@ -1,0 +1,57 @@
+import { useEffect, useState } from 'react'
+import { fetchStorageUsage } from '../api/storage'
+import { formatFileSize } from '../lib/fileSize'
+import type { StorageUsage } from '../types'
+
+/** What the files take, and how long the original demos are kept. */
+export function StoragePanel() {
+  const [usage, setUsage] = useState<StorageUsage | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    fetchStorageUsage()
+      .then((data) => !cancelled && setUsage(data))
+      .catch((err: unknown) => !cancelled && setError(err instanceof Error ? err.message : 'failed to load the storage'))
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  if (error) {
+    return (
+      <p role="alert" className="text-sm text-bad">
+        {error}
+      </p>
+    )
+  }
+  if (!usage) {
+    return <p className="text-sm text-muted">Measuring the storage</p>
+  }
+  const rooms = [
+    { label: 'Original demos', ...usage.demos },
+    { label: 'Replays', ...usage.replays },
+    { label: 'Map images', ...usage.images },
+  ]
+  return (
+    <div className="card space-y-3 px-4 py-3">
+      <dl className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        {rooms.map((room) => (
+          <div key={room.label}>
+            <dt className="text-xs text-muted">{room.label}</dt>
+            <dd className="text-2xl font-semibold tabular-nums text-ink">{formatFileSize(room.bytes)}</dd>
+            <dd className="text-xs text-muted">
+              {room.files} {room.files === 1 ? 'file' : 'files'}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p className="text-sm text-body">
+        {usage.days === 0
+          ? 'Original demos are kept until someone deletes them. Set DEMO_RETENTION_DAYS on the server to remove them after a while: only processing a demo again needs them.'
+          : `Original demos are removed after ${usage.days} days. Stats and replays stay.`}
+        {usage.removed > 0 && ` ${usage.removed} ${usage.removed === 1 ? 'was' : 'were'} removed so far.`}
+      </p>
+    </div>
+  )
+}

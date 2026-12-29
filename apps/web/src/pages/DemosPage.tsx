@@ -230,13 +230,18 @@ function DemosPage() {
                           </Link>
                           {demo.canManage && (
                             <>
-                              <button type="button" onClick={() => void handleReprocess(demo)} className="text-body underline">
-                                Reprocess
-                              </button>
+                              {!demo.fileDeletedAt && (
+                                <button type="button" onClick={() => void handleReprocess(demo)} className="text-body underline">
+                                  Reprocess
+                                </button>
+                              )}
                               <button type="button" onClick={() => void handleDelete(demo)} className="text-bad underline">
                                 Delete
                               </button>
                             </>
+                          )}
+                          {demo.canManage && demo.fileDeletedAt && (
+                            <p className="mt-1 text-muted">Original file removed. Send it again to reprocess.</p>
                           )}
                         </td>
                       </tr>

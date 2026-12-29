@@ -120,6 +120,7 @@ async fn parse_and_save(
         Err(_) => return Ok(Status::damaged().into()),
     };
 
+    uploads::restore_file(pool, upload, &fingerprint).await?;
     if let Some(demo_id) = uploads::find_duplicate(pool, upload, &fingerprint).await? {
         uploads::share(pool, &upload.bucket, &upload.key, demo_id).await?;
         return Ok(Status::Duplicate { demo_id }.into());

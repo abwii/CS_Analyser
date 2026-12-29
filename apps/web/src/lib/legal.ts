@@ -4,6 +4,8 @@ export interface LegalInfo {
   contactEmail: string
   host: string
   dataCountry: string
+  /** Days original demo files are kept, or empty when they stay with the demo. */
+  demoRetentionDays: string
 }
 
 // Set at build time, so a deployment's details never live in the repository.
@@ -13,6 +15,7 @@ export function legalInfo(): LegalInfo {
     contactEmail: import.meta.env.VITE_LEGAL_CONTACT_EMAIL ?? '',
     host: import.meta.env.VITE_LEGAL_HOST ?? '',
     dataCountry: import.meta.env.VITE_LEGAL_DATA_COUNTRY ?? '',
+    demoRetentionDays: Number(import.meta.env.VITE_DEMO_RETENTION_DAYS) > 0 ? String(import.meta.env.VITE_DEMO_RETENTION_DAYS) : '',
   }
 }
 
@@ -27,7 +30,7 @@ export function legalSections(language: LegalLanguage, info: LegalInfo): LegalSe
   return language === 'fr' ? frenchSections(info) : englishSections(info)
 }
 
-function frenchSections({ publisher, contactEmail, host, dataCountry }: LegalInfo): LegalSection[] {
+function frenchSections({ publisher, contactEmail, host, dataCountry, demoRetentionDays }: LegalInfo): LegalSection[] {
   const missing = '[non renseigné]'
   return [
     {
@@ -74,6 +77,9 @@ function frenchSections({ publisher, contactEmail, host, dataCountry }: LegalInf
       title: 'Durées de conservation',
       items: [
         "Démos et statistiques : jusqu'à leur suppression par un administrateur, ou à la suite d'une demande acceptée.",
+        demoRetentionDays
+          ? `Fichiers de démo d'origine : supprimés ${demoRetentionDays} jours après leur envoi. Les statistiques et le replay restent.`
+          : "Fichiers de démo d'origine : supprimés avec la démo.",
         "Équipes, choix de profil et comptes administrateurs : jusqu'à leur suppression. Liens d'invitation : 7 jours.",
         'Vetos : un peu plus de 24 heures au maximum.',
         "Données supprimées : elles peuvent rester dans les sauvegardes jusqu'au remplacement de celles-ci.",
@@ -95,7 +101,7 @@ function frenchSections({ publisher, contactEmail, host, dataCountry }: LegalInf
   ]
 }
 
-function englishSections({ publisher, contactEmail, host, dataCountry }: LegalInfo): LegalSection[] {
+function englishSections({ publisher, contactEmail, host, dataCountry, demoRetentionDays }: LegalInfo): LegalSection[] {
   const missing = '[not set]'
   return [
     {
@@ -142,6 +148,9 @@ function englishSections({ publisher, contactEmail, host, dataCountry }: LegalIn
       title: 'How long it is kept',
       items: [
         'Demos and statistics: until an administrator deletes them, or following an accepted request.',
+        demoRetentionDays
+          ? `Original demo files: removed ${demoRetentionDays} days after they were sent. Statistics and the replay stay.`
+          : 'Original demo files: removed with the demo.',
         'Teams, profile choices and administrator accounts: until they are deleted. Invitation links: 7 days.',
         'Vetoes: a little over 24 hours at most.',
         'Deleted data may remain in backups until those are replaced.',

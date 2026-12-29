@@ -66,6 +66,21 @@ pub async fn set_status(pool: &PgPool, upload: &UploadMessage, status: Status) -
     Ok(())
 }
 
+/// Gives a demo its original file back when that one was removed to make room.
+/// The demo is then processed again from the new file.
+pub async fn restore_file(pool: &PgPool, upload: &UploadMessage, fingerprint: &str) -> Result<(), BoxError> {
+    sqlx::query(
+        "UPDATE demos SET s3_bucket = $2, s3_key = $3, file_added_at = now(), file_deleted_at = NULL
+         WHERE fingerprint = $1 AND file_deleted_at IS NOT NULL",
+    )
+    .bind(fingerprint)
+    .bind(&upload.bucket)
+    .bind(&upload.key)
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
 /// Another file already stored with the same content.
 pub async fn find_duplicate(pool: &PgPool, upload: &UploadMessage, fingerprint: &str) -> Result<Option<i64>, BoxError> {
     let demo_id = sqlx::query_scalar(
