@@ -3,6 +3,8 @@ import { getSteamToken } from '../lib/auth'
 import type {
   GoalInput,
   JoinedTeam,
+  Lineup,
+  MapChanges,
   Progress,
   Team,
   TeamDashboard,
@@ -40,6 +42,18 @@ export function fetchTeamDossier(id: string, mapName: string, matches: string): 
 
 export function fetchTeamwork(id: string, matches: string): Promise<Teamwork> {
   return apiGet<Teamwork>(`/teams/${id}/teamwork?${matches}`)
+}
+
+const ofMap = (mapName?: string) => (mapName ? `map=${encodeURIComponent(mapName)}&` : '')
+
+/** The matches kept, with how much of the current roster played each. */
+export function fetchLineups(id: string, matches: string, mapName?: string): Promise<Lineup[]> {
+  return apiGet<Lineup[]>(`/teams/${id}/lineups?${ofMap(mapName)}${matches}`)
+}
+
+/** What the team does differently in its last matches, on one map or each of them. */
+export function fetchChanges(id: string, matches: string, mapName?: string): Promise<MapChanges[]> {
+  return apiGet<MapChanges[]>(`/teams/${id}/changes?${ofMap(mapName)}${matches}`)
 }
 
 export function createTeam(input: TeamInput): Promise<Team> {

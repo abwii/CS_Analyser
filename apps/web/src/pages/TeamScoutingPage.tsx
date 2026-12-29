@@ -4,6 +4,8 @@ import { PageError, PageLoading } from '../components/PageState'
 import { fetchPlayerHabits } from '../api/players'
 import { fetchTeams, fetchTeamScouting } from '../api/teams'
 import { HabitVerdictList } from '../components/HabitVerdictList'
+import { ChangesPanel } from '../components/ChangesPanel'
+import { LineupNotice } from '../components/LineupNotice'
 import { MapPhoto } from '../components/MapPhoto'
 import { MatchTypeFilter } from '../components/MatchTypeFilter'
 import { withAuth } from '../hoc/withAuth'
@@ -37,7 +39,7 @@ function formatWins(map: MapScouting | undefined): string {
 function TeamScoutingPage() {
   const { teamId } = useParams<{ teamId: string }>()
   const [scouting, setScouting] = useState<TeamScouting | null>(null)
-  const { types, setTypes, query } = useMatchFilter()
+  const { types, setTypes, query, anyDateQuery } = useMatchFilter()
   const [habits, setHabits] = useState<Record<string, PlayerHabits>>({})
   const [teams, setTeams] = useState<Team[]>([])
   const [ownTeamId, setOwnTeamId] = useState('')
@@ -127,6 +129,8 @@ function TeamScoutingPage() {
           </p>
         </header>
 
+        <LineupNotice teamId={scouting.id} query={query} />
+
         {!scouting.reliable && (
           <p className="rounded-lg border border-warn-line bg-warn-soft p-4 text-sm text-warn">
             Too few matches to call tendencies. Upload more demos of this team from the{' '}
@@ -204,6 +208,8 @@ function TeamScoutingPage() {
             </tbody>
           </table>
         </section>
+
+        <ChangesPanel teamId={scouting.id} query={anyDateQuery} />
 
         <section className="card">
           <h2 className="border-b border-line px-4 py-3 block-title">Players to watch</h2>

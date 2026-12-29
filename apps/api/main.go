@@ -152,6 +152,8 @@ func main() {
 	mux.Handle("POST /invites/{token}", challengeRateLimiter.Middleware(guard.SignedIn(teams.NewJoinHandler(pool))))
 	mux.Handle("GET /teams/{id}/dashboard", guard.ReadTeam(teams.NewDashboardHandler(pool)))
 	mux.Handle("GET /teams/{id}/scouting", guard.ReadTeam(teams.NewScoutingHandler(pool, admin.ActiveMapNames(pool))))
+	mux.Handle("GET /teams/{id}/lineups", guard.ReadTeam(teams.NewLineupsHandler(pool)))
+	mux.Handle("GET /teams/{id}/changes", demosRateLimiter.Middleware(guard.ReadTeam(teams.NewChangesHandler(pool))))
 	mux.Handle("GET /teams/{id}/dossier", demosRateLimiter.Middleware(guard.ReadTeam(teams.NewDossierHandler(pool))))
 	mux.Handle("GET /teams/{id}/strats", guard.ReadTeam(strats.NewBookHandler(pool)))
 	mux.Handle("POST /teams/{id}/strats", guard.ManageTeam(strats.NewCreateHandler(pool)))
