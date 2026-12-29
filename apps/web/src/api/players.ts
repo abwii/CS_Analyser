@@ -1,5 +1,6 @@
 import { apiGet, apiSend } from './client'
-import type { FaceitRecentMatches, FaceitStats, PaginatedMatches, PlayerHabits, PlayerPositions, PlayerProfile, PlayerSearchResult, RoundPeriod, Side, SteamSummary, UploadResult } from '../types'
+import { matchQuery } from '../lib/matchFilter'
+import type { FaceitRecentMatches, FaceitStats, PaginatedMatches, PlayerHabits, PlayerPositions, PlayerProfile, PlayerSearchResult, RoundPeriod, Side, SteamSummary, UploadResult, WeaponReport } from '../types'
 
 export function searchPlayers(text: string): Promise<PlayerSearchResult[]> {
   return apiGet<PlayerSearchResult[]>(`/players?search=${encodeURIComponent(text)}`)
@@ -32,6 +33,10 @@ export function fetchPlayerMatches(playerId: string, page: number, pageSize: num
 
 export function fetchPlayerHabits(playerId: string): Promise<PlayerHabits> {
   return apiGet<PlayerHabits>(`/players/${playerId}/habits`)
+}
+
+export function fetchPlayerWeapons(playerId: string, latest: number, types: string): Promise<WeaponReport> {
+  return apiGet<WeaponReport>(`/players/${playerId}/weapons?${matchQuery(types, '', `latest=${latest}`)}`)
 }
 
 export function fetchFaceitStats(playerId: string): Promise<FaceitStats> {

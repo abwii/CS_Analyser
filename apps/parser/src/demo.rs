@@ -151,7 +151,7 @@ pub fn extract(demo_bytes: &[u8]) -> Result<DemoData, BoxError> {
         },
     )?;
     let timeline = Timeline::from_events(&output.game_events);
-    let duels = kills::extract_kills(&timeline, &output.game_events);
+    let mut duels = kills::extract_kills(&timeline, &output.game_events);
 
     let position_output = read(
         demo_bytes,
@@ -221,6 +221,7 @@ pub fn extract(demo_bytes: &[u8]) -> Result<DemoData, BoxError> {
     let rounds = summary::summarize_rounds(&timeline, &output.game_events, &positions, &players);
     let mut samples = extract_samples(&replay_output);
     let mut projectiles = extract_projectiles(&projectile_output);
+    kills::arm_victims(&mut duels, &timeline, &samples);
     let grenades = grenades::extract_grenades(&timeline, &output.game_events, &positions, &samples, &projectiles);
     if let Some(aims) = aim::measure(&timeline, &output.game_events, &samples) {
         for round in &mut player_rounds {

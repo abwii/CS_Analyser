@@ -136,6 +136,7 @@ mod tests {
             headshot: false,
             attacker: None,
             victim: Fighter { player_id: 1, team: Team::Attack, position: None, callout: None },
+            victim_weapon: None,
             assister_id: None,
             flash_assist: false,
         };

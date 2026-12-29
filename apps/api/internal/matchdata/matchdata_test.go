@@ -23,8 +23,9 @@ INSERT INTO demo_rounds (demo_id, round, duration_seconds, winner, end_reason, t
 INSERT INTO demo_player_rounds (demo_id, round, steamid, team, equipment, money, primary_weapon, unused_utility, bursts, still_bursts) VALUES
 	(1, 2, 11, 'attack', 5000, 100, 'AWP', NULL, 4, 3), (1, 2, 21, 'defense', 1000, 100, NULL, 300, NULL, NULL);
 INSERT INTO demo_kills (demo_id, number, round, seconds, headshot, attacker_steamid, attacker_team, attacker_x, attacker_y, attacker_z,
-	victim_steamid, victim_team, flash_assist) VALUES
-	(1, 1, 2, 30, true, 11, 'attack', 1, 2, 3, 21, 'defense', false), (1, 2, 2, 35, false, NULL, NULL, NULL, NULL, NULL, 12, 'attack', false);
+	victim_steamid, victim_team, flash_assist, victim_weapon) VALUES
+	(1, 1, 2, 30, true, 11, 'attack', 1, 2, 3, 21, 'defense', false, 'deagle'), (1, 2, 2, 35, false, NULL, NULL, NULL, NULL, NULL, 12, 'attack', false, NULL);
+INSERT INTO player_stats (demo_id, steamid, kpr, dpr, kast, impact, adr) VALUES (1, 11, 1, 1, 1, 1, 1);
 INSERT INTO demo_grenades (demo_id, number, round, kind, steamid, team, damage, thrown_seconds, thrown_x, thrown_y, thrown_z, thrown_callout) VALUES
 	(1, 1, 2, 'flash', 11, 'attack', 0, 12, 1, 2, 3, 'Lobby');
 INSERT INTO demo_grenade_blinds (demo_id, number, steamid, seconds, enemy) VALUES (1, 1, 21, 2.5, true);
@@ -69,6 +70,16 @@ func TestLoad(t *testing.T) {
 	}
 	if track := second.Tracks[11]; len(track) != 2 || track[1].Seconds != 2 || len(first.Tracks) != 0 {
 		t.Errorf("unexpected track: %+v", track)
+	}
+
+	if data, err = LoadPlayer(ctx, pool, PlayerFilter{SteamID: 11, Matches: 5, Types: []string{"official"}, NoTracks: true}); err != nil {
+		t.Fatal(err)
+	}
+	if len(data.Rounds) != 1 || data.Rounds[0].Side != T || data.Rounds[0].Kills[0].VictimWeapon != "deagle" || len(data.Rounds[0].Tracks) != 0 {
+		t.Errorf("unexpected rounds of a player: %+v", data.Rounds)
+	}
+	if data, err = LoadPlayer(ctx, pool, PlayerFilter{SteamID: 11, Matches: 5, Types: []string{"scrim"}}); err != nil || len(data.Rounds) != 0 {
+		t.Errorf("expected no scrim, got %d rounds, %v", len(data.Rounds), err)
 	}
 
 	stranger := int64(99)

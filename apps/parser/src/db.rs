@@ -254,8 +254,8 @@ async fn insert_kills(conn: &mut PgConnection, demo_id: i64, kills: &[Kill]) -> 
         let mut query = sqlx::query(
             "INSERT INTO demo_kills (demo_id, number, round, seconds, weapon, headshot, assister_steamid, flash_assist,
                  attacker_steamid, attacker_team, attacker_x, attacker_y, attacker_z, attacker_callout,
-                 victim_steamid, victim_team, victim_x, victim_y, victim_z, victim_callout)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)",
+                 victim_steamid, victim_team, victim_x, victim_y, victim_z, victim_callout, victim_weapon)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)",
         )
         .bind(demo_id)
         .bind(index as i32 + 1)
@@ -275,7 +275,7 @@ async fn insert_kills(conn: &mut PgConnection, demo_id: i64, kills: &[Kill]) -> 
                 .bind(position.map(|position| position.z))
                 .bind(fighter.and_then(|fighter| fighter.callout.as_deref()));
         }
-        query.execute(&mut *conn).await?;
+        query.bind(&kill.victim_weapon).execute(&mut *conn).await?;
     }
 
     Ok(())

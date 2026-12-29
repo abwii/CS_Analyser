@@ -9,6 +9,7 @@ import { PlayerSearch } from '../components/PlayerSearch'
 import { ProfileSharing } from '../components/ProfileSharing'
 import { MatchHistoryPanel } from '../components/MatchHistoryPanel'
 import { MetricsDashboard } from '../components/MetricsDashboard'
+import { WeaponsPanel } from '../components/WeaponsPanel'
 import { PositionsPanel } from '../components/PositionsPanel'
 import { getSessionToken, getSteamId } from '../lib/auth'
 import type { PlayerProfile } from '../types'
@@ -91,6 +92,8 @@ export function PlayerProfilePage() {
         <MetricsDashboard metrics={profile.metrics} />
 
         <HabitsPanel playerId={profile.playerId} />
+
+        <WeaponsPanel key={`weapons-${profile.playerId}`} playerId={profile.playerId} />
 
         <MatchHistoryPanel playerId={profile.playerId} />
 
