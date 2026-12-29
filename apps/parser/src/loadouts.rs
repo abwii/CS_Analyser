@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 
+use crate::aim::Aim;
 use crate::kills::Kill;
 use crate::spatial::{PositionEvent, Team};
 use crate::stats::PlayerId;
@@ -38,6 +39,8 @@ pub struct PlayerRound {
     pub primary_weapon: Option<String>,
     /// Price of the grenades still held when dying, None for a survivor.
     pub unused_utility: Option<i64>,
+    /// None when the demo is not precise enough.
+    pub aim: Option<Aim>,
 }
 
 /// Expects every position read, in any order, among them one just before each
@@ -63,6 +66,7 @@ pub fn summarize_player_rounds(positions: &[PositionEvent], kills: &[Kill]) -> V
                 money: richest.money,
                 primary_weapon: bought().next_back().and_then(|sample| primary_weapon(&sample.inventory)),
                 unused_utility: samples.last().filter(|_| died).map(|last| utility_value(&last.inventory)),
+                aim: None,
             })
         })
         .collect()

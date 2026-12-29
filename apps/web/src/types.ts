@@ -226,6 +226,7 @@ export type HabitRule =
   | 'utility_damage'
   | 'unused_utility'
   | 'buys'
+  | 'stopping'
 
 export interface HabitVerdict {
   rule: HabitRule

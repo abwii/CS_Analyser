@@ -33,4 +33,5 @@ export const HABIT_HELP: Record<HabitRule, string> = {
   utility_damage: 'Damage of HE grenades and molotovs per round. Usually 3, good from 7.',
   unused_utility: 'Value of the grenades still held at death. Usually $320, good up to $200.',
   buys: 'Rounds bought differently from the team. Usually none, to work on from 10%.',
+  stopping: 'Rifle bursts whose first bullet leaves standing still. Usually 66%, good from 74%. It takes about five matches to tell.',
 }

@@ -54,6 +54,10 @@ var sentences = map[RuleID]map[Kind]string{
 	RuleBuys: {
 		Bad: "They do not buy like the rest of the team in %s of full buys and ecos",
 	},
+	RuleStopping: {
+		Good: "They stop before shooting: the first bullet leaves standing still in %s of their rifle bursts",
+		Bad:  "They shoot while moving: the first bullet leaves standing still in only %s of their rifle bursts",
+	},
 }
 
 // Report words the verdicts as short paragraphs: strengths, weaknesses, then

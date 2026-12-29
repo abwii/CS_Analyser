@@ -20,8 +20,8 @@ INSERT INTO demo_rounds (demo_id, round, duration_seconds, winner, end_reason, t
 	(1, 1, 90, 'defense', 'ct_killed', 3, NULL, NULL, 4000, 0, 'pistol', 4100, 0, 'pistol'),
 	(1, 2, 80, 'attack', 'bomb_exploded', 2, 'A', 40, 25000, 0, 'full', 9000, 0, 'eco'),
 	(1, 3, 80, 'attack', 'bomb_exploded', NULL, NULL, NULL, 25000, 0, 'full', 9000, 0, 'eco');
-INSERT INTO demo_player_rounds (demo_id, round, steamid, team, equipment, money, primary_weapon, unused_utility) VALUES
-	(1, 2, 11, 'attack', 5000, 100, 'AWP', NULL), (1, 2, 21, 'defense', 1000, 100, NULL, 300);
+INSERT INTO demo_player_rounds (demo_id, round, steamid, team, equipment, money, primary_weapon, unused_utility, bursts, still_bursts) VALUES
+	(1, 2, 11, 'attack', 5000, 100, 'AWP', NULL, 4, 3), (1, 2, 21, 'defense', 1000, 100, NULL, 300, NULL, NULL);
 INSERT INTO demo_kills (demo_id, number, round, seconds, headshot, attacker_steamid, attacker_team, attacker_x, attacker_y, attacker_z,
 	victim_steamid, victim_team, flash_assist) VALUES
 	(1, 1, 2, 30, true, 11, 'attack', 1, 2, 3, 21, 'defense', false), (1, 2, 2, 35, false, NULL, NULL, NULL, NULL, NULL, 12, 'attack', false);
@@ -53,7 +53,8 @@ func TestLoad(t *testing.T) {
 	if second.Side != T || !second.Won || second.Buy != Full || second.EnemyBuy != Eco || second.Site != "A" || *second.Planted != 40 {
 		t.Errorf("unexpected second round: %+v", second)
 	}
-	if len(second.Players) != 2 || len(second.OwnPlayers()) != 1 || second.Players[0].PrimaryWeapon != "AWP" || *second.Players[1].UnusedUtility != 300 {
+	if len(second.Players) != 2 || len(second.OwnPlayers()) != 1 || second.Players[0].PrimaryWeapon != "AWP" || *second.Players[1].UnusedUtility != 300 ||
+		*second.Players[0].Aim != (Aim{Bursts: 4, StillBursts: 3}) || second.Players[1].Aim != nil {
 		t.Errorf("unexpected players: %+v", second.Players)
 	}
 	if opening := second.OpeningKill(); opening == nil || opening.Victim.SteamID != 21 || *opening.Attacker.At != (Point{1, 2, 3}) {

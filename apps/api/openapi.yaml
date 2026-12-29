@@ -3549,7 +3549,7 @@ components:
     HabitVerdict:
       type: object
       properties:
-        rule: { type: string, enum: [kast, damage, survival, trades, openings, setups, flashes, flash_kills, team_flashes, utility_damage, unused_utility, buys] }
+        rule: { type: string, enum: [kast, damage, survival, trades, openings, setups, flashes, flash_kills, team_flashes, utility_damage, unused_utility, buys, stopping] }
         kind: { type: string, enum: [good, bad] }
         label: { type: string }
         value: { type: number }

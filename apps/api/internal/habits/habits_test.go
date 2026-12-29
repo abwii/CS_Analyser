@@ -131,7 +131,7 @@ func TestObserveUtilityAndBuys(t *testing.T) {
 	const me = 1
 	round := &matchdata.Round{Side: matchdata.T, Buy: matchdata.Full, Duration: 60, Tracks: map[int64][]matchdata.Sample{}}
 	left := 500
-	round.Players = []matchdata.Player{{SteamID: me, Side: matchdata.T, Equipment: 1200, UnusedUtility: &left}}
+	round.Players = []matchdata.Player{{SteamID: me, Side: matchdata.T, Equipment: 1200, UnusedUtility: &left, Aim: &matchdata.Aim{Bursts: 5, StillBursts: 2}}}
 	for i := int64(2); i <= 5; i++ {
 		round.Players = append(round.Players, matchdata.Player{SteamID: i, Side: matchdata.T, Equipment: 5000}, matchdata.Player{SteamID: 10 + i, Side: matchdata.CT})
 	}
@@ -156,6 +156,7 @@ func TestObserveUtilityAndBuys(t *testing.T) {
 	want := Sample{
 		Flashes: 2, EnemiesBlinded: 1, TeammatesBlinded: 1, FlashKills: 1,
 		UtilityRounds: 1, UtilityDamage: 40, UtilityDeaths: 1, UnusedUtility: 500, BuyRounds: 1, OddBuys: 1,
+		Bursts: 5, StillBursts: 2,
 	}
 	found := sample.marks
 	sample.marks = nil
@@ -165,6 +166,7 @@ func TestObserveUtilityAndBuys(t *testing.T) {
 	for id, good := range map[RuleID]bool{
 		RuleFlashes: true, RuleFlashKills: true, RuleTeamFlashes: false, RuleUtilityDamage: true, RuleUnusedUtility: false,
 		RuleBuys: false, RuleKAST: false, RuleTrades: false, RuleSurvival: false, RuleDamage: false,
+		RuleStopping: false,
 	} {
 		list := found[id].bad
 		if good {
@@ -173,6 +175,20 @@ func TestObserveUtilityAndBuys(t *testing.T) {
 		if !slices.Equal(list, []int{7}) {
 			t.Errorf("%s: expected round 7, got %+v", id, found[id])
 		}
+	}
+}
+
+func TestStoppingNeedsSeveralMatches(t *testing.T) {
+	match := Sample{Bursts: 40, StillBursts: 20}
+	if verdicts := Evaluate(match); len(verdicts) != 0 {
+		t.Errorf("a single match does not tell: %+v", verdicts)
+	}
+	sum := match
+	for range 3 {
+		sum = sum.add(match)
+	}
+	if verdicts := Evaluate(sum); len(verdicts) != 1 || verdicts[0].Rule != RuleStopping || verdicts[0].Kind != Bad || verdicts[0].Value != 50 {
+		t.Errorf("unexpected verdicts: %+v", verdicts)
 	}
 }
 

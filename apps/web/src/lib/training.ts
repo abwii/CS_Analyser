@@ -44,6 +44,7 @@ export const PLAYER_DRILLS: Record<HabitRule, Drill> = {
   utility_damage: { name: 'HE and molotovs', minutes: 15, how: 'Learn two HE and two molotovs for the areas the opponent crosses in the first 20 seconds.' },
   unused_utility: { name: 'Throw before you fight', minutes: 10, how: 'Decide before the round when each grenade goes. No grenade left once the first contact is over.' },
   buys: { name: 'Buy together', minutes: 5, how: 'Say your money at the end of each round and wait for the call. Drop a weapon when someone is short.' },
+  stopping: { name: 'Stop, then shoot', minutes: 15, how: 'In aim training, step out of cover, tap the opposite key to stop, and only then shoot. Two bullets at most, then move again.' },
 }
 
 export interface SessionBlock {

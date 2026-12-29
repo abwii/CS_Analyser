@@ -284,8 +284,9 @@ async fn insert_kills(conn: &mut PgConnection, demo_id: i64, kills: &[Kill]) -> 
 async fn insert_player_rounds(conn: &mut PgConnection, demo_id: i64, rounds: &[PlayerRound]) -> Result<(), BoxError> {
     for round in rounds {
         sqlx::query(
-            "INSERT INTO demo_player_rounds (demo_id, round, steamid, team, equipment, money, primary_weapon, unused_utility)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+            "INSERT INTO demo_player_rounds (demo_id, round, steamid, team, equipment, money, primary_weapon, unused_utility,
+                 bursts, still_bursts, sights, level_sights)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)",
         )
         .bind(demo_id)
         .bind(round.round as i32)
@@ -295,6 +296,10 @@ async fn insert_player_rounds(conn: &mut PgConnection, demo_id: i64, rounds: &[P
         .bind(round.money as i32)
         .bind(&round.primary_weapon)
         .bind(round.unused_utility.map(|value| value as i32))
+        .bind(round.aim.map(|aim| aim.bursts as i32))
+        .bind(round.aim.map(|aim| aim.still_bursts as i32))
+        .bind(round.aim.map(|aim| aim.sights as i32))
+        .bind(round.aim.map(|aim| aim.level_sights as i32))
         .execute(&mut *conn)
         .await?;
     }

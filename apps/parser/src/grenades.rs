@@ -480,6 +480,7 @@ mod tests {
             health: 100,
             weapon: None,
             blind_seconds,
+            seen_by: vec![],
         };
         let events = [
             throw(100, "weapon_flashbang", 1.0),

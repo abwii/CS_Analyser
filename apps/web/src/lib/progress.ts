@@ -14,6 +14,7 @@ const PLAYER_LABELS: Record<HabitRule, string> = {
   utility_damage: 'Grenade damage per round',
   unused_utility: 'Grenades left at death',
   buys: 'Buys out of step',
+  stopping: 'Stopped before shooting',
 }
 
 export function statisticLabel(id: string, ofPlayer: boolean): string {

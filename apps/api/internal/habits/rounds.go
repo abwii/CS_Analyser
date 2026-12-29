@@ -42,6 +42,7 @@ func (s *Sample) observe(rounds []*matchdata.Round, positions []int, steamID int
 		s.observeFights(round, at, steamID)
 		s.observeUtility(round, at, steamID)
 		s.observeBuy(round, at, steamID)
+		s.observeAim(round, at, steamID)
 		if round.Side == matchdata.CT {
 			if area := round.ZoneBetween(steamID, setupSeconds, setupSeconds+2); area != "" {
 				areas[area] = append(areas[area], at)
@@ -144,6 +145,19 @@ func (s *Sample) observeUtility(round *matchdata.Round, at int, steamID int64) {
 			s.UtilityDeaths++
 			s.UnusedUtility += *player.UnusedUtility
 			s.mark(RuleUnusedUtility, *player.UnusedUtility == 0, at)
+		}
+	}
+}
+
+func (s *Sample) observeAim(round *matchdata.Round, at int, steamID int64) {
+	for _, player := range round.Players {
+		if player.SteamID != steamID || player.Aim == nil {
+			continue
+		}
+		s.Bursts += player.Aim.Bursts
+		s.StillBursts += player.Aim.StillBursts
+		if player.Aim.Bursts > 0 {
+			s.mark(RuleStopping, 2*player.Aim.StillBursts >= player.Aim.Bursts, at)
 		}
 	}
 }
