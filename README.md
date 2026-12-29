@@ -83,6 +83,7 @@ Le détail du découpage en tickets est suivi dans les [Issues](https://github.c
 * Docker et Docker Compose
 * Go 1.26+
 * Rust (cargo)
+* [protoc 23.4](https://github.com/protocolbuffers/protobuf/releases/tag/v23.4), comme dans la CI : le parser ne compile pas avec une version trop ancienne (celle de Debian 12) ou trop récente (35.1). Si une autre version est installée, donner le chemin de la 23.4 dans la variable d'environnement `PROTOC`
 * Node.js 20+
 
 ## Installation locale
@@ -92,7 +93,7 @@ Le détail du découpage en tickets est suivi dans les [Issues](https://github.c
 3. Démarrer les services d'infrastructure (PostgreSQL, SQS local, Redis, stockage S3 local) via Docker : `docker compose up -d`
 4. Renseigner `ADMIN_EMAIL` et `ADMIN_PASSWORD` (12 caractères minimum) dans `apps/api/.env` : l'API crée ce premier compte administrateur au démarrage, tant que la base n'en contient aucun.
 5. Lancer l'API Go : `cd apps/api && go run main.go`
-6. Lancer le worker Rust : `cd apps/parser && cargo run`
+6. Lancer le worker Rust : `cd apps/parser && cargo run --release`
 7. Lancer le frontend : `cd apps/web && npm install && npm run dev`
 
 ## Déploiement en production
