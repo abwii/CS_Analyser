@@ -8,6 +8,7 @@ import { PlayerProfilePage } from './pages/PlayerProfilePage'
 import { ComparisonPage } from './pages/ComparisonPage'
 import { JoinTeamPage } from './pages/JoinTeamPage'
 import TeamPage from './pages/TeamPage'
+import OverlayPage from './pages/OverlayPage'
 import ReplayPage from './pages/ReplayPage'
 import ReviewPage from './pages/ReviewPage'
 import TrainingPage from './pages/TrainingPage'
@@ -61,6 +62,7 @@ function App() {
         <Route path="/review" element={<ReviewPage />} />
         <Route path="/demos/:demoId" element={<DemoPage />} />
         <Route path="/demos/:demoId/replay" element={<ReplayPage />} />
+        <Route path="/overlay" element={<OverlayPage />} />
         <Route path="/players/:playerId" element={<PlayerProfilePage />} />
         <Route path="/compare/:playerAId/:playerBId" element={<ComparisonPage />} />
         <Route path="/legal" element={<LegalPage />} />
