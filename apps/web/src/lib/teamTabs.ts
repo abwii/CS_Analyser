@@ -22,7 +22,7 @@ export function teamTabs(team: Pick<Team, 'id' | 'ownerTeamId'>, pathname: strin
         { label: 'Seasons', page: 'seasons' },
         { label: 'What opponents see', page: 'scouting' },
       ]
-  // A dossier and the openings are details of the scouting page.
-  const section = pathname.slice(root.length + 1).split('/')[0].replace(/^(dossier|openings)$/, 'scouting')
+  // A dossier, the openings and the duels are details of the scouting page.
+  const section = pathname.slice(root.length + 1).split('/')[0].replace(/^(dossier|openings|duels)$/, 'scouting')
   return pages.map(({ label, page }) => ({ label, path: page ? `${root}/${page}` : root, active: page === section }))
 }

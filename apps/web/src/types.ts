@@ -988,6 +988,53 @@ export interface DemoReplay {
   ground: [number, number, number][]
 }
 
+export interface Point3D {
+  x: number
+  y: number
+  z: number
+}
+
+/** A kill between two teams, seen from one of them. */
+export interface Duel {
+  /** Position in the list of rounds. */
+  round: number
+  seconds: number
+  won: boolean
+  /** Whether it opened the round. */
+  first: boolean
+  /** Of the team. */
+  player: string
+  enemy: string
+  /** Of the killer. */
+  weapon: string
+  headshot: boolean
+  at: Point3D
+  callout: string
+  enemyAt: Point3D
+}
+
+/** A place held with the AWP. */
+export interface AwpPost {
+  player: string
+  side: Side
+  callout: string
+  held: RoundShare
+  seconds: number
+  at: Point3D
+}
+
+export interface DuelReport extends Pick<DemoReplay, 'map' | 'ground'> {
+  id: string
+  name: string
+  minSample: number
+  matches: number
+  rounds: RoundReference[]
+  /** By Steam ID. */
+  names: Record<string, string>
+  duels: Duel[]
+  posts: AwpPost[]
+}
+
 export interface ReplaySpot {
   seconds: number
   x: number

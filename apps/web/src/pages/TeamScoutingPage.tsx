@@ -188,6 +188,9 @@ function TeamScoutingPage() {
                         <Link to={`/teams/${scouting.id}/openings/${map.mapName}`} className="ml-3 text-xs text-muted underline">
                           Openings
                         </Link>
+                        <Link to={`/teams/${scouting.id}/duels/${map.mapName}`} className="ml-3 text-xs text-muted underline">
+                          Duels
+                        </Link>
                       </>
                     ) : (
                       formatMapName(map.mapName)

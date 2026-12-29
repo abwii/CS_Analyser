@@ -138,6 +138,9 @@ function TeamDossierPage() {
               <Link to={`/teams/${teamId}/openings/${mapName}`} className="ml-2 underline print:hidden">
                 Openings step by step
               </Link>
+              <Link to={`/teams/${teamId}/duels/${mapName}`} className="ml-2 underline print:hidden">
+                Duels on the radar
+              </Link>
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3 print:hidden">

@@ -592,6 +592,34 @@ paths:
         "404":
           description: Team not found, or not one of the viewer.
 
+  /teams/{id}/duels:
+    get:
+      tags: [teams]
+      operationId: getTeamDuels
+      summary: Where a team kills and dies on a map, and where it holds the AWP
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+        - name: map
+          in: query
+          required: true
+          schema: { type: string, example: de_dust2 }
+        - $ref: "#/components/parameters/MatchTypes"
+        - $ref: "#/components/parameters/Season"
+        - $ref: "#/components/parameters/Days"
+        - $ref: "#/components/parameters/Latest"
+      responses:
+        "200":
+          description: Every duel of the team, with where both players stood.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DuelReport" }
+        "400":
+          description: No map, or unknown match type.
+        "401":
+          description: Missing or invalid bearer token.
+        "404":
+          description: Team not found, or not one of the viewer.
+
   /teams/{id}/strats/group:
     post:
       tags: [teams]
@@ -2760,6 +2788,55 @@ components:
             round: { type: integer }
       required: [mapName, side, type, name]
 
+    DuelReport:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        map: { $ref: "#/components/schemas/RadarMap" }
+        ground:
+          type: array
+          description: Where players walked, as x, y and z, to draw the map without a radar image.
+          items: { type: array, minItems: 3, maxItems: 3, items: { type: integer } }
+        minSample: { type: integer }
+        matches: { type: integer }
+        rounds:
+          type: array
+          items: { $ref: "#/components/schemas/RoundReference" }
+        names:
+          type: object
+          description: Name of each player, by Steam ID.
+          additionalProperties: { type: string }
+        duels:
+          type: array
+          description: Kills between the two teams, until the end of each round.
+          items:
+            type: object
+            properties:
+              round: { type: integer, description: Position in the list of rounds. }
+              seconds: { type: number }
+              won: { type: boolean, description: The player of the team is the killer. }
+              first: { type: boolean, description: It opened the round. }
+              player: { type: string, description: Steam ID of the player of the team. }
+              enemy: { type: string }
+              weapon: { type: string, description: Of the killer. }
+              headshot: { type: boolean }
+              at: { $ref: "#/components/schemas/GamePoint" }
+              callout: { type: string, description: Where the player of the team stood. Empty when the game has no name for it. }
+              enemyAt: { $ref: "#/components/schemas/GamePoint" }
+        posts:
+          type: array
+          description: Places held with the AWP, the most usual first.
+          items:
+            type: object
+            properties:
+              player: { type: string }
+              side: { type: string, enum: [t, ct] }
+              callout: { type: string }
+              held: { $ref: "#/components/schemas/RoundShare" }
+              seconds: { type: number, description: When the player usually gets there. }
+              at: { $ref: "#/components/schemas/GamePoint" }
+
     OpeningExplorer:
       type: object
       properties:
@@ -2956,25 +3033,27 @@ components:
         y: { type: integer }
         z: { type: integer }
 
+    RadarMap:
+      type: object
+      properties:
+        name: { type: string }
+        imageUrl: { type: string, description: Empty without a radar image. }
+        bounds:
+          type: object
+          allOf: [{ $ref: "#/components/schemas/WorldBounds" }]
+          nullable: true
+        lower:
+          type: object
+          nullable: true
+          description: Set on a map with a level under another.
+          properties:
+            belowZ: { type: number }
+            imageUrl: { type: string }
+
     Replay:
       type: object
       properties:
-        map:
-          type: object
-          properties:
-            name: { type: string }
-            imageUrl: { type: string, description: Empty without a radar image. }
-            bounds:
-              type: object
-              allOf: [{ $ref: "#/components/schemas/WorldBounds" }]
-              nullable: true
-            lower:
-              type: object
-              nullable: true
-              description: Set on a map with a level under another.
-              properties:
-                belowZ: { type: number }
-                imageUrl: { type: string }
+        map: { $ref: "#/components/schemas/RadarMap" }
         playedAt: { type: string, format: date-time }
         matchType: { type: string }
         players:
