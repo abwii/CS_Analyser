@@ -95,6 +95,11 @@ func main() {
 		return access.TeamRole(ctx, pool, viewer, teamID)
 	}
 	uploadHandler := upload.NewHandler(uploader, sqsClient, upload.Store{Pool: pool}, teamRole, cfg.Bucket, cfg.QueueURL)
+	partUploads := upload.Parts{Handler: uploadHandler, Pool: pool, Store: s3Client}
+	cleanCtx, stopCleaning := context.WithCancel(ctx)
+	defer stopCleaning()
+	go partUploads.Clean(cleanCtx)
+	partsRateLimiter := auth.NewRateLimiter(10, 40, cfg.TrustProxy)
 	uploadRateLimiter := auth.NewRateLimiter(1, 10, cfg.TrustProxy)
 	demosRateLimiter := auth.NewRateLimiter(5, 20, cfg.TrustProxy)
 	loginRateLimiter := auth.NewRateLimiter(1, 5, cfg.TrustProxy)
@@ -135,6 +140,11 @@ func main() {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/health", health.NewHandler(pool, redisClient))
 	mux.Handle("/upload", uploadRateLimiter.Middleware(guard.SignedIn(uploadHandler.ServeHTTP)))
+	mux.Handle("POST /uploads", uploadRateLimiter.Middleware(guard.SignedIn(partUploads.Start)))
+	mux.Handle("GET /uploads/{id}", partsRateLimiter.Middleware(guard.SignedIn(partUploads.Get)))
+	mux.Handle("PUT /uploads/{id}/parts/{number}", partsRateLimiter.Middleware(guard.SignedIn(partUploads.Put)))
+	mux.Handle("POST /uploads/{id}/complete", partsRateLimiter.Middleware(guard.SignedIn(partUploads.Complete)))
+	mux.Handle("DELETE /uploads/{id}", partsRateLimiter.Middleware(guard.SignedIn(partUploads.Delete)))
 	mux.Handle("/auth/login", loginRateLimiter.Middleware(admin.NewLoginHandler(pool, cfg.JWTSecret, adminTokenTTL)))
 	mux.HandleFunc("GET /auth/steam/login", steamauth.NewLoginHandler(cfg.PublicBaseURL+"/auth/steam/callback", cfg.PublicBaseURL))
 	mux.HandleFunc("GET /auth/steam/callback", steamauth.NewCallbackHandler(steamVerifier, cfg.JWTSecret, steamTokenTTL, cfg.WebBaseURL))

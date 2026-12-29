@@ -35,7 +35,8 @@ func (s Store) Record(ctx context.Context, upload Upload) error {
 		ctx,
 		`INSERT INTO demo_uploads (s3_bucket, s3_key, file_name, played_at, match_type, team_id, season_id)
 		SELECT $1, $2, $3, $4, $5, own.id, (SELECT s.id FROM seasons s WHERE s.id::text = $7 AND s.team_id = own.id)
-		FROM (SELECT (SELECT coalesce(owner_team_id, id) FROM teams WHERE id = $6) AS id) own`,
+		FROM (SELECT (SELECT coalesce(owner_team_id, id) FROM teams WHERE id = $6) AS id) own
+		ON CONFLICT (s3_bucket, s3_key) DO NOTHING`,
 		upload.Bucket, upload.Key, upload.FileName, upload.PlayedAt, upload.MatchType, upload.TeamID, upload.SeasonID,
 	)
 	return err

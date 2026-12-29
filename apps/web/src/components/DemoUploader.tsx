@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { fetchDemoUploads, uploadDemo } from '../api/demos'
+import { fetchDemoUploads } from '../api/demos'
+import { sendDemo } from '../api/uploads'
 import { isAdmin } from '../lib/auth'
 import { guessMatchDate } from '../lib/matchDate'
 import { MATCH_TYPE_LABELS, MATCH_TYPES } from '../lib/matchTypes'
 import { seasonAt, seasonName } from '../lib/seasons'
+import { describeProgress } from '../lib/sending'
+import type { SendProgress } from '../lib/sending'
 import type { DemoUpload, MatchType, Season, Team } from '../types'
 
 interface OutgoingFile {
@@ -15,6 +18,7 @@ interface OutgoingFile {
   seasonId: string
   state: 'waiting' | 'sending' | 'failed'
   error?: string
+  progress?: SendProgress
 }
 
 const OUTGOING_LABELS: Record<OutgoingFile['state'], string> = {
@@ -88,7 +92,8 @@ export function DemoUploader({ teams, seasons, refreshKey, onShowDemo }: DemoUpl
     const update = (changes: Partial<OutgoingFile>) =>
       setOutgoing((items) => items.map((item) => (item.id === next.id ? { ...item, ...changes } : item)))
     update({ state: 'sending' })
-    uploadDemo(next.file, guessMatchDate(next.file), next.matchType, next.teamId, next.seasonId)
+    const details = { playedAt: guessMatchDate(next.file).toISOString(), matchType: next.matchType, teamId: next.teamId, seasonId: next.seasonId }
+    sendDemo(next.file, details, (progress) => update({ progress }))
       .then(() => {
         setOutgoing((items) => items.filter((item) => item.id !== next.id))
         setSentCount((count) => count + 1)
@@ -200,12 +205,12 @@ export function DemoUploader({ teams, seasons, refreshKey, onShowDemo }: DemoUpl
         <button type="button" onClick={() => fileInputRef.current?.click()} className="btn btn-primary">
           Choose files
         </button>
-        <p className="text-xs text-muted">.dem, .zst, .zip or .7z, several at once</p>
+        <p className="text-xs text-muted">.dem, .zst, .gz, .zip or .7z, several at once. A cut connection is not a problem: the sending goes on by itself.</p>
         <input
           ref={fileInputRef}
           type="file"
           multiple
-          accept=".dem,.zst,.zip,.7z"
+          accept=".dem,.zst,.gz,.zip,.7z"
           className="hidden"
           onChange={(event) => {
             addFiles(event.target.files)
@@ -222,12 +227,33 @@ export function DemoUploader({ teams, seasons, refreshKey, onShowDemo }: DemoUpl
           <summary className="cursor-pointer px-4 py-3 block-title">Last files sent</summary>
           <ul className="border-t border-line text-sm">
             {outgoing.map((item) => (
-              <li key={item.id} className="flex justify-between gap-4 border-b border-line px-4 py-2 last:border-0">
-                <span className="break-all text-ink">{item.file.name}</span>
-                <span className={`text-right ${item.state === 'failed' ? 'text-bad' : 'text-muted'}`}>
-                  {OUTGOING_LABELS[item.state]}
-                  {item.error && `: ${item.error}`}
-                </span>
+              <li key={item.id} className="space-y-1 border-b border-line px-4 py-2 last:border-0">
+                <div className="flex justify-between gap-4">
+                  <span className="break-all text-ink">{item.file.name}</span>
+                  <span className={`text-right ${item.state === 'failed' ? 'text-bad' : 'text-muted'}`}>
+                    {OUTGOING_LABELS[item.state]}
+                    {item.error && `: ${item.error}`}
+                  </span>
+                </div>
+                {item.state === 'sending' && item.progress && (
+                  <>
+                    <div
+                      role="progressbar"
+                      aria-label={`Sending ${item.file.name}`}
+                      aria-valuenow={Math.floor((100 * item.progress.done) / item.file.size)}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      className="h-1.5 overflow-hidden rounded-full bg-sunken"
+                    >
+                      <div
+                        className={`h-full rounded-full ${item.progress.waiting ? 'bg-warn' : 'bg-accent'}`}
+                        style={{ width: `${(100 * item.progress.done) / item.file.size}%` }}
+                      />
+                    </div>
+                    <p className={`text-xs tabular-nums ${item.progress.waiting ? 'text-warn' : 'text-muted'}`}>{describeProgress(item.progress, item.file.size)}</p>
+                  </>
+                )}
+                {item.state === 'failed' && <p className="text-xs text-muted">Choose the same file again to go on from where it stopped.</p>}
               </li>
             ))}
             {uploads.map((upload) => (

@@ -1,4 +1,5 @@
 use crate::error::BoxError;
+use flate2::read::MultiGzDecoder;
 use std::io::{Cursor, Read};
 
 /// Source 2 (CS2) demo file signature. demoparser2 itself rejects anything
@@ -7,11 +8,12 @@ use std::io::{Cursor, Read};
 /// upload fails fast with a clear message instead of deep inside parsing.
 const DEM_MAGIC: &[u8] = b"PBDEMS2\0";
 const ZSTD_MAGIC: &[u8] = &[0x28, 0xB5, 0x2F, 0xFD];
+const GZIP_MAGIC: &[u8] = &[0x1F, 0x8B];
 const ZIP_MAGIC: &[u8] = &[0x50, 0x4B, 0x03, 0x04];
 const SEVENZ_MAGIC: &[u8] = &[0x37, 0x7A, 0xBC, 0xAF, 0x27, 0x1C];
 
 /// Accepts raw uploaded bytes. They may already be a .dem file, or a
-/// .zst/.zip/.7z archive wrapping one (a common way to share demos, since
+/// .zst/.gz/.zip/.7z archive wrapping one (a common way to share demos, since
 /// they're large). Returns the raw .dem bytes, or an error if the input is
 /// neither a demo nor a supported archive containing one.
 pub fn extract_demo_bytes(raw: Vec<u8>) -> Result<Vec<u8>, BoxError> {
@@ -21,6 +23,13 @@ pub fn extract_demo_bytes(raw: Vec<u8>) -> Result<Vec<u8>, BoxError> {
     if starts_with(&raw, ZSTD_MAGIC) {
         return require_dem(zstd::stream::decode_all(Cursor::new(raw))?, "zst");
     }
+    if starts_with(&raw, GZIP_MAGIC) {
+        // The site compresses each part of a demo on its own: several gzip
+        // files, one after the other.
+        let mut dem = Vec::new();
+        MultiGzDecoder::new(Cursor::new(raw)).read_to_end(&mut dem)?;
+        return require_dem(dem, "gzip");
+    }
     if starts_with(&raw, ZIP_MAGIC) {
         return require_dem(extract_first_dem_from_zip(&raw)?, "zip");
     }
@@ -28,7 +37,7 @@ pub fn extract_demo_bytes(raw: Vec<u8>) -> Result<Vec<u8>, BoxError> {
         return require_dem(extract_first_dem_from_7z(&raw)?, "7z");
     }
 
-    Err("unrecognized file: expected a .dem demo file, or a .zst/.zip/.7z archive containing one".into())
+    Err("unrecognized file: expected a .dem demo file, or a .zst/.gz/.zip/.7z archive containing one".into())
 }
 
 fn starts_with(data: &[u8], magic: &[u8]) -> bool {
@@ -111,6 +120,20 @@ mod tests {
         let compressed = zstd::stream::encode_all(Cursor::new(b"not a demo".as_slice()), 0).unwrap();
         let err = extract_demo_bytes(compressed).unwrap_err();
         assert!(err.to_string().contains("zst archive"));
+    }
+
+    #[test]
+    fn puts_the_gzip_parts_of_a_dem_together() {
+        let dem = fake_dem(b"a payload sent in two parts");
+        let compressed: Vec<u8> = dem
+            .chunks(20)
+            .flat_map(|part| {
+                let mut encoder = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+                std::io::Write::write_all(&mut encoder, part).unwrap();
+                encoder.finish().unwrap()
+            })
+            .collect();
+        assert_eq!(extract_demo_bytes(compressed).unwrap(), dem);
     }
 
     #[test]
