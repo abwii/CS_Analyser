@@ -19,8 +19,8 @@ export function RadarChart({ axes = DEFAULT_RADAR_AXES, playerA, playerB, size =
   const outerRing = buildGridRing(1, axes, center, radius)
 
   return (
-    <div className="inline-flex flex-col items-center gap-4 rounded-lg border border-slate-200 bg-white p-4">
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+    <div className="inline-flex max-w-full flex-col items-center gap-4 rounded-lg border border-slate-200 bg-white p-4">
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="h-auto max-w-full">
         {GRID_RATIOS.map((ratio) => (
           <polygon
             key={ratio}
