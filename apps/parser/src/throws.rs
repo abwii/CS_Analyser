@@ -230,6 +230,7 @@ mod tests {
                     health: 100,
                     weapon: None,
                     blind_seconds: 0.0,
+                    seen_by: vec![],
                 }
             })
             .collect()

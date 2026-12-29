@@ -63,7 +63,13 @@ type Player struct {
 	// UnusedUtility is the price of the grenades held when dying, nil for a
 	// survivor.
 	UnusedUtility *int
+	// Aim is nil when the demo does not tell.
+	Aim *Aim
 }
+
+// Aim counts, for a round, the bursts shot with a rifle and those whose first
+// bullet was shot standing still.
+type Aim struct{ Bursts, StillBursts int }
 
 type Point struct{ X, Y, Z float64 }
 
@@ -277,7 +283,8 @@ func side(team string) string {
 func loadPlayers(ctx context.Context, pool *pgxpool.Pool, demoIDs []int64, index map[roundKey][]*Round) error {
 	rows, err := pool.Query(
 		ctx,
-		`SELECT demo_id, round, steamid, team, equipment, money, coalesce(primary_weapon, ''), unused_utility
+		`SELECT demo_id, round, steamid, team, equipment, money, coalesce(primary_weapon, ''), unused_utility,
+			bursts IS NOT NULL, coalesce(bursts, 0), coalesce(still_bursts, 0)
 		FROM demo_player_rounds WHERE demo_id = ANY($1) ORDER BY demo_id, round, steamid`,
 		demoIDs,
 	)
@@ -288,10 +295,18 @@ func loadPlayers(ctx context.Context, pool *pgxpool.Pool, demoIDs []int64, index
 		key    roundKey
 		player Player
 		team   string
+		aim    Aim
+		aimed  bool
 	)
 	_, err = pgx.ForEachRow(rows, []any{
 		&key.demoID, &key.number, &player.SteamID, &team, &player.Equipment, &player.Money, &player.PrimaryWeapon, &player.UnusedUtility,
+		&aimed, &aim.Bursts, &aim.StillBursts,
 	}, func() error {
+		player.Aim = nil
+		if aimed {
+			known := aim
+			player.Aim = &known
+		}
 		player.Side = side(team)
 		for _, round := range index[key] {
 			round.Players = append(round.Players, player)

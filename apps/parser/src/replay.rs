@@ -51,6 +51,8 @@ pub struct Sample {
     pub weapon: Option<String>,
     /// How long the last flash blinds them for, 0 once it is over.
     pub blind_seconds: f64,
+    /// Players of any team who see them, as the game knows it.
+    pub seen_by: Vec<PlayerId>,
 }
 
 /// Where a flying grenade was on one tick.
@@ -501,6 +503,7 @@ mod tests {
             health: 100,
             weapon: Some("AK-47".to_string()),
             blind_seconds: 0.0,
+            seen_by: vec![],
         }
     }
 

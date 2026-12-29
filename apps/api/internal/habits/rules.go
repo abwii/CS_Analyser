@@ -41,6 +41,10 @@ type Sample struct {
 	// not buy like the others.
 	BuyRounds int
 	OddBuys   int
+	// Bursts are those with a rifle, and StillBursts those that start standing
+	// still.
+	Bursts      int
+	StillBursts int
 
 	marks map[RuleID]marks
 }
@@ -83,6 +87,8 @@ func (s Sample) add(other Sample) Sample {
 		UnusedUtility:    s.UnusedUtility + other.UnusedUtility,
 		BuyRounds:        s.BuyRounds + other.BuyRounds,
 		OddBuys:          s.OddBuys + other.OddBuys,
+		Bursts:           s.Bursts + other.Bursts,
+		StillBursts:      s.StillBursts + other.StillBursts,
 
 		marks: merged,
 	}
@@ -111,6 +117,8 @@ const (
 	RuleUtilityDamage RuleID = "utility_damage"
 	RuleUnusedUtility RuleID = "unused_utility"
 	RuleBuys          RuleID = "buys"
+
+	RuleStopping RuleID = "stopping"
 )
 
 // Verdict is a rule whose threshold was crossed. Values between the good and
@@ -147,6 +155,9 @@ const (
 	minSetupRounds  = 8
 	minFlashes      = 8
 	minBuyRounds    = 8
+	// minBursts takes about five matches: over a single one, chance weighs as
+	// much as the player.
+	minBursts = 150
 )
 
 func perRound(value func(Sample) float64) func(Sample) (float64, int) {
@@ -225,6 +236,13 @@ var rules = []rule{
 		id: RuleBuys, unit: "%", good: -1, bad: 10, min: minBuyRounds,
 		badLabel: "Buys out of step with the team",
 		measure:  func(s Sample) (float64, int) { return percentage(s.OddBuys, s.BuyRounds) },
+	},
+	// The thresholds leave out about the middle two thirds of 47 players measured
+	// on 5 real matches, once the part of chance is taken out.
+	{
+		id: RuleStopping, unit: "%", good: 74, bad: 58, min: minBursts,
+		goodLabel: "Stops before shooting", badLabel: "Shoots while moving",
+		measure: func(s Sample) (float64, int) { return percentage(s.StillBursts, s.Bursts) },
 	},
 }
 

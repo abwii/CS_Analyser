@@ -1,5 +1,6 @@
 use std::collections::HashSet;
 
+use crate::aim;
 use crate::error::BoxError;
 use crate::grenades::{self, Grenade, GrenadeKind, GRENADE_EVENTS};
 use crate::kills::{self, Kill};
@@ -85,6 +86,7 @@ const AIRBORNE: &str = "is_airborne";
 const DUCK_AMOUNT: &str = "duck_amount";
 const BLIND_SECONDS: &str = "flash_duration";
 const ACTIVE_WEAPON: &str = "active_weapon_name";
+const SEEN_BY: &str = "approximate_spotted_by";
 const TEAM_NUM_TERRORIST: i64 = 2;
 const TEAM_NUM_CT: i64 = 3;
 
@@ -142,7 +144,7 @@ pub fn extract(demo_bytes: &[u8]) -> Result<DemoData, BoxError> {
     let output = read(
         demo_bytes,
         Pass {
-            player_props: &["X", "Y", "Z", "team_num", LAST_PLACE_NAME],
+            player_props: &["X", "Y", "Z", "team_num", "velocity_X", "velocity_Y", LAST_PLACE_NAME],
             other_props: &[TEAM_ROUNDS_TOTAL, TOTAL_ROUNDS_PLAYED],
             events: ROUND_EVENTS.iter().chain(&GRENADE_EVENTS).chain(&BOMB_EVENTS).copied().collect(),
             ..Pass::default()
@@ -170,7 +172,7 @@ pub fn extract(demo_bytes: &[u8]) -> Result<DemoData, BoxError> {
     let replay_output = read(
         demo_bytes,
         Pass {
-            player_props: &["X", "Y", "Z", "team_num", "is_alive", HEALTH, PITCH, YAW, AIRBORNE, DUCK_AMOUNT, ACTIVE_WEAPON, BLIND_SECONDS],
+            player_props: &["X", "Y", "Z", "team_num", "is_alive", HEALTH, PITCH, YAW, AIRBORNE, DUCK_AMOUNT, ACTIVE_WEAPON, BLIND_SECONDS, SEEN_BY],
             ticks: state_ticks,
             ..Pass::default()
         },
@@ -214,12 +216,17 @@ pub fn extract(demo_bytes: &[u8]) -> Result<DemoData, BoxError> {
 
     let match_events = extract_match_events(&output.game_events, &timeline);
     let positions = extract_positions(&position_output, &timeline);
-    let player_rounds = loadouts::summarize_player_rounds(&positions, &duels);
+    let mut player_rounds = loadouts::summarize_player_rounds(&positions, &duels);
     let positions = spatial::sample_positions(positions);
     let rounds = summary::summarize_rounds(&timeline, &output.game_events, &positions, &players);
     let mut samples = extract_samples(&replay_output);
     let mut projectiles = extract_projectiles(&projectile_output);
     let grenades = grenades::extract_grenades(&timeline, &output.game_events, &positions, &samples, &projectiles);
+    if let Some(aims) = aim::measure(&timeline, &output.game_events, &samples) {
+        for round in &mut player_rounds {
+            round.aim = Some(aims.get(&(round.round, round.player_id)).copied().unwrap_or_default());
+        }
+    }
     // The replay has its own pace, whatever was read around the throws.
     let replay_ticks: HashSet<i32> = replay_ticks.into_iter().collect();
     samples.retain(|sample| replay_ticks.contains(&sample.tick));
@@ -448,7 +455,7 @@ fn extract_samples(output: &DemoOutput) -> Vec<Sample> {
     let id_of = |name| find_prop_id(&output.prop_controller.prop_infos, name);
     let (team_id, health_id, pitch_id, yaw_id) = (id_of("team_num"), id_of(HEALTH), id_of(PITCH), id_of(YAW));
     let (airborne_id, duck_id) = (id_of(AIRBORNE), id_of(DUCK_AMOUNT));
-    let (weapon_id, blind_id) = (id_of(ACTIVE_WEAPON), id_of(BLIND_SECONDS));
+    let (weapon_id, blind_id, seen_by_id) = (id_of(ACTIVE_WEAPON), id_of(BLIND_SECONDS), id_of(SEEN_BY));
     let mut samples = Vec::new();
     for (steamid, columns) in &output.df_per_player {
         let column = |id: Option<u32>| id.and_then(|id| columns.get(&id));
@@ -476,6 +483,7 @@ fn extract_samples(output: &DemoOutput) -> Vec<Sample> {
                     health: column_i64(column(health_id), index).unwrap_or(0),
                     weapon: column_string(column(weapon_id), index),
                     blind_seconds: column_f64(column(blind_id), index).unwrap_or(0.0),
+                    seen_by: column_ids(column(seen_by_id), index),
                 })
             })();
             if column_bool(columns.get(&IS_ALIVE_ID), index) == Some(true) {
@@ -571,6 +579,13 @@ fn column_string(column: Option<&PropColumn>, index: usize) -> Option<String> {
 fn column_strings(column: Option<&PropColumn>, index: usize) -> Vec<String> {
     match column.and_then(|column| column.data.as_ref()) {
         Some(VarVec::StringVec(v)) => v.get(index).cloned().unwrap_or_default(),
+        _ => vec![],
+    }
+}
+
+fn column_ids(column: Option<&PropColumn>, index: usize) -> Vec<u64> {
+    match column.and_then(|column| column.data.as_ref()) {
+        Some(VarVec::U64Vec(v)) => v.get(index).cloned().unwrap_or_default(),
         _ => vec![],
     }
 }
