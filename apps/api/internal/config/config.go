@@ -32,6 +32,9 @@ type Config struct {
 	MapImagesURL string
 	// DemoRetentionDays is how long original demo files are kept, 0 for ever.
 	DemoRetentionDays int
+	// AlertWebhookURL is the Discord channel told when demos are no longer
+	// processed. Alerts are only in the logs when it is empty.
+	AlertWebhookURL string
 }
 
 const defaultMapImagesURL = "https://raw.githubusercontent.com/MurkyYT/cs2-map-icons/main"
@@ -58,6 +61,7 @@ func Load() (Config, error) {
 		AdminPassword:    os.Getenv("ADMIN_PASSWORD"),
 		OpenTeamCreation: os.Getenv("OPEN_TEAM_CREATION") == "true",
 		MapImagesURL:     defaultMapImagesURL,
+		AlertWebhookURL:  os.Getenv("ALERT_WEBHOOK_URL"),
 	}
 	if url, set := os.LookupEnv("MAP_IMAGES_URL"); set {
 		cfg.MapImagesURL = strings.TrimSuffix(url, "/")

@@ -89,3 +89,18 @@ func (s sender) send(ctx context.Context, webhook, text string) error {
 	}
 	return fmt.Errorf("unexpected answer from Discord: %d", response.StatusCode)
 }
+
+// Webhook is a channel chosen by the administrator rather than by a team.
+type Webhook struct {
+	sender  sender
+	address string
+}
+
+func NewWebhook(raw string) (Webhook, error) {
+	address, err := parseWebhook(raw)
+	return Webhook{sender: newSender(), address: address}, err
+}
+
+func (w Webhook) Send(ctx context.Context, text string) error {
+	return w.sender.send(ctx, w.address, text)
+}

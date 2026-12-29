@@ -4,6 +4,7 @@ import { withAuth } from '../hoc/withAuth'
 import { UsersTable } from '../components/UsersTable'
 import { QueueSizeIndicator } from '../components/QueueSizeIndicator'
 import { MapsCrud } from '../components/MapsCrud'
+import { MonitoringPanel } from '../components/MonitoringPanel'
 import { StoragePanel } from '../components/StoragePanel'
 
 function AdminPage() {
@@ -29,6 +30,11 @@ function AdminPage() {
             </button>
           </div>
         </header>
+
+        <section className="space-y-3">
+          <h2 className="block-title">Health</h2>
+          <MonitoringPanel />
+        </section>
 
         <section className="space-y-3">
           <h2 className="block-title">Users</h2>

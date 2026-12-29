@@ -8,6 +8,7 @@ use parser::{cache, db, demo, queue, stats, storage, validation};
 use redis::Client as RedisClient;
 use sqlx::postgres::PgPoolOptions;
 use sqlx::PgPool;
+use std::time::Duration;
 
 #[tokio::main]
 async fn main() -> Result<(), BoxError> {
@@ -31,6 +32,8 @@ async fn main() -> Result<(), BoxError> {
 
     let redis_client = cache::connect(&cfg.redis_url).await?;
 
+    tokio::spawn(say_running(pool.clone()));
+
     loop {
         let messages = queue::poll(&sqs_client, &cfg.sqs_queue_url).await?;
         for message in messages {
@@ -41,6 +44,18 @@ async fn main() -> Result<(), BoxError> {
             if let Err(err) = queue::delete(&sqs_client, &cfg.sqs_queue_url, &message.receipt_handle).await {
                 eprintln!("failed to delete message: {err}");
             }
+        }
+    }
+}
+
+/// Tells every minute that the worker runs. The API sends an alert when it no
+/// longer does.
+async fn say_running(pool: PgPool) {
+    let mut every_minute = tokio::time::interval(Duration::from_secs(60));
+    loop {
+        every_minute.tick().await;
+        if let Err(err) = db::say_running(&pool).await {
+            eprintln!("failed to say that the worker runs: {err}");
         }
     }
 }

@@ -133,6 +133,12 @@ Le détail du découpage en tickets est suivi dans les [Issues](https://github.c
 docker compose -f docker-compose.prod.yml --env-file .env.production exec -T postgres pg_dump -U cs_analyser cs_analyser | gzip > sauvegarde.sql.gz
 ```
 
+### Surveillance
+
+La page d'administration montre si le worker tourne, les démos en attente, le temps de traitement, les derniers échecs avec leur raison et les requêtes les plus lentes. Avec `ALERT_WEBHOOK_URL`, un salon Discord est prévenu en moins de 10 minutes quand le worker s'arrête, quand les démos n'avancent plus ou quand beaucoup échouent, puis quand tout est rentré dans l'ordre.
+
+C'est l'API qui surveille : si elle s'arrête elle aussi, personne n'est prévenu. Un service extérieur peut appeler `/api/health` pour couvrir ce cas.
+
 ## Envoi automatique des démos
 
 `folder-sender` surveille un dossier et envoie les démos qui y arrivent (`.dem`, `.dem.zst`, `.dem.gz`, `.dem.7z`, ou un `.zip` qui ne contient qu'une démo). Les autres fichiers du dossier ne sont jamais envoyés.
