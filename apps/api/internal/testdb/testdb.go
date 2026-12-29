@@ -54,7 +54,14 @@ func New(t *testing.T) *pgxpool.Pool {
 		t.Fatalf("migrating the test database: %v", err)
 	}
 
-	pool, err := db.Connect(ctx, parsed.String())
+	config, err := pgxpool.ParseConfig(parsed.String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A single connection: code that asks for another one while it holds the
+	// first never ends here, instead of blocking the server on a busy day.
+	config.MaxConns = 1
+	pool, err := pgxpool.NewWithConfig(ctx, config)
 	if err != nil {
 		t.Fatal(err)
 	}

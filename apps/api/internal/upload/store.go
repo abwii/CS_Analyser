@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -31,7 +32,16 @@ type Store struct {
 }
 
 func (s Store) Record(ctx context.Context, upload Upload) error {
-	_, err := s.Pool.Exec(
+	return record(ctx, s.Pool, upload)
+}
+
+// execer is a pool, or one of its connections.
+type execer interface {
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+}
+
+func record(ctx context.Context, db execer, upload Upload) error {
+	_, err := db.Exec(
 		ctx,
 		`INSERT INTO demo_uploads (s3_bucket, s3_key, file_name, played_at, match_type, team_id, season_id)
 		SELECT $1, $2, $3, $4, $5, own.id, (SELECT s.id FROM seasons s WHERE s.id::text = $7 AND s.team_id = own.id)

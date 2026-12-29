@@ -10,6 +10,8 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   reporter: process.env.CI ? [['list'], ['github']] : 'list',
   timeout: 30_000,
+  // When the whole site is down, say it at once.
+  maxFailures: process.env.CI ? 8 : 0,
   use: {
     baseURL: SITE_URL,
     // The one already on the computer, here and in the CI.

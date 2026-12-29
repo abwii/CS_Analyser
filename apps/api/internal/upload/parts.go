@@ -184,9 +184,9 @@ type querier interface {
 
 // find reads an upload of the viewer. It writes the error response itself when
 // it returns false.
-func (p Parts) find(w http.ResponseWriter, r *http.Request, db querier, lock string) (partUpload, bool) {
+func (p Parts) find(w http.ResponseWriter, r *http.Request, db querier) (partUpload, bool) {
 	var u partUpload
-	err := db.QueryRow(r.Context(), selectPartUpload+lock, r.PathValue("id"), access.FromContext(r.Context()).DemoFilter()).Scan(
+	err := db.QueryRow(r.Context(), selectPartUpload, r.PathValue("id"), access.FromContext(r.Context()).DemoFilter()).Scan(
 		&u.id, &u.uploadID, &u.parts, &u.completed, &u.Bucket, &u.Key, &u.FileName, &u.PlayedAt, &u.MatchType, &u.TeamID, &u.SeasonID,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -202,7 +202,7 @@ func (p Parts) find(w http.ResponseWriter, r *http.Request, db querier, lock str
 
 // Get tells which parts are already there, to go on with an upload.
 func (p Parts) Get(w http.ResponseWriter, r *http.Request) {
-	found, ok := p.find(w, r, p.Pool, "")
+	found, ok := p.find(w, r, p.Pool)
 	if !ok {
 		return
 	}
@@ -219,7 +219,7 @@ func (p Parts) Get(w http.ResponseWriter, r *http.Request) {
 
 // Put stores a part. Sending it again replaces it.
 func (p Parts) Put(w http.ResponseWriter, r *http.Request) {
-	found, ok := p.find(w, r, p.Pool, "")
+	found, ok := p.find(w, r, p.Pool)
 	if !ok {
 		return
 	}
@@ -270,13 +270,26 @@ func (p Parts) Put(w http.ResponseWriter, r *http.Request) {
 // called again when its answer was lost.
 func (p Parts) Complete(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	tx, err := p.Pool.Begin(ctx)
+	conn, err := p.Pool.Acquire(ctx)
 	if err != nil {
 		failPart(w, "failed to finish the upload", err)
 		return
 	}
-	defer func() { _ = tx.Rollback(ctx) }()
-	found, ok := p.find(w, r, tx, " FOR UPDATE")
+	defer conn.Release()
+	// One call at a time for each upload. A transaction would hide the record
+	// of the demo from the worker, which can be faster than its end.
+	const lock = "hashtextextended('part_upload ' || $1, 0)"
+	if _, err := conn.Exec(ctx, "SELECT pg_advisory_lock("+lock+")", r.PathValue("id")); err != nil {
+		failPart(w, "failed to finish the upload", err)
+		return
+	}
+	defer func() {
+		if _, err := conn.Exec(context.WithoutCancel(ctx), "SELECT pg_advisory_unlock("+lock+")", r.PathValue("id")); err != nil {
+			// The lock goes with the connection.
+			_ = conn.Conn().Close(context.WithoutCancel(ctx))
+		}
+	}()
+	found, ok := p.find(w, r, conn)
 	if !ok {
 		return
 	}
@@ -284,7 +297,7 @@ func (p Parts) Complete(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
-	rows, err := tx.Query(ctx, "SELECT number, etag FROM part_upload_parts WHERE upload_id = $1 ORDER BY number", found.id)
+	rows, err := conn.Query(ctx, "SELECT number, etag FROM part_upload_parts WHERE upload_id = $1 ORDER BY number", found.id)
 	if err != nil {
 		failPart(w, "failed to finish the upload", err)
 		return
@@ -312,7 +325,7 @@ func (p Parts) Complete(w http.ResponseWriter, r *http.Request) {
 		failPart(w, "failed to finish the upload", err)
 		return
 	}
-	if err := p.Recorder.Record(ctx, found.Upload); err != nil {
+	if err := record(ctx, conn, found.Upload); err != nil {
 		failPart(w, "failed to finish the upload", err)
 		return
 	}
@@ -320,11 +333,7 @@ func (p Parts) Complete(w http.ResponseWriter, r *http.Request) {
 		failPart(w, "failed to finish the upload", err)
 		return
 	}
-	if _, err := tx.Exec(ctx, "UPDATE part_uploads SET completed_at = now() WHERE id = $1", found.id); err != nil {
-		failPart(w, "failed to finish the upload", err)
-		return
-	}
-	if err := tx.Commit(ctx); err != nil {
+	if _, err := conn.Exec(ctx, "UPDATE part_uploads SET completed_at = now() WHERE id = $1", found.id); err != nil {
 		failPart(w, "failed to finish the upload", err)
 		return
 	}
@@ -333,7 +342,7 @@ func (p Parts) Complete(w http.ResponseWriter, r *http.Request) {
 
 // Delete gives an upload up.
 func (p Parts) Delete(w http.ResponseWriter, r *http.Request) {
-	found, ok := p.find(w, r, p.Pool, "")
+	found, ok := p.find(w, r, p.Pool)
 	if !ok {
 		return
 	}
