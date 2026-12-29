@@ -1,7 +1,7 @@
 import { API_BASE_URL, apiDelete, apiGet, apiSend, apiUpload } from './client'
 import { getSessionToken } from '../lib/auth'
 import { parseSseEvents } from '../lib/sse'
-import type { DemoDetailsInput, DemoProcessedEvent, DemoTeamsInput, DemoUpload, MatchType, PaginatedDemos, UploadResult } from '../types'
+import type { DemoDetailsInput, DemoProcessedEvent, DemoTeamsInput, DemoUpload, MatchReport, MatchType, PaginatedDemos, UploadResult } from '../types'
 
 const reconnectDelayMs = 3000
 
@@ -93,4 +93,8 @@ export function subscribeToDemoEvents(onEvent: (event: DemoProcessedEvent) => vo
   void connect()
 
   return () => controller.abort()
+}
+
+export function fetchMatchReport(demoId: string): Promise<MatchReport> {
+  return apiGet<MatchReport>(`/demos/${demoId}/report`)
 }

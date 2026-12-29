@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { fetchPlayerMatches } from '../api/players'
 import type { MatchPerformance } from '../types'
 import { formatMapName } from '../lib/rounds'
@@ -82,7 +83,11 @@ export function MatchHistoryPanel({ playerId }: MatchHistoryPanelProps) {
               {matches.map((match) => (
                 <tr key={match.demoId} className="border-b border-line last:border-0">
                   <td className="px-4 py-2 text-body">{formatDate(match.playedAt)}</td>
-                  <td className="px-4 py-2 text-ink">{formatMapName(match.mapName) || 'Unknown map'}</td>
+                  <td className="px-4 py-2 text-ink">
+                    <Link to={`/demos/${match.demoId}`} className="underline">
+                      {formatMapName(match.mapName) || 'Unknown map'}
+                    </Link>
+                  </td>
                   <td className="px-4 py-2 text-body">
                     {match.teamTScore} - {match.teamCtScore}
                   </td>

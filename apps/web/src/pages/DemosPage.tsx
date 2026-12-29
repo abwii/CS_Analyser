@@ -213,6 +213,9 @@ function DemosPage() {
                         <td className="px-4 py-2 text-body">{demo.winner || 'Unknown'}</td>
                         <td className="px-4 py-2 text-body">{demo.playerCount}</td>
                         <td className="space-x-2 whitespace-nowrap px-4 py-2 text-xs">
+                          <Link to={`/demos/${demo.id}`} className="text-ink underline">
+                            Summary
+                          </Link>
                           <Link to={`/demos/${demo.id}/replay`} className="text-ink underline">
                             Watch
                           </Link>
