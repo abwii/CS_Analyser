@@ -26,6 +26,7 @@ import (
 	"github.com/wbach/cs-analyser/apps/api/internal/faceit"
 	"github.com/wbach/cs-analyser/apps/api/internal/habits"
 	"github.com/wbach/cs-analyser/apps/api/internal/health"
+	"github.com/wbach/cs-analyser/apps/api/internal/mapimages"
 	"github.com/wbach/cs-analyser/apps/api/internal/players"
 	"github.com/wbach/cs-analyser/apps/api/internal/preparation"
 	"github.com/wbach/cs-analyser/apps/api/internal/progress"
@@ -103,10 +104,17 @@ func main() {
 	adminMux.HandleFunc("POST /admin/users", admin.NewCreateUserHandler(pool))
 	adminMux.HandleFunc("PUT /admin/users/{id}", admin.NewUpdateUserHandler(pool))
 	adminMux.HandleFunc("DELETE /admin/users/{id}", admin.NewDeleteUserHandler(pool))
+	mapImporter := mapimages.NewImporter(pool, s3Client, cfg.Bucket, cfg.MapImagesURL)
+	if cfg.MapImagesURL != "" {
+		importCtx, stopImport := context.WithCancel(ctx)
+		defer stopImport()
+		go mapImporter.Run(importCtx)
+	}
+
 	adminMux.HandleFunc("GET /admin/queue-size", admin.NewQueueSizeHandler(sqsClient, cfg.QueueURL))
 	adminMux.HandleFunc("GET /admin/maps", admin.NewListMapsHandler(pool, cfg.PublicBaseURL))
-	adminMux.HandleFunc("POST /admin/maps", admin.NewCreateMapHandler(pool, cfg.PublicBaseURL))
-	adminMux.HandleFunc("PUT /admin/maps/{id}", admin.NewUpdateMapHandler(pool, cfg.PublicBaseURL))
+	adminMux.HandleFunc("POST /admin/maps", admin.NewCreateMapHandler(pool, cfg.PublicBaseURL, mapImporter.Wake))
+	adminMux.HandleFunc("PUT /admin/maps/{id}", admin.NewUpdateMapHandler(pool, cfg.PublicBaseURL, mapImporter.Wake))
 	adminMux.HandleFunc("DELETE /admin/maps/{id}", admin.NewDeleteMapHandler(pool))
 	adminMux.HandleFunc("POST /admin/maps/{id}/image", admin.NewUploadMapImageHandler(pool, s3Client, cfg.Bucket, cfg.PublicBaseURL))
 	adminMux.HandleFunc("PUT /admin/teams/{id}/example", teams.NewExampleHandler(pool))
@@ -182,6 +190,7 @@ func main() {
 	mux.Handle("PUT /teams/{id}/notes/{noteId}/status", guard.ReadTeam(review.NewStatusHandler(pool)))
 	mux.Handle("DELETE /teams/{id}/notes/{noteId}", guard.ReadTeam(review.NewDeleteHandler(pool)))
 	mux.HandleFunc("GET /maps/{id}/image", admin.NewMapImageHandler(pool, s3Client, cfg.Bucket))
+	mux.HandleFunc("GET /maps/{name}/images/{kind}", mapimages.NewImageHandler(pool, s3Client, cfg.Bucket))
 	mux.Handle("/admin/", auth.RequireAuth(cfg.JWTSecret, auth.ScopeAdmin)(adminMux))
 
 	handler := auth.SecurityHeaders(auth.CORS(cfg.AllowedOrigins)(access.Identify(cfg.JWTSecret)(mux)))

@@ -1,5 +1,6 @@
 import { describeMap } from '../lib/preparation'
 import { formatMapName } from '../lib/rounds'
+import { MapPhoto } from './MapPhoto'
 import type { MatchPreparation } from '../types'
 
 interface VetoPlanPanelProps {
@@ -62,7 +63,10 @@ export function VetoPlanPanel({ match, onChooseMaps }: VetoPlanPanelProps) {
         <tbody className="divide-y divide-slate-100">
           {match.mapPlans.map((plan) => (
             <tr key={plan.mapName}>
-              <td className="py-1.5 text-slate-900">{formatMapName(plan.mapName)}</td>
+              <td className="py-1.5 text-slate-900">
+                <MapPhoto mapName={plan.mapName} className="mr-3 inline-block h-8 w-14 rounded align-middle" />
+                {formatMapName(plan.mapName)}
+              </td>
               {[plan.own, plan.opponent].map((record, index) => (
                 <td key={index} className="py-1.5">
                   {record.matches === 0 ? <span className="text-slate-400">Never played</span> : `${record.wins} of ${record.matches} won`}

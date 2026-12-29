@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { fetchOpenings, fetchStratBook, saveGroup } from '../api/strats'
 import { fetchTeamDashboard, fetchTeams } from '../api/teams'
+import { MapPhoto } from '../components/MapPhoto'
 import { MatchTypeFilter } from '../components/MatchTypeFilter'
 import { OpeningTree } from '../components/OpeningTree'
 import { RoundGroups } from '../components/RoundGroups'
@@ -124,7 +125,8 @@ function OpeningsPage() {
     <div className="min-h-screen bg-slate-50 p-4 sm:p-8">
       <div className="mx-auto max-w-5xl space-y-4">
         <header className="flex flex-wrap items-start justify-between gap-3">
-          <div>
+          <MapPhoto mapName={mapName} className="h-14 w-24 rounded" />
+          <div className="min-w-60 flex-1">
             <h1 className="text-xl font-semibold text-slate-900">
               Openings of {explorer.name} on {map}
             </h1>

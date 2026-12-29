@@ -1151,6 +1151,43 @@ paths:
         "500":
           description: Failed to fetch the image from S3.
 
+  /maps/{name}/images/{kind}:
+    get:
+      tags: [players]
+      operationId: getGameMapImage
+      summary: An image of a map, imported from the game
+      description: >
+        Unauthenticated. The API imports these images by itself, for the maps of
+        competitions, those of the pool and those of the demos, and checks once
+        a day whether they changed. Has a 1-day cache header.
+      security: []
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: { type: string }
+          example: de_nuke
+        - name: kind
+          in: path
+          required: true
+          description: The radar, its lower level (on a map with two levels), or a photo 640 pixels wide.
+          schema: { type: string, enum: [radar, lower, photo] }
+        - name: v
+          in: query
+          required: false
+          description: Version of the image. Only there so that a browser asks again when it changes.
+          schema: { type: string }
+      responses:
+        "200":
+          description: The image.
+          content:
+            image/png: { schema: { type: string, format: binary } }
+            image/jpeg: { schema: { type: string, format: binary } }
+        "404":
+          description: The map has no such image, or it is not imported yet.
+        "500":
+          description: Failed to fetch the image from S3.
+
   /auth/login:
     post:
       tags: [auth]
@@ -3155,6 +3192,8 @@ components:
         bounds: { $ref: "#/components/schemas/WorldBounds" }
         hasLowerLevel: { type: boolean, description: Such a map needs a second radar image. }
         lowerImageUrl: { type: string }
+        imageFromGame: { type: boolean, description: Nobody uploaded an image. The one shown is imported from the game. }
+      required: [id, name, active, hasLowerLevel, imageFromGame]
 
     MapInput:
       type: object

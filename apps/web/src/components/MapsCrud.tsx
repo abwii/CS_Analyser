@@ -226,11 +226,14 @@ export function MapsCrud() {
                 <>
                   <div className="flex items-center gap-3">
                     {map.imageUrl ? (
-                      <img src={map.imageUrl} alt="" className="h-8 w-8 rounded object-cover" />
+                      <img src={map.imageUrl} alt="" className="h-8 w-8 rounded bg-slate-900 object-cover" />
                     ) : (
                       <span className={`h-2.5 w-2.5 rounded-full ${map.active ? 'bg-emerald-500' : 'bg-slate-300'}`} />
                     )}
                     <span className="text-sm text-slate-800">{map.name}</span>
+                    <span className="text-xs text-slate-500">
+                      {map.imageFromGame ? 'Radar of the game, kept up to date' : map.imageUrl ? 'Uploaded radar' : 'No radar yet'}
+                    </span>
                   </div>
                   <div className="flex gap-2">
                     <button
@@ -284,8 +287,8 @@ export function MapsCrud() {
                 </div>
 
                 <p className="text-xs text-slate-500">
-                  Game coordinates of the edges of the image. Leave them empty for a standard radar image of a map of the
-                  game, whose coordinates are known.
+                  Radars of the game come with their coordinates: nothing to do for them. Upload an image to use yours instead,
+                  and give the game coordinates of its edges if it is not cut like the one of the game.
                 </p>
 
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">

@@ -1,4 +1,4 @@
-import { apiDelete, apiGet, apiSend, apiUpload } from './client'
+import { API_BASE_URL, apiDelete, apiGet, apiSend, apiUpload } from './client'
 import type { CompetitiveMap, WorldBounds } from '../types'
 
 export interface MapInput {
@@ -30,4 +30,9 @@ export function uploadMapImage(id: string, level: MapLevel, file: File): Promise
 
 export function updateMapCalibration(id: string, bounds: WorldBounds): Promise<CompetitiveMap> {
   return apiSend<CompetitiveMap>(`/admin/maps/${id}/calibration`, 'PUT', bounds)
+}
+
+/** Photo of a map of the game. The address answers 404 for a map without one. */
+export function mapPhotoUrl(mapName: string): string {
+  return `${API_BASE_URL}/maps/${encodeURIComponent(mapName)}/images/photo`
 }

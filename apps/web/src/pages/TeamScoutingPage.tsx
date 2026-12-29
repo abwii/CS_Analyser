@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { fetchPlayerHabits } from '../api/players'
 import { fetchTeams, fetchTeamScouting } from '../api/teams'
 import { HabitVerdictList } from '../components/HabitVerdictList'
+import { MapPhoto } from '../components/MapPhoto'
 import { MatchTypeFilter } from '../components/MatchTypeFilter'
 import { withAuth } from '../hoc/withAuth'
 import type { PlayerHabits, MapScouting, Team, TeamScouting } from '../types'
@@ -178,6 +179,7 @@ function TeamScoutingPage() {
               {scouting.maps.map((map) => (
                 <tr key={map.mapName} className="border-b border-slate-100 last:border-0">
                   <td className="px-4 py-2 text-slate-800">
+                    <MapPhoto mapName={map.mapName} className="mr-3 inline-block h-8 w-14 rounded align-middle" />
                     {map.matches > 0 ? (
                       <>
                         <Link to={`/teams/${scouting.id}/dossier/${map.mapName}`} className="underline">

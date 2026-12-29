@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { fetchTeamDashboard, fetchTeamDossier } from '../api/teams'
+import { MapPhoto } from '../components/MapPhoto'
 import { MatchTypeFilter } from '../components/MatchTypeFilter'
 import { ShareFigure, TimingFigure } from '../components/RoundFigure'
 import type { ShowRounds } from '../components/RoundFigure'
@@ -119,7 +120,8 @@ function TeamDossierPage() {
     <div className="min-h-screen bg-slate-50 p-8 print:min-h-0 print:bg-white print:p-0">
       <div className="mx-auto max-w-6xl space-y-4 print:max-w-none print:space-y-1.5">
         <header className="flex flex-wrap items-center justify-between gap-3">
-          <div>
+          <MapPhoto mapName={mapName} className="h-14 w-24 rounded" />
+          <div className="min-w-60 flex-1">
             <h1 className="text-xl font-semibold text-slate-900 print:text-sm">
               {dossier.name} on {map}
             </h1>

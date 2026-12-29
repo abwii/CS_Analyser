@@ -55,3 +55,21 @@ func TestMapRowToCompetitiveMapRequiresAllFourBounds(t *testing.T) {
 		t.Fatalf("expected no bounds when only two of four are set, got %+v", m.Bounds)
 	}
 }
+
+func TestMapRowToCompetitiveMapFallsBackOnTheGame(t *testing.T) {
+	version, lowerVersion, uploaded := "abc", "def", "maps/1-abcd.png"
+	row := mapRow{ID: 1, Name: "de_train", GameVersion: &version, GameLowerVersion: &lowerVersion}
+
+	m := row.toCompetitiveMap("https://api.example.com")
+	if m.ImageURL != "https://api.example.com/maps/de_train/images/radar?v=abc" || !m.ImageFromGame {
+		t.Errorf("expected the radar of the game, got %+v", m)
+	}
+	if m.LowerImageURL != "https://api.example.com/maps/de_train/images/lower?v=def" {
+		t.Errorf("unexpected lower level: %s", m.LowerImageURL)
+	}
+
+	row.ImageKey = &uploaded
+	if m := row.toCompetitiveMap("https://api.example.com"); m.ImageURL != "https://api.example.com/maps/1/image" || m.ImageFromGame {
+		t.Errorf("expected the uploaded radar to win, got %+v", m)
+	}
+}

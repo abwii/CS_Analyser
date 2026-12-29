@@ -33,6 +33,9 @@ type CompetitiveMap struct {
 	// HasLowerLevel asks for a second image, of the level below.
 	HasLowerLevel bool   `json:"hasLowerLevel"`
 	LowerImageURL string `json:"lowerImageUrl,omitempty"`
+	// ImageFromGame tells that nobody uploaded an image, and that the one shown
+	// is imported from the game.
+	ImageFromGame bool `json:"imageFromGame"`
 }
 
 type mapInput struct {
@@ -40,7 +43,9 @@ type mapInput struct {
 	Active bool   `json:"active"`
 }
 
-const mapColumns = "id, name, active, image_key, lower_image_key, bounds_min_x, bounds_max_x, bounds_min_y, bounds_max_y"
+const mapColumns = `id, name, active, image_key, lower_image_key, bounds_min_x, bounds_max_x, bounds_min_y, bounds_max_y,
+	(SELECT version FROM game_map_images WHERE map_name = competitive_maps.name AND kind = 'radar'),
+	(SELECT version FROM game_map_images WHERE map_name = competitive_maps.name AND kind = 'lower')`
 
 // mapRow mirrors mapColumns; image/bounds fields are nullable since a map
 // may not have a radar image or calibration yet.
@@ -54,6 +59,9 @@ type mapRow struct {
 	MaxX     *float64
 	MinY     *float64
 	MaxY     *float64
+	// Versions of the images imported from the game.
+	GameVersion      *string
+	GameLowerVersion *string
 }
 
 func (row mapRow) toCompetitiveMap(publicBaseURL string) CompetitiveMap {
@@ -61,13 +69,18 @@ func (row mapRow) toCompetitiveMap(publicBaseURL string) CompetitiveMap {
 		ID:            strconv.FormatInt(row.ID, 10),
 		Name:          row.Name,
 		Active:        row.Active,
-		HasLowerLevel: radar.HasLowerLevel(row.Name),
+		HasLowerLevel: radar.HasLowerLevel(row.Name) || row.GameLowerVersion != nil,
 	}
 	if row.ImageKey != nil && *row.ImageKey != "" {
 		m.ImageURL = radar.ImageURL(publicBaseURL, row.ID, false)
+	} else if row.GameVersion != nil {
+		m.ImageURL = radar.GameImageURL(publicBaseURL, row.Name, "radar", *row.GameVersion)
+		m.ImageFromGame = true
 	}
 	if row.LowerKey != nil && *row.LowerKey != "" {
 		m.LowerImageURL = radar.ImageURL(publicBaseURL, row.ID, true)
+	} else if row.GameLowerVersion != nil {
+		m.LowerImageURL = radar.GameImageURL(publicBaseURL, row.Name, "lower", *row.GameLowerVersion)
 	}
 	if row.MinX != nil && row.MaxX != nil && row.MinY != nil && row.MaxY != nil {
 		m.Bounds = &WorldBounds{MinX: *row.MinX, MaxX: *row.MaxX, MinY: *row.MinY, MaxY: *row.MaxY}
@@ -77,7 +90,7 @@ func (row mapRow) toCompetitiveMap(publicBaseURL string) CompetitiveMap {
 
 func scanMapRow(scan func(dest ...interface{}) error) (mapRow, error) {
 	var row mapRow
-	err := scan(&row.ID, &row.Name, &row.Active, &row.ImageKey, &row.LowerKey, &row.MinX, &row.MaxX, &row.MinY, &row.MaxY)
+	err := scan(&row.ID, &row.Name, &row.Active, &row.ImageKey, &row.LowerKey, &row.MinX, &row.MaxX, &row.MinY, &row.MaxY, &row.GameVersion, &row.GameLowerVersion)
 	return row, err
 }
 
@@ -122,7 +135,8 @@ func ActiveMapNames(pool *pgxpool.Pool) func(context.Context) ([]string, error) 
 	}
 }
 
-func NewCreateMapHandler(pool *pgxpool.Pool, publicBaseURL string) http.HandlerFunc {
+// NewCreateMapHandler adds a map to the pool. onChange is called once done.
+func NewCreateMapHandler(pool *pgxpool.Pool, publicBaseURL string, onChange func()) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var input mapInput
 		if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
@@ -146,12 +160,14 @@ func NewCreateMapHandler(pool *pgxpool.Pool, publicBaseURL string) http.HandlerF
 			return
 		}
 
+		onChange()
 		w.WriteHeader(http.StatusCreated)
 		writeJSON(w, row.toCompetitiveMap(publicBaseURL))
 	}
 }
 
-func NewUpdateMapHandler(pool *pgxpool.Pool, publicBaseURL string) http.HandlerFunc {
+// NewUpdateMapHandler changes a map of the pool. onChange is called once done.
+func NewUpdateMapHandler(pool *pgxpool.Pool, publicBaseURL string, onChange func()) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 		if err != nil {
@@ -186,6 +202,7 @@ func NewUpdateMapHandler(pool *pgxpool.Pool, publicBaseURL string) http.HandlerF
 			return
 		}
 
+		onChange()
 		writeJSON(w, row.toCompetitiveMap(publicBaseURL))
 	}
 }

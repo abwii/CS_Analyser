@@ -26,7 +26,12 @@ type Config struct {
 	AdminEmail       string
 	AdminPassword    string
 	OpenTeamCreation bool
+	// MapImagesURL is where the radar images of the game are read. Nothing is
+	// imported when it is empty.
+	MapImagesURL string
 }
+
+const defaultMapImagesURL = "https://raw.githubusercontent.com/MurkyYT/cs2-map-icons/main"
 
 func Load() (Config, error) {
 	_ = godotenv.Load()
@@ -49,6 +54,10 @@ func Load() (Config, error) {
 		AdminEmail:       os.Getenv("ADMIN_EMAIL"),
 		AdminPassword:    os.Getenv("ADMIN_PASSWORD"),
 		OpenTeamCreation: os.Getenv("OPEN_TEAM_CREATION") == "true",
+		MapImagesURL:     defaultMapImagesURL,
+	}
+	if url, set := os.LookupEnv("MAP_IMAGES_URL"); set {
+		cfg.MapImagesURL = strings.TrimSuffix(url, "/")
 	}
 
 	if cfg.Region == "" {

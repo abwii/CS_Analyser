@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useVetoSocket } from '../hooks/useVetoSocket'
 import type { VetoState } from '../types'
+import { MapPhoto } from './MapPhoto'
 
 interface VetoBoardProps {
   wsUrl: string
@@ -67,9 +68,10 @@ export function VetoBoard({ wsUrl, localTeam }: VetoBoardProps) {
               type="button"
               disabled={locked}
               onClick={() => handleMapClick(map)}
-              className="rounded-lg border border-slate-200 bg-white px-4 py-6 text-sm font-medium text-slate-800 transition enabled:hover:border-slate-400 disabled:cursor-not-allowed disabled:opacity-40"
+              className="overflow-hidden rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-800 transition enabled:hover:border-slate-400 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              {map}
+              <MapPhoto mapName={map} className="h-24 w-full" />
+              <span className="block px-4 py-3">{map}</span>
             </button>
           ))}
         </div>
