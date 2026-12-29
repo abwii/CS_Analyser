@@ -3,6 +3,8 @@ import type { ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { PageError, PageLoading } from '../components/PageState'
 import { fetchTeamDashboard, fetchTeamDossier } from '../api/teams'
+import { ChangesPanel } from '../components/ChangesPanel'
+import { LineupNotice } from '../components/LineupNotice'
 import { MapPhoto } from '../components/MapPhoto'
 import { MatchTypeFilter } from '../components/MatchTypeFilter'
 import { ShareFigure, TimingFigure } from '../components/RoundFigure'
@@ -82,7 +84,7 @@ function UtilityTable({ habits, onShow }: { habits: DossierHabit[]; onShow: Show
 function TeamDossierPage() {
   const { teamId = '', mapName = '' } = useParams<{ teamId: string; mapName: string }>()
   const navigate = useNavigate()
-  const { types, setTypes, query } = useMatchFilter()
+  const { types, setTypes, query, anyDateQuery } = useMatchFilter()
   const [maps, setMaps] = useState<TeamMapRecord[]>([])
   const [dossier, setDossier] = useState<TeamDossier | null>(null)
   const [shown, setShown] = useState<{ title: string; rounds: number[]; seconds?: number } | null>(null)
@@ -161,6 +163,8 @@ function TeamDossierPage() {
           </div>
         </header>
 
+        <LineupNotice teamId={teamId} query={query} mapName={mapName} />
+
         {dossier.rounds.length === 0 ? (
           <p className="rounded-lg border border-warn-line bg-warn-soft p-4 text-sm text-warn">
             No round of {dossier.name} on {map} yet. Upload a demo of theirs from the{' '}
@@ -171,6 +175,9 @@ function TeamDossierPage() {
           </p>
         ) : (
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 print:grid-cols-2 print:gap-1.5">
+            <div className="lg:col-span-2 print:col-span-2">
+              <ChangesPanel teamId={teamId} query={anyDateQuery} mapName={mapName} />
+            </div>
             <div className="lg:col-span-2 print:col-span-2">
               <Section title="Attacking (T)" note="Entry: several players on the site. Times count from the end of the freeze time.">
                 <Table columns={['Buy', 'Site', 'Chosen', 'Won', 'Entry', 'Plant']}>

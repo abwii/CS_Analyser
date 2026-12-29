@@ -1,20 +1,10 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { GRENADE_LABELS, SIDE_LABELS, formatCallout, formatClock, formatMapName } from '../lib/rounds'
-import type { MatchComparison, MatchInstruction, MatchPreparation, PlayedMap, RoundReference } from '../types'
+import { comparisonSeconds, describeComparison } from '../lib/comparisons'
+import { SIDE_LABELS, formatMapName } from '../lib/rounds'
+import type { MatchInstruction, MatchPreparation, PlayedMap, RoundReference } from '../types'
 import { ShareFigure } from './RoundFigure'
 import { RoundsDialog } from './RoundsDialog'
-
-function describe(comparison: MatchComparison): string {
-  switch (comparison.topic) {
-    case 'site':
-      return `Attacks on ${comparison.site}`
-    case 'utility':
-      return `${GRENADE_LABELS[comparison.kind]} on ${formatCallout(comparison.zone)} (${SIDE_LABELS[comparison.side]}, ${formatClock(comparison.earliestSeconds)} to ${formatClock(comparison.latestSeconds)})`
-    case 'setup':
-      return `${comparison.player} starts at ${formatCallout(comparison.zone)}`
-  }
-}
 
 interface DebriefPanelProps {
   match: MatchPreparation
@@ -51,8 +41,8 @@ export function DebriefPanel({ match, onReview }: DebriefPanelProps) {
         </thead>
         <tbody className="divide-y divide-line">
           {report.comparisons.map((comparison) => {
-            const title = describe(comparison)
-            const seconds = comparison.topic === 'utility' ? comparison.earliestSeconds - 3 : undefined
+            const title = describeComparison(comparison)
+            const seconds = comparisonSeconds(comparison)
             return (
               <tr key={title}>
                 <td className="py-1.5 text-ink">{title}</td>

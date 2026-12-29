@@ -3,17 +3,21 @@ import { Link, Outlet, useLocation, useParams } from 'react-router-dom'
 import { fetchSeasons } from '../api/seasons'
 import { fetchTeams } from '../api/teams'
 import { getSessionToken } from '../lib/auth'
+import { PERIODS } from '../lib/matchFilter'
 import type { TeamPageContext } from '../lib/matchFilter'
 import { seasonName } from '../lib/seasons'
 import { teamTabs } from '../lib/teamTabs'
 import type { Season, Team } from '../types'
 
 const SEASON_KEY = 'cs_analyser_season'
+const PERIOD_KEY = 'cs_analyser_period'
 
-/** Pages that show what people wrote, whatever the season. */
-const WITHOUT_SEASON = /\/(strats|seasons)(\/|$)/
+/** Pages that show what people wrote, whenever the matches were. */
+const WITHOUT_FILTER = /\/(strats|seasons)(\/|$)/
 
-/** Name of the team, the way between its pages and the season they are about, above each of them. */
+const CHOSEN = 'field field-sm border-accent bg-accent-soft font-medium text-ink'
+
+/** Name of the team, the way between its pages and the matches they are about, above each of them. */
 export function TeamLayout() {
   const { teamId = '' } = useParams<{ teamId: string }>()
   const { pathname } = useLocation()
@@ -51,6 +55,12 @@ export function TeamLayout() {
     }
   }, [signedIn, reloadSeasons])
 
+  const [period, setPeriod] = useState(() => sessionStorage.getItem(PERIOD_KEY) ?? '')
+  function choosePeriod(value: string) {
+    sessionStorage.setItem(PERIOD_KEY, value)
+    setPeriod(value)
+  }
+
   function chooseSeason(id: string) {
     sessionStorage.setItem(SEASON_KEY, id)
     setChosen(id)
@@ -59,7 +69,7 @@ export function TeamLayout() {
   const seasons = loaded?.teamId === teamId ? loaded.seasons : null
   // The choice may come from another team, or its season be gone.
   const season = seasons?.some((item) => item.id === chosen) ? chosen : ''
-  const context: TeamPageContext = { season, seasons: seasons ?? [], chooseSeason, reloadSeasons }
+  const context: TeamPageContext = { season, period, seasons: seasons ?? [], chooseSeason, reloadSeasons }
 
   const team = teams.find((item) => item.id === teamId)
   const owner = teams.find((item) => item.id === team?.ownerTeamId)
@@ -92,22 +102,27 @@ export function TeamLayout() {
                 </Link>
               ))}
             </nav>
-            {seasons && seasons.length > 0 && !WITHOUT_SEASON.test(pathname) && (
-              <label className="flex items-center gap-2 pb-1.5 text-sm text-muted sm:ml-auto">
-                Season
-                <select
-                  value={season}
-                  onChange={(event) => chooseSeason(event.target.value)}
-                  className={`field-sm ${season ? 'border-accent bg-accent-soft font-medium text-ink' : ''}`}
-                >
-                  <option value="">Every match</option>
-                  {seasons.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {seasonName(item)}
+            {!WITHOUT_FILTER.test(pathname) && (
+              <div className="flex flex-wrap items-center gap-2 pb-1.5 text-sm text-muted sm:ml-auto">
+                <span>Counting</span>
+                {seasons && seasons.length > 0 && (
+                  <select aria-label="Season" value={season} onChange={(event) => chooseSeason(event.target.value)} className={season ? CHOSEN : 'field field-sm'}>
+                    <option value="">Every season</option>
+                    {seasons.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {seasonName(item)}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                <select aria-label="Period" value={period} onChange={(event) => choosePeriod(event.target.value)} className={period ? CHOSEN : 'field field-sm'}>
+                  {PERIODS.map((item) => (
+                    <option key={item.value} value={item.value}>
+                      {item.label}
                     </option>
                   ))}
                 </select>
-              </label>
+              </div>
             )}
           </div>
         </div>

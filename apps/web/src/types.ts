@@ -577,7 +577,34 @@ export type MatchComparison = {
   | { topic: 'site'; site: 'A' | 'B' }
   | { topic: 'utility'; kind: GrenadeKind; zone: string; earliestSeconds: number; latestSeconds: number }
   | { topic: 'setup'; player: string; zone: string }
+  | { topic: 'hold'; zone: string }
+  | { topic: 'awp'; player: string }
 )
+
+/** What a team does differently on a map in its last matches. */
+export interface MapChanges {
+  mapName: string
+  beforeMatches: number
+  /** 0 when there are too few matches to compare. */
+  nowMatches: number
+  /** When the last matches start. */
+  since: string | null
+  rounds: RoundReference[]
+  /** Both shares name positions in `rounds`. */
+  changes: MatchComparison[]
+}
+
+/** A match with how much of the current roster played it. */
+export interface Lineup {
+  demoId: string
+  mapName: string
+  playedAt: string
+  matchType: MatchType
+  /** Current players who were not there. 0 when the roster is not known. */
+  missing: number
+  /** Players of the match who are not in the roster. */
+  others: string[]
+}
 
 export interface PlayedMap {
   demoId: string

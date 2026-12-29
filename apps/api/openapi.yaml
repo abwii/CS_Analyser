@@ -2014,6 +2014,95 @@ paths:
         "404":
           description: Team not found.
 
+  /teams/{id}/lineups:
+    get:
+      tags: [teams]
+      operationId: getTeamLineups
+      summary: Matches of a team, with how much of its current roster played each
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+        - name: map
+          in: query
+          description: Every map when absent.
+          schema: { type: string, example: de_dust2 }
+        - $ref: "#/components/parameters/MatchTypes"
+        - $ref: "#/components/parameters/Season"
+        - $ref: "#/components/parameters/Days"
+        - $ref: "#/components/parameters/Latest"
+      responses:
+        "200":
+          description: Latest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    demoId: { type: string }
+                    mapName: { type: string }
+                    playedAt: { type: string, format: date-time }
+                    matchType: { $ref: "#/components/schemas/MatchType" }
+                    missing: { type: integer, description: "Current players who were not there. 0 when the roster is not known." }
+                    others:
+                      type: array
+                      items: { type: string }
+                      description: Players of the match who are not in the roster.
+        "400":
+          description: Invalid team id, or unknown filter.
+        "401":
+          description: Missing or invalid bearer token.
+        "404":
+          description: Team not found.
+
+  /teams/{id}/changes:
+    get:
+      tags: [teams]
+      operationId: getTeamChanges
+      summary: What a team does differently in its last matches
+      description: >
+        Compares up to 5 matches on each map with those before, over the last
+        60. A gap is only told when sharing the same matches at random
+        between the two periods would give one as large less than 1 time in
+        20, on any habit of any map. It takes 7 matches on a map.
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+        - name: map
+          in: query
+          description: Every map when absent.
+          schema: { type: string, example: de_dust2 }
+        - $ref: "#/components/parameters/MatchTypes"
+        - $ref: "#/components/parameters/Season"
+        - $ref: "#/components/parameters/Days"
+        - $ref: "#/components/parameters/Latest"
+      responses:
+        "200":
+          description: One entry by map played.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    mapName: { type: string }
+                    beforeMatches: { type: integer }
+                    nowMatches: { type: integer, description: 0 when there are too few matches to compare. }
+                    since: { type: string, format: date-time, nullable: true }
+                    rounds:
+                      type: array
+                      items: { $ref: "#/components/schemas/RoundReference" }
+                    changes:
+                      type: array
+                      description: Expected is what the team did before, and played what it does now.
+                      items: { $ref: "#/components/schemas/MatchComparison" }
+        "400":
+          description: Invalid team id, or unknown filter.
+        "401":
+          description: Missing or invalid bearer token.
+        "404":
+          description: Team not found.
+
   /teams/{id}/dossier:
     get:
       tags: [teams]
@@ -3625,7 +3714,7 @@ components:
       type: object
       description: What a team usually does against what it did in a match.
       properties:
-        topic: { type: string, enum: [site, utility, setup] }
+        topic: { type: string, enum: [site, utility, setup, hold, awp] }
         side: { type: string, enum: [t, ct] }
         site: { type: string, enum: [A, B] }
         kind: { type: string, enum: [smoke, flash, he, molotov] }
