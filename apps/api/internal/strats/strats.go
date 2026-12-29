@@ -46,6 +46,9 @@ var (
 	types     = []string{TypeDefault, TypeExecute, TypeSplit, TypeRush, TypeFake, TypeRetake, TypeAntiEco}
 	buys      = []string{"", matchdata.Pistol, matchdata.Eco, matchdata.Force, matchdata.Full}
 	stepKinds = []string{Move, "smoke", "flash", "he", "molotov"}
+
+	throwStyles    = []string{matchdata.Stand, matchdata.Run, matchdata.Jump, matchdata.RunJump}
+	throwStrengths = []string{"", "full", "medium", "light"}
 )
 
 type Strat struct {
@@ -88,6 +91,8 @@ type Step struct {
 	// From and To are known for a grenade taken from a demo.
 	From *Point `json:"from,omitempty"`
 	To   *Point `json:"to,omitempty"`
+	// Throw goes with From, for a demo or a grenade of the book that tells it.
+	Throw *matchdata.Throw `json:"throw,omitempty"`
 }
 
 type Point struct {
@@ -160,6 +165,9 @@ func (r *Role) validate() error {
 		if !slices.Contains(stepKinds, step.Kind) || step.Seconds < 0 || step.Seconds > maxSeconds ||
 			step.Place == "" || utf8.RuneCountInString(step.Place) > maxZoneLength {
 			return errors.New("a step needs a time in the round, a kind and a place")
+		}
+		if step.Throw != nil && (step.From == nil || !slices.Contains(throwStyles, step.Throw.Style) || !slices.Contains(throwStrengths, step.Throw.Strength)) {
+			return errors.New("a throw needs a place to stand, a style and a strength")
 		}
 	}
 	sortSteps(r.Steps)

@@ -620,6 +620,116 @@ paths:
         "404":
           description: Team not found, or not one of the viewer.
 
+  /teams/{id}/grenades:
+    get:
+      tags: [teams]
+      operationId: getGrenadeLibrary
+      summary: Grenades thrown on a map, gathered by where they land and how they are thrown
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+        - name: map
+          in: query
+          required: true
+          schema: { type: string, example: de_dust2 }
+        - name: by
+          in: query
+          description: Whose grenades. With "all", those of every demo the viewer can see.
+          schema: { type: string, enum: [team, all], default: team }
+        - $ref: "#/components/parameters/MatchTypes"
+        - $ref: "#/components/parameters/Season"
+        - $ref: "#/components/parameters/Days"
+        - $ref: "#/components/parameters/Latest"
+      responses:
+        "200":
+          description: Grenades of the 100 latest demos at most, the most thrown first.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GrenadeLibrary" }
+        "400":
+          description: No map, or unknown match type.
+        "401":
+          description: Missing or invalid bearer token.
+        "404":
+          description: Team not found, or not one of the viewer.
+
+  /teams/{id}/grenade-book:
+    get:
+      tags: [teams]
+      operationId: listTeamGrenades
+      summary: Grenades a team chose to know
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+      responses:
+        "200":
+          description: Grenades by map.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/SavedGrenade" }
+        "401":
+          description: Missing or invalid bearer token.
+        "404":
+          description: Team not found, or not one of the viewer.
+    post:
+      tags: [teams]
+      operationId: saveTeamGrenade
+      summary: Copy a grenade of a demo into the book of the team
+      description: Captains and coaches only. The copy stays when the demo is deleted.
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                demoId: { type: string }
+                number: { type: integer, description: Number of the grenade in the demo. }
+                name: { type: string, minLength: 1, maxLength: 80 }
+                note: { type: string, maxLength: 300 }
+              required: [demoId, number, name]
+      responses:
+        "201":
+          description: Id of the grenade.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: string }
+                required: [id]
+        "400":
+          description: No name, or a text too long.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Only a captain or a coach can do it.
+        "404":
+          description: Team or grenade not found, or the book is full.
+
+  /teams/{id}/grenade-book/{grenadeId}:
+    delete:
+      tags: [teams]
+      operationId: deleteTeamGrenade
+      summary: Remove a grenade from the book of the team
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+        - name: grenadeId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "204":
+          description: Removed.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Only a captain or a coach can do it.
+        "404":
+          description: Team or grenade not found.
+
   /teams/{id}/strats/group:
     post:
       tags: [teams]
@@ -2778,6 +2888,7 @@ components:
                     place: { type: string }
                     from: { $ref: "#/components/schemas/GamePoint" }
                     to: { $ref: "#/components/schemas/GamePoint" }
+                    throw: { $ref: "#/components/schemas/Throw" }
                   required: [seconds, kind, place]
         source:
           type: object
@@ -2787,6 +2898,99 @@ components:
             demoId: { type: string }
             round: { type: integer }
       required: [mapName, side, type, name]
+
+    Throw:
+      type: object
+      description: How to throw a grenade again.
+      properties:
+        style: { type: string, enum: [stand, run, jump, run_jump] }
+        strength: { type: string, enum: ["", full, medium, light], description: "Left button, both, or the right one. Empty when unknown." }
+        crouched: { type: boolean }
+        steady: { type: boolean, description: The player stood still where it starts. }
+        pitch: { type: number }
+        yaw: { type: number }
+      required: [style, strength, crouched, steady, pitch, yaw]
+
+    Lineup:
+      allOf:
+        - $ref: "#/components/schemas/Throw"
+        - type: object
+          properties:
+            kind: { type: string, enum: [smoke, flash, he, molotov] }
+            from: { $ref: "#/components/schemas/GamePoint" }
+            fromCallout: { type: string }
+            landed: { $ref: "#/components/schemas/GamePoint" }
+            landedCallout: { type: string }
+          required: [kind, from, fromCallout, landed, landedCallout]
+
+    SavedGrenade:
+      allOf:
+        - $ref: "#/components/schemas/Lineup"
+        - type: object
+          properties:
+            id: { type: string }
+            mapName: { type: string }
+            side: { type: string, enum: [t, ct] }
+            name: { type: string }
+            note: { type: string }
+          required: [id, mapName, side, name, note]
+
+    GrenadeLibrary:
+      type: object
+      properties:
+        map: { $ref: "#/components/schemas/RadarMap" }
+        matches: { type: integer }
+        outdated: { type: integer, description: Matches processed before throws were recorded. They give nothing until they are reprocessed. }
+        names:
+          type: object
+          description: Name of each player, by Steam ID.
+          additionalProperties: { type: string }
+        targets:
+          type: array
+          description: Places where grenades of a kind land, the most used first.
+          items:
+            type: object
+            properties:
+              kind: { type: string, enum: [smoke, flash, he, molotov] }
+              callout: { type: string }
+              at: { $ref: "#/components/schemas/GamePoint" }
+              count: { type: integer }
+              lineups:
+                type: array
+                items:
+                  allOf:
+                    - $ref: "#/components/schemas/Lineup"
+                    - type: object
+                      properties:
+                        demoId: { type: string, description: Demo of the throw it is read from. }
+                        number: { type: integer }
+                        side: { type: string, enum: [t, ct] }
+                        count: { type: integer }
+                        players:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              playerId: { type: string }
+                              count: { type: integer }
+                            required: [playerId, count]
+                        seconds: { type: number, description: When it is usually thrown. }
+                        examples:
+                          type: array
+                          description: The latest rounds with it.
+                          items:
+                            type: object
+                            properties:
+                              demoId: { type: string }
+                              round: { type: integer }
+                              side: { type: string, enum: [t, ct] }
+                              playedAt: { type: string, format: date-time }
+                              seconds: { type: number }
+                              playerId: { type: string }
+                            required: [demoId, round, side, playedAt, seconds, playerId]
+                      required: [demoId, number, side, count, players, seconds, examples]
+            required: [kind, callout, at, count, lineups]
+      required: [map, matches, outdated, names, targets]
 
     DuelReport:
       type: object

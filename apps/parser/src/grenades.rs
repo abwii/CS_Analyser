@@ -5,10 +5,11 @@ use std::collections::{HashMap, VecDeque};
 use demoparser2::second_pass::game_events::GameEvent;
 
 use crate::demo::{field_f64, field_i64, field_string, field_team, field_u64, LAST_PLACE_NAME};
-use crate::replay::Sample;
+use crate::replay::{ProjectileSample, Sample};
 use crate::rounds::{Round, Timeline};
 use crate::spatial::{PositionEvent, Team, Vec3, TICK_RATE};
 use crate::stats::PlayerId;
+use crate::throws::{self, Throw};
 
 /// Events to request from the demo, on top of `player_hurt` and `player_death`.
 pub const GRENADE_EVENTS: [&str; 7] = [
@@ -70,6 +71,7 @@ pub struct Grenade {
     pub team: Team,
     /// None when it fell from the hand of a dying player.
     pub thrown: Option<Spot>,
+    pub throw: Option<Throw>,
     /// None when it never went off.
     pub landed: Option<Spot>,
     /// When the smoke or the fire was gone, in seconds like the rest.
@@ -92,7 +94,9 @@ pub fn extract_grenades(
     game_events: &[GameEvent],
     positions: &[PositionEvent],
     samples: &[Sample],
+    projectiles: &[ProjectileSample],
 ) -> Vec<Grenade> {
+    let throws = throws::Sources::new(samples, projectiles);
     let mut events: Vec<&GameEvent> = game_events.iter().collect();
     events.sort_by_key(|event| event.tick);
 
@@ -118,7 +122,7 @@ pub fn extract_grenades(
             continue;
         }
         let queue = in_flight.entry((thrower_id, kind)).or_default();
-        let empty = Grenade { round: round.number, kind, thrower_id, team, thrown: None, landed: None, expired_seconds: None, damage: 0, blinds: vec![] };
+        let empty = Grenade { round: round.number, kind, thrower_id, team, thrown: None, throw: None, landed: None, expired_seconds: None, damage: 0, blinds: vec![] };
 
         if is_throw {
             let mut spot = match spot(event, round, ["user_X", "user_Y", "user_Z"]) {
@@ -127,7 +131,8 @@ pub fn extract_grenades(
             };
             spot.callout = field_string(&event.fields, &format!("user_{LAST_PLACE_NAME}")).filter(|name| !name.is_empty());
             queue.push_back(tracked.len());
-            let grenade = Grenade { thrown: Some(spot), ..empty };
+            let throw = throws.describe(thrower_id, kind, event.tick);
+            let grenade = Grenade { thrown: Some(spot), throw, ..empty };
             tracked.push(Tracked { grenade, thrown_tick: Some(event.tick), landed_tick: None, entity_id: None });
             continue;
         }
@@ -172,13 +177,20 @@ fn grenade_event(event: &GameEvent) -> Option<(GrenadeKind, bool)> {
         "flashbang_detonate" => Some((GrenadeKind::Flash, false)),
         "hegrenade_detonate" => Some((GrenadeKind::He, false)),
         "inferno_startburn" => Some((GrenadeKind::Molotov, false)),
-        "weapon_fire" => match field_string(&event.fields, "weapon")?.as_str() {
-            "weapon_smokegrenade" => Some((GrenadeKind::Smoke, true)),
-            "weapon_flashbang" => Some((GrenadeKind::Flash, true)),
-            "weapon_hegrenade" => Some((GrenadeKind::He, true)),
-            "weapon_molotov" | "weapon_incgrenade" => Some((GrenadeKind::Molotov, true)),
-            _ => None,
-        },
+        _ => thrown_kind(event).map(|kind| (kind, true)),
+    }
+}
+
+/// The kind of grenade a shot throws, if it is one.
+pub fn thrown_kind(event: &GameEvent) -> Option<GrenadeKind> {
+    if event.name != "weapon_fire" {
+        return None;
+    }
+    match field_string(&event.fields, "weapon")?.as_str() {
+        "weapon_smokegrenade" => Some(GrenadeKind::Smoke),
+        "weapon_flashbang" => Some(GrenadeKind::Flash),
+        "weapon_hegrenade" => Some(GrenadeKind::He),
+        "weapon_molotov" | "weapon_incgrenade" => Some(GrenadeKind::Molotov),
         _ => None,
     }
 }
@@ -388,7 +400,7 @@ mod tests {
         ];
         let positions = [seen_at(0.0, "TSpawn"), seen_at(1100.0, "Middle")];
 
-        let grenades = extract_grenades(&timeline(), &events, &positions, &[]);
+        let grenades = extract_grenades(&timeline(), &events, &positions, &[], &[]);
 
         assert_eq!(grenades.len(), 3);
         let (first, second, molotov) = (&grenades[0], &grenades[1], &grenades[2]);
@@ -409,7 +421,7 @@ mod tests {
             landing("inferno_startburn", 5090, 3.0),
         ];
 
-        let grenades = extract_grenades(&timeline(), &events, &[], &[]);
+        let grenades = extract_grenades(&timeline(), &events, &[], &[], &[]);
 
         assert_eq!(grenades.len(), 2);
         assert_eq!(grenades[0].landed, None);
@@ -418,7 +430,7 @@ mod tests {
 
     #[test]
     fn a_grenade_dropped_by_a_dying_player_has_no_throw() {
-        let grenades = extract_grenades(&timeline(), &[landing("hegrenade_detonate", 640, 3.0)], &[], &[]);
+        let grenades = extract_grenades(&timeline(), &[landing("hegrenade_detonate", 640, 3.0)], &[], &[], &[]);
         assert_eq!(grenades.len(), 1);
         assert_eq!(grenades[0].thrown, None);
     }
@@ -432,7 +444,7 @@ mod tests {
             landing("smokegrenade_detonate", 6000 + 640, 1.0),
         ];
 
-        let grenades = extract_grenades(&timeline(), &events, &[], &[]);
+        let grenades = extract_grenades(&timeline(), &events, &[], &[], &[]);
 
         assert_eq!(grenades.len(), 1);
         assert_eq!(grenades[0].kind, GrenadeKind::Smoke);
@@ -450,7 +462,7 @@ mod tests {
             expired(5000, 164),
         ];
 
-        let grenades = extract_grenades(&timeline(), &events, &[], &[]);
+        let grenades = extract_grenades(&timeline(), &events, &[], &[], &[]);
         assert_eq!(grenades[0].expired_seconds, Some(22.5625));
     }
 
@@ -461,6 +473,9 @@ mod tests {
             player_id,
             team,
             position: Vec3 { x: 2.0, y: 0.0, z: 0.0 },
+            pitch: 0.0,
+            airborne: false,
+            crouched: false,
             yaw: 0.0,
             health: 100,
             weapon: None,
@@ -488,7 +503,7 @@ mod tests {
             state(230, 13, Team::Defense, 1.0),
         ];
 
-        let grenades = extract_grenades(&timeline(), &events, &[], &samples);
+        let grenades = extract_grenades(&timeline(), &events, &[], &samples, &[]);
 
         assert_eq!((&grenades[0].blinds, &grenades[1].blinds), (&vec![], &vec![]));
         assert_eq!(
@@ -514,7 +529,7 @@ mod tests {
             hurt(310, "inferno", 12, 3, 80),
         ];
 
-        let grenades = extract_grenades(&timeline(), &events, &[], &[]);
+        let grenades = extract_grenades(&timeline(), &events, &[], &[], &[]);
 
         assert_eq!((grenades[0].damage, grenades[1].damage), (30, 20));
     }

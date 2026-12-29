@@ -101,8 +101,32 @@ type Grenade struct {
 	// and Landed when it never went off.
 	Thrown *Sample
 	Landed *Sample
+	// Throw is nil when the demo was processed before throws were recorded.
+	Throw  *Throw
+	From   Point
 	Damage int
 	Blinds []Blind
+}
+
+// Styles of a throw.
+const (
+	Stand   = "stand"
+	Run     = "run"
+	Jump    = "jump"
+	RunJump = "run_jump"
+)
+
+// Throw is how to throw a grenade again.
+type Throw struct {
+	Style string `json:"style"`
+	// Strength is "full" for the left button, "medium" for both and "light" for
+	// the right one. Empty when the grenade was not seen flying.
+	Strength string `json:"strength"`
+	Crouched bool   `json:"crouched"`
+	// Steady is set when the player stood still where the throw starts.
+	Steady bool    `json:"steady"`
+	Pitch  float64 `json:"pitch"`
+	Yaw    float64 `json:"yaw"`
 }
 
 type Blind struct {
@@ -348,7 +372,9 @@ func loadGrenades(ctx context.Context, pool *pgxpool.Pool, demoIDs []int64, inde
 		ctx,
 		`SELECT demo_id, number, round, kind, steamid, team, damage,
 			thrown_seconds, thrown_x, thrown_y, thrown_z, coalesce(thrown_callout, ''),
-			landed_seconds, landed_x, landed_y, landed_z, coalesce(landed_callout, '')
+			landed_seconds, landed_x, landed_y, landed_z, coalesce(landed_callout, ''),
+			coalesce(throw_style, ''), coalesce(throw_strength, ''), coalesce(crouched, false), coalesce(steady, false),
+			coalesce(pitch, 0), coalesce(yaw, 0), coalesce(from_x, 0), coalesce(from_y, 0), coalesce(from_z, 0)
 		FROM demo_grenades WHERE demo_id = ANY($1) ORDER BY demo_id, number`,
 		demoIDs,
 	)
@@ -364,13 +390,19 @@ func loadGrenades(ctx context.Context, pool *pgxpool.Pool, demoIDs []int64, inde
 		landedAt, landedX, landedY   *float64
 		landedZ                      *float64
 		thrownCallout, landedCallout string
+		throw                        Throw
 	)
 	_, err = pgx.ForEachRow(rows, []any{
 		&id.demoID, &id.number, &number, &grenade.Kind, &grenade.SteamID, &team, &grenade.Damage,
 		&thrownAt, &thrownX, &thrownY, &thrownZ, &thrownCallout,
 		&landedAt, &landedX, &landedY, &landedZ, &landedCallout,
+		&throw.Style, &throw.Strength, &throw.Crouched, &throw.Steady, &throw.Pitch, &throw.Yaw, &grenade.From.X, &grenade.From.Y, &grenade.From.Z,
 	}, func() error {
 		loaded := grenade
+		if throw.Style != "" {
+			known := throw
+			loaded.Throw = &known
+		}
 		loaded.Side = side(team)
 		loaded.Thrown = sample(thrownAt, point(thrownX, thrownY, thrownZ), thrownCallout)
 		loaded.Landed = sample(landedAt, point(landedX, landedY, landedZ), landedCallout)
