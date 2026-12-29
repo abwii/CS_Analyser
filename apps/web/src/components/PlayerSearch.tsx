@@ -65,18 +65,18 @@ export function PlayerSearch({ placeholder, onSelect }: PlayerSearchProps) {
         onChange={(event) => setText(event.target.value)}
         placeholder={placeholder}
         aria-label={placeholder}
-        className="w-56 rounded border border-slate-300 bg-white px-2 py-1 text-xs"
+        className="w-56 field field-sm"
       />
       {(results || error) && (
-        <ul className="absolute z-10 mt-1 w-56 rounded border border-slate-200 bg-white text-xs shadow">
-          {error && <li className="px-2 py-1 text-red-600">{error}</li>}
-          {results?.length === 0 && <li className="px-2 py-1 text-slate-500">No player you can see has this name</li>}
+        <ul className="absolute z-10 mt-1 w-56 rounded border border-line bg-surface text-xs shadow">
+          {error && <li className="px-2 py-1 text-bad">{error}</li>}
+          {results?.length === 0 && <li className="px-2 py-1 text-muted">No player you can see has this name</li>}
           {results?.map((player) => (
             <li key={player.playerId}>
               <button
                 type="button"
                 onClick={() => select(player.playerId)}
-                className="w-full px-2 py-1 text-left text-slate-800 hover:bg-slate-100"
+                className="w-full px-2 py-1 text-left text-ink hover:bg-sunken"
               >
                 {player.name}
               </button>

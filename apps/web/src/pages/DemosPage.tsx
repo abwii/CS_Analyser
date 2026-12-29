@@ -9,6 +9,7 @@ import { ownTeam } from '../lib/firstSteps'
 import { canManage } from '../lib/teamRoles'
 import { withAuth } from '../hoc/withAuth'
 import { MapPhoto } from '../components/MapPhoto'
+import { formatMapName } from '../lib/rounds'
 import type { Demo, Team } from '../types'
 
 const PAGE_SIZE = 20
@@ -128,35 +129,35 @@ function DemosPage() {
   const managedTeams = teams.filter((team) => !team.ownerTeamId && canManage(team.role))
 
   return (
-    <div className="min-h-screen bg-slate-50 p-8">
-      <div className="mx-auto max-w-4xl space-y-6">
+    <div className="min-h-screen p-8">
+      <div className="mx-auto max-w-5xl space-y-6">
         <header>
-          <h1 className="text-xl font-semibold text-slate-900">Demos</h1>
-          <p className="text-sm text-slate-500">Upload demo files and browse processed matches</p>
+          <h1>Demos</h1>
+          <p className="text-sm text-muted">Upload demo files and browse processed matches</p>
         </header>
 
         <DemoUploader teams={managedTeams} refreshKey={eventCount} onShowDemo={(demoId) => void showDemo(demoId)} />
 
-        {notice && <p className="text-sm text-slate-600">{notice}</p>}
+        {notice && <p className="text-sm text-body">{notice}</p>}
 
-        <div className="rounded-lg border border-slate-200 bg-white">
-          <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Processed demos</h2>
+        <div className="card">
+          <div className="flex items-center justify-between border-b border-line px-4 py-3">
+            <h2 className="block-title">Processed demos</h2>
             <button
               type="button"
               onClick={() => void loadDemos()}
-              className="rounded border border-slate-300 px-2 py-1 text-xs text-slate-700"
+              className="btn btn-sm"
             >
               Refresh
             </button>
           </div>
 
-          {error && <p className="px-4 py-3 text-sm text-red-600">{error}</p>}
+          {error && <p className="px-4 py-3 text-sm text-bad">{error}</p>}
 
-          {!error && loading && <p className="px-4 py-3 text-sm text-slate-400">Loading demos</p>}
+          {!error && loading && <p className="px-4 py-3 text-sm text-muted">Loading demos</p>}
 
           {!error && !loading && demos.length === 0 && (
-            <p className="px-4 py-3 text-sm text-slate-600">
+            <p className="px-4 py-3 text-sm text-body">
               {ownTeam(teams) ? (
                 managedTeams.length > 0 ? (
                   'No demo yet. Send one above: download it from the match page of your competition or FACEIT, or in the game from Watch, Your Matches.'
@@ -177,13 +178,13 @@ function DemosPage() {
 
           {!error &&
             groups.map((group) => (
-              <div key={group.mapName} className="overflow-x-auto border-b border-slate-100 last:border-0">
-                <div className="sticky left-0 flex items-center gap-3 bg-slate-50 px-4 py-2 text-sm font-medium text-slate-700">
+              <div key={group.mapName} className="overflow-x-auto border-b border-line last:border-0">
+                <div className="sticky left-0 flex items-center gap-3 bg-sunken px-4 py-2 text-sm font-medium text-body">
                   <MapPhoto mapName={group.mapName} className="h-8 w-14 rounded" />
-                  {group.mapName} ({group.demos.length})
+                  {formatMapName(group.mapName)} ({group.demos.length})
                 </div>
                 <table className="w-full text-left text-sm">
-                  <thead className="border-b border-slate-100 text-slate-500">
+                  <thead className="border-b border-line text-muted">
                     <tr>
                       <th className="px-4 py-2 font-medium">Date</th>
                       <th className="px-4 py-2 font-medium">Teams (T vs CT)</th>
@@ -198,29 +199,29 @@ function DemosPage() {
                       <tr
                         key={demo.id}
                         ref={demo.id === shownDemoId ? (row) => row?.scrollIntoView({ block: 'center' }) : undefined}
-                        className={`border-b border-slate-100 last:border-0 ${demo.id === shownDemoId ? 'bg-amber-50' : ''}`}
+                        className={`border-b border-line last:border-0 ${demo.id === shownDemoId ? 'bg-warn-soft' : ''}`}
                       >
-                        <td className="px-4 py-2 text-slate-600">
+                        <td className="px-4 py-2 text-body">
                           <DemoDetailsCell demo={demo} teams={managedTeams} onSaved={() => void loadDemos()} />
                         </td>
-                        <td className="px-4 py-2 text-slate-600">
+                        <td className="px-4 py-2 text-body">
                           <DemoTeamsCell demo={demo} teams={teams.filter((team) => canManage(team.role))} onSaved={() => void loadDemos()} />
                         </td>
-                        <td className="px-4 py-2 text-slate-600">
+                        <td className="px-4 py-2 text-body">
                           {demo.teamTScore} - {demo.teamCtScore}
                         </td>
-                        <td className="px-4 py-2 text-slate-600">{demo.winner || 'Unknown'}</td>
-                        <td className="px-4 py-2 text-slate-600">{demo.playerCount}</td>
+                        <td className="px-4 py-2 text-body">{demo.winner || 'Unknown'}</td>
+                        <td className="px-4 py-2 text-body">{demo.playerCount}</td>
                         <td className="space-x-2 whitespace-nowrap px-4 py-2 text-xs">
-                          <Link to={`/demos/${demo.id}/replay`} className="text-slate-900 underline">
+                          <Link to={`/demos/${demo.id}/replay`} className="text-ink underline">
                             Watch
                           </Link>
                           {demo.canManage && (
                             <>
-                              <button type="button" onClick={() => void handleReprocess(demo)} className="text-slate-600 underline">
+                              <button type="button" onClick={() => void handleReprocess(demo)} className="text-body underline">
                                 Reprocess
                               </button>
-                              <button type="button" onClick={() => void handleDelete(demo)} className="text-red-600 underline">
+                              <button type="button" onClick={() => void handleDelete(demo)} className="text-bad underline">
                                 Delete
                               </button>
                             </>
@@ -234,14 +235,14 @@ function DemosPage() {
             ))}
 
           {!error && !loading && demos.length > 0 && (
-            <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3">
-              <span className="text-sm text-slate-500">
+            <div className="flex items-center justify-between border-t border-line px-4 py-3">
+              <span className="text-sm text-muted">
                 Page {page} of {totalPages} ({total} demos)
               </span>
               <div className="flex gap-2">
                 <button
                   type="button"
-                  className="rounded border border-slate-300 px-3 py-1 text-sm text-slate-700 disabled:opacity-40"
+                  className="btn"
                   disabled={page <= 1}
                   onClick={() => setPage((current) => current - 1)}
                 >
@@ -249,7 +250,7 @@ function DemosPage() {
                 </button>
                 <button
                   type="button"
-                  className="rounded border border-slate-300 px-3 py-1 text-sm text-slate-700 disabled:opacity-40"
+                  className="btn"
                   disabled={page >= totalPages}
                   onClick={() => setPage((current) => current + 1)}
                 >

@@ -144,12 +144,12 @@ export function MapsCrud() {
   }
 
   return (
-    <div className="rounded-lg border border-slate-200 bg-white">
+    <div className="card">
       <input ref={fileInputRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={handleImageSelected} />
 
-      <form onSubmit={handleCreate} className="flex flex-wrap items-end gap-3 border-b border-slate-200 p-4">
+      <form onSubmit={handleCreate} className="flex flex-wrap items-end gap-3 border-b border-line p-4">
         <div className="flex flex-col">
-          <label htmlFor="new-map-name" className="text-xs font-medium text-slate-500">
+          <label htmlFor="new-map-name" className="text-xs font-medium text-muted">
             Map name
           </label>
           <input
@@ -157,34 +157,34 @@ export function MapsCrud() {
             type="text"
             value={newName}
             onChange={(event) => setNewName(event.target.value)}
-            className="mt-1 rounded border border-slate-300 px-3 py-1.5 text-sm"
+            className="mt-1 field"
             placeholder="de_mirage"
           />
         </div>
-        <label className="flex items-center gap-2 pb-1.5 text-sm text-slate-600">
+        <label className="flex items-center gap-2 pb-1.5 text-sm text-body">
           <input
             type="checkbox"
             checked={newActive}
             onChange={(event) => setNewActive(event.target.checked)}
-            className="h-4 w-4 rounded border-slate-300"
+            className="h-4 w-4 rounded border-line-strong"
           />
           Active
         </label>
         <button
           type="submit"
-          className="rounded bg-slate-900 px-4 py-1.5 text-sm font-medium text-white disabled:opacity-40"
+          className="btn btn-primary"
           disabled={!newName.trim()}
         >
           Add map
         </button>
       </form>
 
-      {loading && <p className="px-4 py-3 text-sm text-slate-400">Loading</p>}
-      {error && <p className="px-4 py-3 text-sm text-red-600">{error}</p>}
+      {loading && <p className="px-4 py-3 text-sm text-muted">Loading</p>}
+      {error && <p className="px-4 py-3 text-sm text-bad">{error}</p>}
 
       <ul>
         {maps.map((map) => (
-          <li key={map.id} className="border-b border-slate-100 last:border-0">
+          <li key={map.id} className="border-b border-line last:border-0">
             <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
               {editing?.id === map.id ? (
                 <>
@@ -193,14 +193,14 @@ export function MapsCrud() {
                       type="text"
                       value={editing.name}
                       onChange={(event) => setEditing({ ...editing, name: event.target.value })}
-                      className="rounded border border-slate-300 px-3 py-1.5 text-sm"
+                      className="field"
                     />
-                    <label className="flex items-center gap-2 text-sm text-slate-600">
+                    <label className="flex items-center gap-2 text-sm text-body">
                       <input
                         type="checkbox"
                         checked={editing.active}
                         onChange={(event) => setEditing({ ...editing, active: event.target.checked })}
-                        className="h-4 w-4 rounded border-slate-300"
+                        className="h-4 w-4 rounded border-line-strong"
                       />
                       Active
                     </label>
@@ -209,14 +209,14 @@ export function MapsCrud() {
                     <button
                       type="button"
                       onClick={handleSaveEdit}
-                      className="rounded bg-slate-900 px-3 py-1 text-sm font-medium text-white"
+                      className="btn btn-primary"
                     >
                       Save
                     </button>
                     <button
                       type="button"
                       onClick={() => setEditing(null)}
-                      className="rounded border border-slate-300 px-3 py-1 text-sm text-slate-700"
+                      className="btn"
                     >
                       Cancel
                     </button>
@@ -226,12 +226,12 @@ export function MapsCrud() {
                 <>
                   <div className="flex items-center gap-3">
                     {map.imageUrl ? (
-                      <img src={map.imageUrl} alt="" className="h-8 w-8 rounded bg-slate-900 object-cover" />
+                      <img src={map.imageUrl} alt="" className="h-8 w-8 rounded bg-radar object-cover" />
                     ) : (
-                      <span className={`h-2.5 w-2.5 rounded-full ${map.active ? 'bg-emerald-500' : 'bg-slate-300'}`} />
+                      <span className={`h-2.5 w-2.5 rounded-full ${map.active ? 'bg-good' : 'bg-line-strong'}`} />
                     )}
-                    <span className="text-sm text-slate-800">{map.name}</span>
-                    <span className="text-xs text-slate-500">
+                    <span className="text-sm text-ink">{map.name}</span>
+                    <span className="text-xs text-muted">
                       {map.imageFromGame ? 'Radar of the game, kept up to date' : map.imageUrl ? 'Uploaded radar' : 'No radar yet'}
                     </span>
                   </div>
@@ -239,21 +239,21 @@ export function MapsCrud() {
                     <button
                       type="button"
                       onClick={() => (calibrating?.id === map.id ? setCalibrating(null) : startCalibrate(map))}
-                      className="rounded border border-slate-300 px-3 py-1 text-sm text-slate-700"
+                      className="btn"
                     >
                       Radar
                     </button>
                     <button
                       type="button"
                       onClick={() => startEdit(map)}
-                      className="rounded border border-slate-300 px-3 py-1 text-sm text-slate-700"
+                      className="btn"
                     >
                       Edit
                     </button>
                     <button
                       type="button"
                       onClick={() => handleDelete(map.id)}
-                      className="rounded border border-red-200 px-3 py-1 text-sm text-red-600"
+                      className="btn btn-danger"
                     >
                       Delete
                     </button>
@@ -263,14 +263,14 @@ export function MapsCrud() {
             </div>
 
             {calibrating?.id === map.id && (
-              <div className="space-y-3 border-t border-slate-100 bg-slate-50 px-4 py-3">
-                {calibrationError && <p className="text-sm text-red-600">{calibrationError}</p>}
+              <div className="space-y-3 border-t border-line bg-sunken px-4 py-3">
+                {calibrationError && <p className="text-sm text-bad">{calibrationError}</p>}
 
                 <div className="flex items-center gap-3">
                   <button
                     type="button"
                     onClick={() => handleImageButtonClick(map.id, 'upper')}
-                    className="rounded border border-slate-300 px-3 py-1 text-xs text-slate-700"
+                    className="btn btn-sm"
                   >
                     {map.imageUrl ? 'Replace radar image' : 'Upload radar image'}
                   </button>
@@ -278,15 +278,15 @@ export function MapsCrud() {
                     <button
                       type="button"
                       onClick={() => handleImageButtonClick(map.id, 'lower')}
-                      className="rounded border border-slate-300 px-3 py-1 text-xs text-slate-700"
+                      className="btn btn-sm"
                     >
                       {map.lowerImageUrl ? 'Replace lower level image' : 'Upload lower level image'}
                     </button>
                   )}
-                  <span className="text-xs text-slate-400">PNG, JPEG or WebP, up to 8 MiB</span>
+                  <span className="text-xs text-muted">PNG, JPEG or WebP, up to 8 MiB</span>
                 </div>
 
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-muted">
                   Radars of the game come with their coordinates: nothing to do for them. Upload an image to use yours instead,
                   and give the game coordinates of its edges if it is not cut like the one of the game.
                 </p>
@@ -294,7 +294,7 @@ export function MapsCrud() {
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   {(['minX', 'maxX', 'minY', 'maxY'] as const).map((field) => (
                     <div key={field} className="flex flex-col">
-                      <label htmlFor={`calibration-${map.id}-${field}`} className="text-xs font-medium text-slate-500">
+                      <label htmlFor={`calibration-${map.id}-${field}`} className="text-xs font-medium text-muted">
                         {field}
                       </label>
                       <input
@@ -302,7 +302,7 @@ export function MapsCrud() {
                         type="number"
                         value={calibrating[field]}
                         onChange={(event) => setCalibrating({ ...calibrating, [field]: event.target.value })}
-                        className="mt-1 rounded border border-slate-300 px-2 py-1 text-sm"
+                        className="mt-1 field"
                       />
                     </div>
                   ))}
@@ -312,14 +312,14 @@ export function MapsCrud() {
                   <button
                     type="button"
                     onClick={handleSaveCalibration}
-                    className="rounded bg-slate-900 px-3 py-1 text-sm font-medium text-white"
+                    className="btn btn-primary"
                   >
                     Save calibration
                   </button>
                   <button
                     type="button"
                     onClick={() => setCalibrating(null)}
-                    className="rounded border border-slate-300 px-3 py-1 text-sm text-slate-700"
+                    className="btn"
                   >
                     Close
                   </button>
@@ -328,7 +328,7 @@ export function MapsCrud() {
             )}
           </li>
         ))}
-        {!loading && maps.length === 0 && <li className="px-4 py-6 text-center text-sm text-slate-400">No maps configured</li>}
+        {!loading && maps.length === 0 && <li className="px-4 py-6 text-center text-sm text-muted">No maps configured</li>}
       </ul>
     </div>
   )

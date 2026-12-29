@@ -4,8 +4,8 @@ import { BUY_LABELS, SIDE_LABELS, formatCallout, formatClock, formatMapName } fr
 import { emptyRole, MAX_STEPS, parseClock, STEP_LABELS, STRAT_PLAYERS, STRAT_TYPE_LABELS } from '../lib/strats'
 import type { Buy, Side, StratInput, StratRole, StratStep, StratStepKind, StratType, TeamMember } from '../types'
 
-const INPUT = 'rounded border border-slate-300 bg-white px-2 py-1 text-sm text-slate-900'
-const LABEL = 'block text-xs text-slate-500'
+const INPUT = 'field'
+const LABEL = 'block text-xs text-muted'
 
 interface StratFormProps {
   initial: StratInput
@@ -48,7 +48,7 @@ function StepRow({ step, listId, onChange, onRemove }: {
         aria-label="Time in the round"
         value={step.clock}
         onChange={(event) => onChange({ ...step, clock: event.target.value })}
-        className={`${INPUT} w-16 tabular-nums ${parseClock(step.clock) === null ? 'border-red-500' : ''}`}
+        className={`${INPUT} w-16 tabular-nums ${parseClock(step.clock) === null ? 'border-bad' : ''}`}
       />
       <select
         aria-label="What to do"
@@ -72,7 +72,7 @@ function StepRow({ step, listId, onChange, onRemove }: {
         onChange={(event) => onChange({ ...step, place: event.target.value, from: undefined, to: undefined })}
         className={`${INPUT} min-w-0 flex-1`}
       />
-      <button type="button" onClick={onRemove} aria-label="Remove this step" className="px-1 text-xs text-red-700 underline">
+      <button type="button" onClick={onRemove} aria-label="Remove this step" className="px-1 text-xs text-bad underline">
         Remove
       </button>
     </li>
@@ -122,7 +122,7 @@ export function StratForm({ initial, maps, places, players, onSubmit, onCancel }
         ))}
       </datalist>
 
-      <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
+      <section className="space-y-3 card p-4">
         <div className="flex flex-wrap gap-3">
           <label className={`${LABEL} min-w-48 flex-1`}>
             Name
@@ -199,8 +199,8 @@ export function StratForm({ initial, maps, places, players, onSubmit, onCancel }
       </section>
 
       {roles.map((role, index) => (
-        <fieldset key={index} className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
-          <legend className="px-1 text-sm font-medium text-slate-800">Player {index + 1}</legend>
+        <fieldset key={index} className="space-y-3 card p-4">
+          <legend className="px-1 text-sm font-medium text-ink">Player {index + 1}</legend>
           <div className="flex flex-wrap gap-3">
             <label className={LABEL}>
               Player
@@ -246,7 +246,7 @@ export function StratForm({ initial, maps, places, players, onSubmit, onCancel }
               />
             ))}
           </ul>
-          <div className="flex gap-4 text-xs text-slate-600">
+          <div className="flex gap-4 text-xs text-body">
             <button
               type="button"
               disabled={role.steps.length >= MAX_STEPS}
@@ -266,17 +266,17 @@ export function StratForm({ initial, maps, places, players, onSubmit, onCancel }
       ))}
 
       {roles.length < STRAT_PLAYERS && (
-        <button type="button" onClick={() => setRoles([...roles, toEdited(emptyRole())])} className="text-sm text-slate-600 underline">
+        <button type="button" onClick={() => setRoles([...roles, toEdited(emptyRole())])} className="text-sm text-body underline">
           Add a player
         </button>
       )}
 
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-bad">{error}</p>}
       <div className="flex gap-3">
-        <button type="submit" disabled={saving} className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
+        <button type="submit" disabled={saving} className="btn btn-primary">
           Save the strat
         </button>
-        <button type="button" onClick={onCancel} className="px-2 text-sm text-slate-600">
+        <button type="button" onClick={onCancel} className="px-2 text-sm text-body">
           Cancel
         </button>
       </div>

@@ -45,7 +45,7 @@ export function DemoTeamsCell({ demo, teams, onSaved }: DemoTeamsCellProps) {
           {sideLabel(demo.t)} vs {sideLabel(demo.ct)}
         </span>
         {demo.canManage && (
-          <button type="button" onClick={startEdit} className="rounded border border-slate-300 px-2 py-0.5 text-xs text-slate-700">
+          <button type="button" onClick={startEdit} className="btn btn-sm">
             Tag
           </button>
         )}
@@ -61,12 +61,12 @@ export function DemoTeamsCell({ demo, teams, onSaved }: DemoTeamsCellProps) {
   return (
     <div className="space-y-2">
       {sides.map(({ label, side, value, onChange }) => (
-        <label key={label} className="block text-xs text-slate-500">
+        <label key={label} className="block text-xs text-muted">
           {label}: {side.players.join(', ') || 'no players'}
           <select
             value={value}
             onChange={(event) => onChange(event.target.value)}
-            className="mt-1 block w-full rounded border border-slate-300 px-2 py-1 text-sm text-slate-800"
+            className="mt-1 block w-full field"
           >
             <option value="">Detect from rosters</option>
             {teams.map((team) => (
@@ -77,15 +77,15 @@ export function DemoTeamsCell({ demo, teams, onSaved }: DemoTeamsCellProps) {
           </select>
         </label>
       ))}
-      {error && <p className="text-xs text-red-600">{error}</p>}
+      {error && <p className="text-xs text-bad">{error}</p>}
       <div className="flex gap-2">
-        <button type="button" onClick={handleSave} className="rounded bg-slate-900 px-2 py-1 text-xs font-medium text-white">
+        <button type="button" onClick={handleSave} className="btn btn-primary btn-sm">
           Save
         </button>
         <button
           type="button"
           onClick={() => setEditing(false)}
-          className="rounded border border-slate-300 px-2 py-1 text-xs text-slate-700"
+          className="btn btn-sm"
         >
           Cancel
         </button>

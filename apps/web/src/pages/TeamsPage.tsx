@@ -63,22 +63,22 @@ function TeamsPage() {
     return (
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span>
-          <Link to={team.ownerTeamId ? `/teams/${team.id}/scouting` : `/teams/${team.id}`} className="text-slate-800 underline">
+          <Link to={team.ownerTeamId ? `/teams/${team.id}/scouting` : `/teams/${team.id}`} className="text-ink underline">
             {team.name}
           </Link>
-          <span className="ml-2 text-xs text-slate-400">{team.members.length} players</span>
+          <span className="ml-2 text-xs text-muted">{team.members.length} players</span>
         </span>
         {canManage(team.role) && (
           <span className="space-x-3 text-xs">
             {account?.admin && !team.ownerTeamId && (
-              <button type="button" onClick={() => handleExample(team)} className="text-slate-600 underline">
+              <button type="button" onClick={() => handleExample(team)} className="text-body underline">
                 {team.example ? 'Stop showing as the example' : 'Show as the example'}
               </button>
             )}
-            <button type="button" onClick={() => setOpenForm(team.id)} className="text-slate-600 underline">
+            <button type="button" onClick={() => setOpenForm(team.id)} className="text-body underline">
               Edit
             </button>
-            <button type="button" onClick={() => handleDelete(team)} className="text-red-600 underline">
+            <button type="button" onClick={() => handleDelete(team)} className="text-bad underline">
               Delete
             </button>
           </span>
@@ -91,25 +91,25 @@ function TeamsPage() {
   const example = teams?.find((team) => !team.ownerTeamId && team.role === 'visitor')
 
   return (
-    <div className="min-h-screen bg-slate-50 p-8">
-      <div className="mx-auto max-w-4xl space-y-6">
+    <div className="min-h-screen p-8">
+      <div className="mx-auto max-w-5xl space-y-6">
         <header>
-          <h1 className="text-xl font-semibold text-slate-900">Teams</h1>
-          <p className="text-sm text-slate-500">Your teams, and the opponents each one follows. Only its members see them.</p>
+          <h1>Teams</h1>
+          <p className="text-sm text-muted">Your teams, and the opponents each one follows. Only its members see them.</p>
         </header>
 
-        {error && <p className="text-sm text-red-600">{error}</p>}
-        {!error && !teams && <p className="text-sm text-slate-400">Loading teams</p>}
+        {error && <p className="text-sm text-bad">{error}</p>}
+        {!error && !teams && <p className="text-sm text-muted">Loading teams</p>}
 
         {ownTeams.map((team) => {
           const opponents = teams?.filter((other) => other.ownerTeamId === team.id) ?? []
           return (
-            <section key={team.id} className="rounded-lg border border-slate-200 bg-white text-sm">
-              <div className="border-b border-slate-200 px-4 py-3">{renderTeam(team)}</div>
+            <section key={team.id} className="card text-sm">
+              <div className="border-b border-line px-4 py-3">{renderTeam(team)}</div>
               <div className="space-y-3 px-4 py-3">
-                <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Opponents</h2>
+                <h2 className="block-title">Opponents</h2>
                 {opponents.length === 0 && (
-                  <p className="text-slate-500">
+                  <p className="text-muted">
                     None yet.{' '}
                     {canManage(team.role)
                       ? 'Add the next one with the SteamIDs of its players, then send its demos: its habits and usual starts show up.'
@@ -131,7 +131,7 @@ function TeamsPage() {
                     <button
                       type="button"
                       onClick={() => setOpenForm(`new:${team.id}`)}
-                      className="rounded border border-slate-300 px-3 py-1 text-xs text-slate-700"
+                      className="btn btn-sm"
                     >
                       Add an opponent
                     </button>
@@ -142,14 +142,14 @@ function TeamsPage() {
         })}
 
         {teams && ownTeams.length === 0 && (
-          <p className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
+          <p className="card p-4 text-sm text-body">
             You are not in a team yet. Ask your captain for an invitation link
             {account?.canCreateTeams ? ', or create your team below.' : '.'}
           </p>
         )}
 
         {example && (
-          <p className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
+          <p className="card p-4 text-sm text-body">
             To see what a team gets, look at the example:{' '}
             <Link to={`/teams/${example.id}`} className="underline">
               {example.name}

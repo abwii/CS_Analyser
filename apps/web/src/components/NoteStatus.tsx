@@ -4,9 +4,9 @@ import { STATUS_LABELS } from '../lib/review'
 import type { ReviewNote, ReviewStatus } from '../types'
 
 const STATUS_STYLES: Record<ReviewStatus, string> = {
-  to_review: 'border-amber-300 bg-amber-50 text-amber-900',
-  seen: 'border-slate-300 bg-white text-slate-700',
-  fixed: 'border-emerald-300 bg-emerald-50 text-emerald-900',
+  to_review: 'border-warn-line bg-warn-soft text-warn',
+  seen: 'border-line-strong bg-surface text-body',
+  fixed: 'border-good-line bg-good-soft text-good',
 }
 
 /** Status of a note, which the player concerned and who manages the team can change. */
@@ -34,7 +34,7 @@ export function NoteStatus({ note, onChange }: { note: ReviewNote; onChange: () 
           </option>
         ))}
       </select>
-      {failed && <span className="ml-1 text-xs text-red-600">Not saved</span>}
+      {failed && <span className="ml-1 text-xs text-bad">Not saved</span>}
     </span>
   )
 }

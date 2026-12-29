@@ -26,6 +26,7 @@ import { SteamCallbackPage } from './pages/SteamCallbackPage'
 import { LegalPage } from './pages/LegalPage'
 import { Footer } from './components/Footer'
 import { NavBar } from './components/NavBar'
+import { TeamLayout } from './components/TeamLayout'
 
 function App() {
   return (
@@ -41,15 +42,17 @@ function App() {
         <Route path="/veto/:sessionId" element={<VetoPage />} />
         <Route path="/teams" element={<TeamsPage />} />
         <Route path="/join/:token" element={<JoinTeamPage />} />
-        <Route path="/teams/:teamId" element={<TeamPage />} />
-        <Route path="/teams/:teamId/scouting" element={<TeamScoutingPage />} />
-        <Route path="/teams/:teamId/dossier/:mapName" element={<TeamDossierPage />} />
-        <Route path="/teams/:teamId/training" element={<TrainingPage />} />
-        <Route path="/teams/:teamId/openings/:mapName" element={<OpeningsPage />} />
-        <Route path="/teams/:teamId/strats" element={<StratBookPage />} />
-        <Route path="/teams/:teamId/strats/sheet" element={<StratSheetPage />} />
-        <Route path="/teams/:teamId/strats/new" element={<StratEditorPage />} />
-        <Route path="/teams/:teamId/strats/:stratId" element={<StratEditorPage />} />
+        <Route element={<TeamLayout />}>
+          <Route path="/teams/:teamId" element={<TeamPage />} />
+          <Route path="/teams/:teamId/scouting" element={<TeamScoutingPage />} />
+          <Route path="/teams/:teamId/dossier/:mapName" element={<TeamDossierPage />} />
+          <Route path="/teams/:teamId/training" element={<TrainingPage />} />
+          <Route path="/teams/:teamId/openings/:mapName" element={<OpeningsPage />} />
+          <Route path="/teams/:teamId/strats" element={<StratBookPage />} />
+          <Route path="/teams/:teamId/strats/sheet" element={<StratSheetPage />} />
+          <Route path="/teams/:teamId/strats/new" element={<StratEditorPage />} />
+          <Route path="/teams/:teamId/strats/:stratId" element={<StratEditorPage />} />
+        </Route>
         <Route path="/matches" element={<MatchesPage />} />
         <Route path="/teams/:teamId/matches/:matchId" element={<MatchPage />} />
         <Route path="/review" element={<ReviewPage />} />

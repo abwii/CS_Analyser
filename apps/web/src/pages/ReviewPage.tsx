@@ -28,20 +28,20 @@ function ReviewPage() {
   const shown = notesFor(notes ?? [], chosen === EVERYONE ? '' : chosen)
 
   return (
-    <div className="min-h-screen bg-slate-50 p-4 sm:p-8">
-      <div className="mx-auto max-w-4xl space-y-6">
+    <div className="min-h-screen p-4 sm:p-8">
+      <div className="mx-auto max-w-5xl space-y-6">
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="text-xl font-semibold text-slate-900">Review</h1>
-            <p className="text-sm text-slate-500">What each player has to look at again. A note opens the replay at the right moment.</p>
+            <h1>Review</h1>
+            <p className="text-sm text-muted">What each player has to look at again. A note opens the replay at the right moment.</p>
           </div>
           {players.length > 0 && (
-            <label className="text-sm text-slate-600">
+            <label className="text-sm text-body">
               List of{' '}
               <select
                 value={chosen}
                 onChange={(event) => setSearchParams({ player: event.target.value }, { replace: true })}
-                className="rounded border border-slate-300 px-2 py-1 text-slate-900"
+                className="field"
               >
                 <option value={EVERYONE}>everyone</option>
                 {players.map((player) => (
@@ -54,10 +54,10 @@ function ReviewPage() {
           )}
         </header>
 
-        {error && <p className="text-sm text-red-600">{error}</p>}
-        {!error && !notes && <p className="text-sm text-slate-400">Loading notes</p>}
+        {error && <p className="text-sm text-bad">{error}</p>}
+        {!error && !notes && <p className="text-sm text-muted">Loading notes</p>}
         {notes && shown.length === 0 && (
-          <p className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
+          <p className="card p-4 text-sm text-body">
             Nothing to review. Watch a round from the{' '}
             <Link to="/demos" className="underline">
               demos page
@@ -70,24 +70,24 @@ function ReviewPage() {
           const group = shown.filter((note) => note.status === status)
           return (
             group.length > 0 && (
-              <section key={status} className="rounded-lg border border-slate-200 bg-white text-sm">
-                <h2 className="border-b border-slate-200 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <section key={status} className="card text-sm">
+                <h2 className="border-b border-line px-4 py-3 block-title">
                   {STATUS_LABELS[status]} ({group.length})
                 </h2>
-                <ul className="divide-y divide-slate-100">
+                <ul className="divide-y divide-line">
                   {group.map((note) => (
                     <li key={note.id} className="space-y-1 px-4 py-3">
                       <div className="flex flex-wrap items-center gap-3">
-                        <Link to={replayPath(note.demoId, note.round, note.seconds)} className="font-medium text-slate-900 underline">
+                        <Link to={replayPath(note.demoId, note.round, note.seconds)} className="font-medium text-ink underline">
                           {formatMapName(note.mapName)}, round {note.round} at {formatClock(note.seconds)}
                         </Link>
-                        <span className="mr-auto text-xs text-slate-500">
+                        <span className="mr-auto text-xs text-muted">
                           {note.playerName || 'Whole team'}, match of {new Date(note.playedAt).toLocaleDateString()}
                           {note.authorName && `, by ${note.authorName}`}
                         </span>
                         <NoteStatus note={note} onChange={load} />
                       </div>
-                      <p className="whitespace-pre-line text-slate-700">{note.text}</p>
+                      <p className="whitespace-pre-line text-body">{note.text}</p>
                     </li>
                   ))}
                 </ul>

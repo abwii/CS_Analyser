@@ -1,4 +1,5 @@
 import { useLocation, useParams } from 'react-router-dom'
+import { PageError } from '../components/PageState'
 import { VetoBoard } from '../components/VetoBoard'
 import { getVetoTeam } from '../lib/auth'
 import { buildWebSocketUrl } from '../lib/ws'
@@ -9,7 +10,7 @@ export function VetoPage() {
   const localTeam = getVetoTeam(token)
 
   if (!sessionId || !localTeam) {
-    return <div className="p-8 text-sm text-red-600">This veto link is incomplete. Ask for the full link again.</div>
+    return <PageError message="This veto link is incomplete. Ask for the full link again." />
   }
 
   const query = new URLSearchParams({ sessionId, token })

@@ -14,31 +14,31 @@ import type { Side, Strat, StratBook, Team } from '../types'
 
 function StratCard({ strat, names, actions }: { strat: Strat; names: Record<string, string>; actions?: React.ReactNode }) {
   return (
-    <details className="rounded-lg border border-slate-200 bg-white text-sm">
+    <details className="card text-sm">
       <summary className="cursor-pointer px-4 py-3">
-        <span className="font-medium text-slate-900">{strat.name}</span>
-        <span className="ml-3 text-xs text-slate-500">{describeStrat(strat)}</span>
+        <span className="font-medium text-ink">{strat.name}</span>
+        <span className="ml-3 text-xs text-muted">{describeStrat(strat)}</span>
       </summary>
-      <div className="space-y-3 border-t border-slate-100 px-4 py-3">
-        {strat.description && <p className="text-slate-700">{strat.description}</p>}
+      <div className="space-y-3 border-t border-line px-4 py-3">
+        {strat.description && <p className="text-body">{strat.description}</p>}
         {strat.counter && (
-          <p className="text-slate-700">
-            <span className="font-medium text-slate-900">To beat it:</span> {strat.counter}
+          <p className="text-body">
+            <span className="font-medium text-ink">To beat it:</span> {strat.counter}
           </p>
         )}
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {strat.roles.map((role, index) => (
-            <section key={index} className="rounded border border-slate-200 p-3 text-xs text-slate-600">
-              <h3 className="text-sm font-medium text-slate-900">{role.name || `Player ${index + 1}`}</h3>
-              <p className="text-slate-500">
+            <section key={index} className="rounded border border-line p-3 text-xs text-body">
+              <h3 className="text-sm font-medium text-ink">{role.name || `Player ${index + 1}`}</h3>
+              <p className="text-muted">
                 {[role.playerId && (names[role.playerId] ?? 'No longer in the roster'), formatCallout(role.zone)].filter(Boolean).join(', ')}
               </p>
-              {role.task && <p className="my-1 text-slate-800">{role.task}</p>}
+              {role.task && <p className="my-1 text-ink">{role.task}</p>}
               <StratSteps steps={role.steps} />
             </section>
           ))}
         </div>
-        <div className="flex flex-wrap gap-4 text-xs text-slate-600">
+        <div className="flex flex-wrap gap-4 text-xs text-body">
           {strat.source && (
             <Link to={replayPath(strat.source.demoId, strat.source.round)} className="underline">
               Watch the round it comes from
@@ -86,7 +86,7 @@ function StratBookPage() {
   }, [teamId, load])
 
   if (!book || !team) {
-    return <div className={`p-8 text-sm ${error ? 'text-red-600' : 'text-slate-400'}`}>{error ?? 'Loading the strat book'}</div>
+    return <div className={`p-8 text-sm ${error ? 'text-bad' : 'text-muted'}`}>{error ?? 'Loading the strat book'}</div>
   }
 
   const maps = Object.keys(book.places).sort()
@@ -107,14 +107,14 @@ function StratBookPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 p-4 sm:p-8">
+    <div className="min-h-screen p-4 sm:p-8">
       <div className="mx-auto max-w-5xl space-y-6">
         <header className="space-y-3">
           <div>
-            <h1 className="text-xl font-semibold text-slate-900">
+            <h1>
               {team.ownerTeamId ? `What ${team.name} plays` : `Strat book of ${team.name}`}
             </h1>
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-muted">
               {team.ownerTeamId
                 ? 'Strats seen from this opponent. Only your team can read them.'
                 : 'Only the members of the team can read it. Each player finds their part on their own sheet.'}
@@ -122,12 +122,12 @@ function StratBookPage() {
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <MapPhoto mapName={mapName} className="h-14 w-24 rounded" />
-            <label className="text-sm text-slate-600">
+            <label className="text-sm text-body">
               Map{' '}
               <select
                 value={mapName}
                 onChange={(event) => setSearchParams({ map: event.target.value }, { replace: true })}
-                className="rounded border border-slate-300 bg-white px-2 py-1 text-slate-900"
+                className="field"
               >
                 {maps.map((map) => (
                   <option key={map} value={map}>
@@ -136,11 +136,11 @@ function StratBookPage() {
                 ))}
               </select>
             </label>
-            <Link to={`/teams/${teamId}/openings/${mapName}`} className="text-sm text-slate-600 underline">
+            <Link to={`/teams/${teamId}/openings/${mapName}`} className="text-sm text-body underline">
               Openings
             </Link>
             {!team.ownerTeamId && strats.length > 0 && (
-              <Link to={`/teams/${teamId}/strats/sheet?map=${mapName}`} className="text-sm text-slate-600 underline">
+              <Link to={`/teams/${teamId}/strats/sheet?map=${mapName}`} className="text-sm text-body underline">
                 Sheet of each player
               </Link>
             )}
@@ -155,12 +155,12 @@ function StratBookPage() {
                         return added > 0 ? `${added} classic plans added. Give each role to a player, and change what you want.` : 'You already have them all.'
                       })
                     }
-                    className="rounded border border-slate-300 bg-white px-3 py-1 text-sm text-slate-700"
+                    className="btn"
                   >
                     Add the classic plans
                   </button>
                 )}
-                <Link to={`/teams/${teamId}/strats/new?map=${mapName}`} className="rounded bg-slate-900 px-3 py-1 text-sm font-medium text-white">
+                <Link to={`/teams/${teamId}/strats/new?map=${mapName}`} className="btn btn-primary">
                   New strat
                 </Link>
               </span>
@@ -169,15 +169,15 @@ function StratBookPage() {
         </header>
 
         {strats.length > 0 && (
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-muted">
             The replay names these strats when a round looks like one. {accuracy || 'Tell it when it is right or wrong there: it learns from it, and its error rate shows here.'}
           </p>
         )}
-        {error && <p className="text-sm text-red-600">{error}</p>}
-        {notice && <p className="text-sm text-emerald-700">{notice}</p>}
+        {error && <p className="text-sm text-bad">{error}</p>}
+        {notice && <p className="text-sm text-good">{notice}</p>}
 
         {strats.length === 0 && (
-          <p className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
+          <p className="card p-4 text-sm text-body">
             Nothing on {formatMapName(mapName)} yet.{' '}
             {!manages && 'The captain or the coach writes them.'}
             {manages && (
@@ -197,7 +197,7 @@ function StratBookPage() {
           return (
             ofSide.length > 0 && (
               <section key={side} className="space-y-2">
-                <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">{SIDE_LABELS[side]} side</h2>
+                <h2 className="block-title">{SIDE_LABELS[side]} side</h2>
                 {ofSide.map((strat) => (
                   <StratCard
                     key={strat.id}
@@ -218,7 +218,7 @@ function StratBookPage() {
                                 return null
                               })
                             }
-                            className="text-red-700 underline"
+                            className="text-bad underline"
                           >
                             Delete
                           </button>

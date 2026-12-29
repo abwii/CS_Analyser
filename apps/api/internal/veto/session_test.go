@@ -1,6 +1,7 @@
 package veto
 
 import (
+	"slices"
 	"sync"
 	"testing"
 )
@@ -236,5 +237,23 @@ func TestSessionLetsATeamBanTwiceInARow(t *testing.T) {
 	}
 	if state := session.Snapshot(); !state.Completed || state.DeciderMap != "m7" || state.CurrentTurn != "" {
 		t.Fatalf("unexpected end: %+v", state)
+	}
+}
+
+func TestStateListsEveryMapAndMove(t *testing.T) {
+	session, err := newSession(FormatBO3, OrderAlternate, "A", "B", []string{"m1", "m2", "m3", "m4", "m5"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := session.ApplyAction("A", ActionBan, "m2"); err != nil {
+		t.Fatal(err)
+	}
+	state := session.Snapshot()
+	if want := []string{"m1", "m2", "m3", "m4", "m5"}; !slices.Equal(state.Maps, want) {
+		t.Fatalf("maps: got %v", state.Maps)
+	}
+	want := []Move{{"A", ActionBan}, {"B", ActionPick}, {"A", ActionPick}, {"B", ActionBan}}
+	if !slices.Equal(state.Moves, want) {
+		t.Fatalf("moves: got %v", state.Moves)
 	}
 }

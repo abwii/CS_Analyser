@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
+import { PageError, PageLoading } from '../components/PageState'
 import { fetchPlayerProfile } from '../api/players'
 import { RadarChart } from '../components/RadarChart'
 import type { RadarPlayerData } from '../types'
@@ -36,22 +37,22 @@ export function ComparisonPage() {
   }, [playerAId, playerBId])
 
   if (!playerAId || !playerBId) {
-    return <div className="p-8 text-sm text-red-600">Missing player ids</div>
+    return <PageError message="Missing player ids" />
   }
 
   if (error) {
-    return <div className="p-8 text-sm text-red-600">{error}</div>
+    return <PageError message={error} />
   }
 
   if (!playerA || !playerB) {
-    return <div className="p-8 text-sm text-slate-400">Loading comparison</div>
+    return <PageLoading label="Loading comparison" />
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 p-8">
+    <div className="min-h-screen p-8">
       <div className="mx-auto max-w-2xl space-y-6">
         <header>
-          <h1 className="text-xl font-semibold text-slate-900">
+          <h1>
             {playerA.playerName} vs {playerB.playerName}
           </h1>
         </header>

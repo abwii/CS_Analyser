@@ -62,33 +62,33 @@ export function TeamMembersPanel({ team }: { team: Team }) {
   }
 
   return (
-    <section className="rounded-lg border border-slate-200 bg-white">
-      <div className="border-b border-slate-200 px-4 py-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Members</h2>
-        <p className="text-xs text-slate-400">
+    <section className="card">
+      <div className="border-b border-line px-4 py-3">
+        <h2 className="block-title">Members</h2>
+        <p className="text-xs text-muted">
           Captains and coaches manage demos, opponents and members. Players can read everything. People without access are only
           used to recognise the team in demos.
         </p>
       </div>
 
-      {error && <p className="px-4 py-3 text-sm text-red-600">{error}</p>}
+      {error && <p className="px-4 py-3 text-sm text-bad">{error}</p>}
 
       <ul className="text-sm">
         {members.map((member) => {
           const self = member.playerId === steamId
           const editable = manages && member.role !== null && (member.role !== 'captain' || team.role === 'captain')
           return (
-            <li key={member.playerId} className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-2 last:border-0">
-              <Link to={`/players/${member.playerId}`} className="text-slate-800 underline">
+            <li key={member.playerId} className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-2 last:border-0">
+              <Link to={`/players/${member.playerId}`} className="text-ink underline">
                 {member.name || member.playerId}
               </Link>
-              <span className="flex items-center gap-3 text-slate-600">
+              <span className="flex items-center gap-3 text-body">
                 {editable ? (
                   <select
                     aria-label={`Role of ${member.name || member.playerId}`}
                     value={member.role ?? ''}
                     onChange={(event) => setMemberRole(team.id, member.playerId, event.target.value as TeamRole).then(load).catch(fail)}
-                    className="rounded border border-slate-300 bg-white px-2 py-1 text-xs"
+                    className="field field-sm"
                   >
                     {roles.map((role) => (
                       <option key={role} value={role}>
@@ -100,7 +100,7 @@ export function TeamMembersPanel({ team }: { team: Team }) {
                   <span className="text-xs">{member.role ? ROLE_LABELS[member.role] : 'No access'}</span>
                 )}
                 {member.role && (editable || self) && (
-                  <button type="button" onClick={() => handleRemove(member, self)} className="text-xs text-red-600 underline">
+                  <button type="button" onClick={() => handleRemove(member, self)} className="text-xs text-bad underline">
                     {self ? 'Leave' : 'Remove'}
                   </button>
                 )}
@@ -111,7 +111,7 @@ export function TeamMembersPanel({ team }: { team: Team }) {
       </ul>
 
       {manages && (
-        <div className="space-y-2 border-t border-slate-200 px-4 py-3 text-sm text-slate-600">
+        <div className="space-y-2 border-t border-line px-4 py-3 text-sm text-body">
           <div className="flex flex-wrap items-center gap-2">
             <label>
               Invite as
@@ -121,7 +121,7 @@ export function TeamMembersPanel({ team }: { team: Team }) {
                   setInviteRole(event.target.value as TeamRole)
                   setInviteUrl('')
                 }}
-                className="ml-2 rounded border border-slate-300 bg-white px-2 py-1"
+                className="ml-2 field"
               >
                 {roles.map((role) => (
                   <option key={role} value={role}>
@@ -130,7 +130,7 @@ export function TeamMembersPanel({ team }: { team: Team }) {
                 ))}
               </select>
             </label>
-            <button type="button" onClick={handleInvite} className="rounded bg-slate-900 px-3 py-1 font-medium text-white">
+            <button type="button" onClick={handleInvite} className="btn btn-primary">
               Create a link
             </button>
           </div>
@@ -142,13 +142,13 @@ export function TeamMembersPanel({ team }: { team: Team }) {
                   aria-label="Invitation link"
                   value={inviteUrl}
                   onFocus={(event) => event.target.select()}
-                  className="flex-1 rounded border border-slate-300 px-2 py-1 text-xs"
+                  className="flex-1 field field-sm"
                 />
-                <button type="button" onClick={handleCopy} className="rounded border border-slate-300 px-3 py-1 text-xs text-slate-700">
+                <button type="button" onClick={handleCopy} className="btn btn-sm">
                   {copied ? 'Copied' : 'Copy'}
                 </button>
               </div>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-muted">
                 Anyone who opens this link within 7 days and signs in with Steam joins the team. Send it to your team only.
               </p>
             </>

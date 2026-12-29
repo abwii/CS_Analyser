@@ -14,15 +14,15 @@ function AdminPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 p-8">
+    <div className="min-h-screen p-8">
       <div className="mx-auto max-w-5xl space-y-8">
         <header className="flex items-center justify-between">
-          <h1 className="text-xl font-semibold text-slate-900">Admin console</h1>
+          <h1>Admin console</h1>
           <div className="flex items-center gap-4">
             <QueueSizeIndicator />
             <button
               onClick={handleLogout}
-              className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-500"
+              className="btn"
             >
               Logout
             </button>
@@ -30,18 +30,18 @@ function AdminPage() {
         </header>
 
         <section className="space-y-3">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Users</h2>
+          <h2 className="block-title">Users</h2>
           <UsersTable />
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Competitive maps</h2>
+          <h2 className="block-title">Competitive maps</h2>
           <MapsCrud />
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Teams</h2>
-          <p className="text-sm text-slate-600">
+          <h2 className="block-title">Teams</h2>
+          <p className="text-sm text-body">
             <Link to="/teams" className="underline">
               Manage every team
             </Link>

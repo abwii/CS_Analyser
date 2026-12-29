@@ -34,17 +34,17 @@ export function ProfileSharing() {
   }
 
   return (
-    <section className="rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">
+    <section className="card px-4 py-3 text-sm text-body">
       {isPublic !== null && (
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={isPublic} onChange={(event) => handleChange(event.target.checked)} />
           Anyone with the link can see my profile
         </label>
       )}
-      <p className="text-xs text-slate-400">
+      <p className="text-xs text-muted">
         Otherwise only you, the teams that have one of your demos and the site administrators can open it.
       </p>
-      {error && <p className="text-red-600">{error}</p>}
+      {error && <p className="text-bad">{error}</p>}
     </section>
   )
 }

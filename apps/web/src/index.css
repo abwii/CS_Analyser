@@ -1,6 +1,220 @@
 @import "tailwindcss";
 
+/* One name per meaning, for the light and the dark theme. */
+@theme {
+  --font-sans: "Barlow", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Barlow Condensed", "Barlow", ui-sans-serif, sans-serif;
+
+  --color-page: light-dark(#f2f4f8, #0b0f17);
+  --color-surface: light-dark(#ffffff, #131a26);
+  --color-sunken: light-dark(#ebeff4, #1c2635);
+  --color-line: light-dark(#dbe1e9, #263245);
+  --color-line-strong: light-dark(#8492a4, #5d6d86);
+
+  --color-ink: light-dark(#0f1726, #f0f3f8);
+  --color-body: light-dark(#37455a, #c0cad8);
+  --color-muted: light-dark(#56657a, #93a1b5);
+
+  --color-accent: light-dark(#3646c8, #93a2ff);
+  --color-accent-soft: light-dark(#e9ebfc, #202849);
+  --color-on-accent: light-dark(#ffffff, #0b0f17);
+
+  /* Won, picked, good habit. */
+  --color-good: light-dark(#0f6b3b, #5bd695);
+  --color-good-soft: light-dark(#e3f4ea, #12301f);
+  --color-good-line: light-dark(#9ed3b5, #24603f);
+  /* Lost, banned, bad habit, error. */
+  --color-bad: light-dark(#b8242a, #ff8d92);
+  --color-bad-soft: light-dark(#fce9ea, #3a1a1e);
+  --color-bad-line: light-dark(#eeaeb1, #75323a);
+  /* To watch, sample too small. */
+  --color-warn: light-dark(#7d4b00, #f2bd62);
+  --color-warn-soft: light-dark(#fdf2dd, #32270f);
+  --color-warn-line: light-dark(#e8c98f, #66501f);
+
+  --color-side-t: light-dark(#a85500, #f7ab42);
+  --color-side-t-soft: light-dark(#fdefdc, #34250f);
+  --color-side-ct: light-dark(#0a6699, #5cc0f7);
+  --color-side-ct-soft: light-dark(#e2f1fa, #10293a);
+
+  /* Behind the radars, in both themes. */
+  --color-radar: #0f1726;
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+  }
+
+  body {
+    background: var(--color-page);
+    color: var(--color-body);
+  }
+
+  h1 {
+    font-family: var(--font-display);
+    font-size: 1.875rem;
+    line-height: 1.15;
+    font-weight: 600;
+    text-wrap: balance;
+    color: var(--color-ink);
+  }
+
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  summary {
+    &:focus-visible {
+      outline: 2px solid var(--color-accent);
+      outline-offset: 2px;
+    }
+  }
+
+  button:not(:disabled),
+  select,
+  summary {
+    cursor: pointer;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  .card {
+    border: 1px solid var(--color-line);
+    border-radius: 0.625rem;
+    background: var(--color-surface);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    padding: 0.375rem 0.75rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 0.375rem;
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+    text-decoration: none;
+
+    &:hover:not(:disabled) {
+      background: var(--color-sunken);
+    }
+    &:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+  }
+  .btn-sm {
+    padding: 0.1875rem 0.5rem;
+    font-size: 0.75rem;
+    line-height: 1rem;
+  }
+  .btn-primary {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+
+    &:hover:not(:disabled) {
+      background: color-mix(in oklab, var(--color-accent) 86%, var(--color-ink));
+    }
+  }
+  .btn-danger {
+    border-color: var(--color-bad-line);
+    color: var(--color-bad);
+
+    &:hover:not(:disabled) {
+      background: var(--color-bad-soft);
+    }
+  }
+
+  .field {
+    padding: 0.375rem 0.625rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 0.375rem;
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+
+    &::placeholder {
+      color: var(--color-muted);
+    }
+    &:disabled {
+      opacity: 0.45;
+    }
+  }
+  .field-sm {
+    padding: 0.1875rem 0.375rem;
+    font-size: 0.75rem;
+    line-height: 1rem;
+  }
+
+  /* Around the maps while the signed-in team plays: red to ban, green to pick. */
+  .veto-halo-ban {
+    --halo: var(--color-bad);
+  }
+  .veto-halo-pick {
+    --halo: var(--color-good);
+  }
+  .veto-halo-ban,
+  .veto-halo-pick {
+    animation: veto-halo 2.4s ease-in-out infinite;
+    box-shadow:
+      0 0 0 2px var(--halo),
+      0 0 2.5rem 0 color-mix(in oklab, var(--halo) 45%, transparent);
+  }
+
+  /* Heading of a block inside a page. */
+  .block-title {
+    font-family: var(--font-display);
+    font-size: 1rem;
+    line-height: 1.25rem;
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+}
+
+@keyframes veto-halo {
+  50% {
+    box-shadow:
+      0 0 0 2px var(--halo),
+      0 0 4rem 0.5rem color-mix(in oklab, var(--halo) 60%, transparent);
+  }
+}
+
 @page {
   size: A4;
   margin: 8mm;
+}
+
+@media print {
+  :root:root[data-theme],
+  :root:root {
+    color-scheme: light;
+  }
 }

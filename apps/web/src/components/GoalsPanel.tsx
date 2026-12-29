@@ -3,14 +3,14 @@ import type { FormEvent } from 'react'
 import { describeTrend, formatStatistic, GOAL_STATES, statisticLabel } from '../lib/progress'
 import type { Goal, GoalInput, Statistic } from '../types'
 
-const INPUT = 'mt-1 block rounded border border-slate-300 bg-white px-2 py-1 text-sm text-slate-900'
-const LABEL = 'text-xs text-slate-500'
+const INPUT = 'mt-1 block field'
+const LABEL = 'text-xs text-muted'
 
 const STATE_STYLES: Record<Goal['state'], string> = {
-  waiting: 'bg-slate-100 text-slate-700',
-  in_progress: 'bg-amber-50 text-amber-800',
-  reached: 'bg-emerald-50 text-emerald-800',
-  missed: 'bg-red-50 text-red-800',
+  waiting: 'bg-sunken text-body',
+  in_progress: 'bg-warn-soft text-warn',
+  reached: 'bg-good-soft text-good',
+  missed: 'bg-bad-soft text-bad',
 }
 
 interface GoalsPanelProps {
@@ -45,32 +45,32 @@ export function GoalsPanel({ goals, statistics, ofPlayer, onCreate, onDelete }: 
   }
 
   return (
-    <section className="rounded-lg border border-slate-200 bg-white">
+    <section className="card">
       <header className="px-4 py-3">
-        <h2 className="text-sm font-semibold text-slate-900">Goals</h2>
-        <p className="text-xs text-slate-500">Measured on the matches played between the day the goal is set and its deadline.</p>
+        <h2 className="text-sm font-semibold text-ink">Goals</h2>
+        <p className="text-xs text-muted">Measured on the matches played between the day the goal is set and its deadline.</p>
       </header>
       {goals.length === 0 && (
-        <p className="px-4 pb-3 text-sm text-slate-500">
+        <p className="px-4 pb-3 text-sm text-muted">
           {onCreate ? 'No goal yet. One at a time is enough: choose what to work on this week.' : 'No goal yet. A captain or a coach sets them.'}
         </p>
       )}
-      <ul className="divide-y divide-slate-100 border-t border-slate-100">
+      <ul className="divide-y divide-line border-t border-line">
         {goals.map((goal) => {
           const statistic = statistics.find((candidate) => candidate.id === goal.stat)
           return (
             statistic && (
-              <li key={goal.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-sm text-slate-600">
+              <li key={goal.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-sm text-body">
                 <span className={`rounded px-2 py-0.5 text-xs font-medium ${STATE_STYLES[goal.state]}`}>{GOAL_STATES[goal.state]}</span>
                 <span className="min-w-60 flex-1">
-                  <span className="font-medium text-slate-900">
+                  <span className="font-medium text-ink">
                     {statisticLabel(goal.stat, ofPlayer)}: {statistic.higherIsBetter ? 'at least' : 'at most'} {formatStatistic(goal.target, statistic.unit)}
                   </span>{' '}
                   by {new Date(goal.dueOn).toLocaleDateString(undefined, { timeZone: 'UTC' })}
                   <span className="block text-xs">{describeTrend(goal.trend, statistic.unit)}</span>
                 </span>
                 {onDelete && (
-                  <button type="button" onClick={() => void onDelete(goal)} className="text-xs text-red-700 underline">
+                  <button type="button" onClick={() => void onDelete(goal)} className="text-xs text-bad underline">
                     Delete
                   </button>
                 )}
@@ -80,7 +80,7 @@ export function GoalsPanel({ goals, statistics, ofPlayer, onCreate, onDelete }: 
         })}
       </ul>
       {onCreate && (
-        <form onSubmit={handleSubmit} className="flex flex-wrap items-end gap-3 border-t border-slate-200 px-4 py-3">
+        <form onSubmit={handleSubmit} className="flex flex-wrap items-end gap-3 border-t border-line px-4 py-3">
           <label className={LABEL}>
             What
             <select value={stat} onChange={(event) => setStat(event.target.value)} className={INPUT}>
@@ -100,7 +100,7 @@ export function GoalsPanel({ goals, statistics, ofPlayer, onCreate, onDelete }: 
             Deadline
             <input required type="date" value={dueOn} onChange={(event) => setDueOn(event.target.value)} className={INPUT} />
           </label>
-          <button type="submit" disabled={saving} className="rounded bg-slate-900 px-3 py-1.5 text-sm text-white disabled:opacity-50">
+          <button type="submit" disabled={saving} className="btn btn-primary">
             Set the goal
           </button>
         </form>

@@ -64,14 +64,14 @@ export function ReviewNotes({ demoId, teams, notes, instant, draft, onDraft, too
   }
 
   return (
-    <section className="rounded-lg border border-slate-200 bg-white text-sm">
-      <header className="flex items-center justify-between gap-2 border-b border-slate-200 px-3 py-2">
-        <h2 className="font-medium text-slate-800">Notes</h2>
+    <section className="card text-sm">
+      <header className="flex items-center justify-between gap-2 border-b border-line px-3 py-2">
+        <h2 className="font-medium text-ink">Notes</h2>
         {!draft && teams.length > 0 && (
           <button
             type="button"
             onClick={() => onDraft({ text: '', playerId: '', shapes: [] })}
-            className="rounded bg-slate-900 px-2 py-1 text-xs font-medium text-white"
+            className="btn btn-primary btn-sm"
           >
             Add a note here
           </button>
@@ -79,8 +79,8 @@ export function ReviewNotes({ demoId, teams, notes, instant, draft, onDraft, too
       </header>
 
       {draft && (
-        <form onSubmit={handleSubmit} className="space-y-2 border-b border-slate-200 bg-slate-50 p-3">
-          <p className="text-xs text-slate-500">
+        <form onSubmit={handleSubmit} className="space-y-2 border-b border-line bg-sunken p-3">
+          <p className="text-xs text-muted">
             At {formatClock(instant.seconds)} in round {instant.round}
           </p>
           <textarea
@@ -92,7 +92,7 @@ export function ReviewNotes({ demoId, teams, notes, instant, draft, onDraft, too
             value={draft.text}
             onChange={(event) => onDraft({ ...draft, text: event.target.value })}
             placeholder="What to change next time"
-            className="w-full rounded border border-slate-300 px-2 py-1"
+            className="w-full field"
           />
           <div className="flex flex-wrap items-center gap-2">
             {teams.length > 1 && (
@@ -103,7 +103,7 @@ export function ReviewNotes({ demoId, teams, notes, instant, draft, onDraft, too
                   setTeamId(event.target.value)
                   onDraft({ ...draft, playerId: '' })
                 }}
-                className="rounded border border-slate-300 px-1 py-1 text-xs"
+                className="field field-sm"
               >
                 {teams.map((option) => (
                   <option key={option.id} value={option.id}>
@@ -116,7 +116,7 @@ export function ReviewNotes({ demoId, teams, notes, instant, draft, onDraft, too
               aria-label="For whom"
               value={draft.playerId}
               onChange={(event) => onDraft({ ...draft, playerId: event.target.value })}
-              className="rounded border border-slate-300 px-1 py-1 text-xs"
+              className="field field-sm"
             >
               <option value="">For the whole team</option>
               {team?.players.map((player) => (
@@ -131,7 +131,7 @@ export function ReviewNotes({ demoId, teams, notes, instant, draft, onDraft, too
                 type="button"
                 aria-pressed={tool === kind}
                 onClick={() => onTool(tool === kind ? null : kind)}
-                className={`${TOGGLE} ${tool === kind ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-300 bg-white text-slate-700'}`}
+                className={`${TOGGLE} ${tool === kind ? 'border-accent bg-accent text-on-accent' : 'border-line-strong bg-surface text-body'}`}
               >
                 {label}
               </button>
@@ -140,55 +140,55 @@ export function ReviewNotes({ demoId, teams, notes, instant, draft, onDraft, too
               <button
                 type="button"
                 onClick={() => onDraft({ ...draft, shapes: draft.shapes.slice(0, -1) })}
-                className={`${TOGGLE} border-slate-300 bg-white text-slate-700`}
+                className={`${TOGGLE} border-line-strong bg-surface text-body`}
               >
                 Undo last shape
               </button>
             )}
           </div>
-          {tool && <p className="text-xs text-slate-500">Press on the map, drag, and release.</p>}
+          {tool && <p className="text-xs text-muted">Press on the map, drag, and release.</p>}
           <div className="flex gap-2">
-            <button type="submit" disabled={saving} className="rounded bg-slate-900 px-3 py-1 text-xs font-medium text-white disabled:opacity-50">
+            <button type="submit" disabled={saving} className="btn btn-primary btn-sm">
               Save the note
             </button>
-            <button type="button" onClick={close} className="px-2 py-1 text-xs text-slate-600">
+            <button type="button" onClick={close} className="px-2 py-1 text-xs text-body">
               Cancel
             </button>
           </div>
         </form>
       )}
-      {error && <p className="px-3 pt-2 text-xs text-red-600">{error}</p>}
+      {error && <p className="px-3 pt-2 text-xs text-bad">{error}</p>}
 
       {notes.length === 0 ? (
-        <p className="px-3 py-3 text-xs text-slate-500">
+        <p className="px-3 py-3 text-xs text-muted">
           {teams.length > 0
             ? 'No note yet. Pause on what matters and say it: the player finds it in their review list.'
             : 'Give one of your teams access to this demo to keep notes on it.'}
         </p>
       ) : (
-        <ul className="max-h-64 divide-y divide-slate-100 overflow-y-auto">
+        <ul className="max-h-64 divide-y divide-line overflow-y-auto">
           {[...notes]
             .sort((a, b) => a.round - b.round || a.seconds - b.seconds)
             .map((note) => (
               <li key={note.id} className="space-y-1 px-3 py-2">
                 <div className="flex items-center gap-2 text-xs">
-                  <button type="button" onClick={() => onOpen(note)} className="whitespace-nowrap tabular-nums text-slate-900 underline">
+                  <button type="button" onClick={() => onOpen(note)} className="whitespace-nowrap tabular-nums text-ink underline">
                     R{note.round} {formatClock(note.seconds)}
                   </button>
-                  <span className="mr-auto truncate text-slate-500">{note.playerName || 'Whole team'}</span>
+                  <span className="mr-auto truncate text-muted">{note.playerName || 'Whole team'}</span>
                   <NoteStatus note={note} onChange={onChange} />
                   {note.canDelete && (
                     <button
                       type="button"
                       disabled={saving}
                       onClick={() => window.confirm('Delete this note?') && void run(() => deleteNote(note))}
-                      className="text-red-700 underline"
+                      className="text-bad underline"
                     >
                       Delete
                     </button>
                   )}
                 </div>
-                <p className="whitespace-pre-line text-slate-700">{note.text}</p>
+                <p className="whitespace-pre-line text-body">{note.text}</p>
               </li>
             ))}
         </ul>

@@ -25,10 +25,10 @@ const NOTE_SECONDS = 2
 /** Shorter than this, in game units, a shape is a mere click. */
 const MIN_SHAPE_LENGTH = 40
 
-const SIDE_TEXT: Record<Side, string> = { t: 'text-amber-700', ct: 'text-sky-700' }
-const SIDE_FILL: Record<Side, string> = { t: 'bg-amber-500', ct: 'bg-sky-400' }
+const SIDE_TEXT: Record<Side, string> = { t: 'text-side-t', ct: 'text-side-ct' }
+const SIDE_FILL: Record<Side, string> = { t: 'bg-side-t', ct: 'bg-side-ct' }
 
-const BUTTON = 'rounded border border-slate-300 bg-white px-3 py-1 text-sm text-slate-700 disabled:opacity-40'
+const BUTTON = 'btn'
 
 function PlayerRow({ player, name, highlighted, onSelect }: { player: PlayerState; name: string; highlighted: boolean; onSelect: () => void }) {
   return (
@@ -36,13 +36,13 @@ function PlayerRow({ player, name, highlighted, onSelect }: { player: PlayerStat
       type="button"
       onClick={onSelect}
       aria-pressed={highlighted}
-      className={`block w-full px-3 py-1 text-left ${highlighted ? 'bg-slate-100' : ''} ${player.alive ? '' : 'opacity-40'}`}
+      className={`block w-full px-3 py-1 text-left ${highlighted ? 'bg-sunken' : ''} ${player.alive ? '' : 'opacity-40'}`}
     >
       <span className="flex justify-between gap-2 text-xs">
-        <span className="truncate font-medium text-slate-800">{name}</span>
-        <span className="whitespace-nowrap text-slate-500">{player.alive ? `${player.weapon} ${player.health}` : 'Dead'}</span>
+        <span className="truncate font-medium text-ink">{name}</span>
+        <span className="whitespace-nowrap text-muted">{player.alive ? `${player.weapon} ${player.health}` : 'Dead'}</span>
       </span>
-      <span className="mt-0.5 block h-1 rounded bg-slate-200">
+      <span className="mt-0.5 block h-1 rounded bg-line">
         <span className={`block h-1 rounded ${SIDE_FILL[player.side]}`} style={{ width: `${player.health}%` }} />
       </span>
     </button>
@@ -233,12 +233,12 @@ function ReplayPage() {
   }, [draft, drawing, notes, number, seconds])
 
   if (!replay || !bounds) {
-    return <div className={`p-8 text-sm ${error ? 'text-red-600' : 'text-slate-400'}`}>{error ?? 'Loading the replay'}</div>
+    return <div className={`p-8 text-sm ${error ? 'text-bad' : 'text-muted'}`}>{error ?? 'Loading the replay'}</div>
   }
 
   if (!replay.available) {
     return (
-      <div className="p-8 text-sm text-slate-600">
+      <div className="p-8 text-sm text-body">
         This demo was processed before replays existed. Reprocess it from the{' '}
         <Link to="/demos" className="underline">
           demos page
@@ -298,13 +298,13 @@ function ReplayPage() {
   const share = (at: number) => `${(100 * at) / end}%`
 
   return (
-    <div className="min-h-screen bg-slate-50 p-4 sm:p-6">
+    <div className="min-h-screen p-4 sm:p-6">
       <div className="mx-auto max-w-6xl space-y-3">
         <header className="flex flex-wrap items-baseline justify-between gap-3">
-          <h1 className="text-xl font-semibold text-slate-900">
+          <h1>
             {formatMapName(replay.map.name)}, round {number}
           </h1>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-muted">
             {new Date(replay.playedAt).toLocaleDateString()}, {MATCH_TYPE_LABELS[replay.matchType]}
           </p>
         </header>
@@ -318,15 +318,15 @@ function ReplayPage() {
               aria-current={other.round === number}
               title={other.winner ? `Won by ${SIDE_LABELS[other.winner]}` : undefined}
               className={`w-8 rounded border-b-4 py-0.5 text-xs ${
-                other.winner === 't' ? 'border-amber-500' : other.winner === 'ct' ? 'border-sky-400' : 'border-slate-300'
-              } ${other.round === number ? 'bg-slate-900 text-white' : 'bg-white text-slate-700'}`}
+                other.winner === 't' ? 'border-side-t' : other.winner === 'ct' ? 'border-side-ct' : 'border-line-strong'
+              } ${other.round === number ? 'bg-accent text-on-accent' : 'bg-surface text-body'}`}
             >
               {other.round}
             </button>
           ))}
         </nav>
 
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {error && <p className="text-sm text-bad">{error}</p>}
 
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
           <div className="space-y-3">
@@ -345,15 +345,15 @@ function ReplayPage() {
                       shapes={shapes.filter((shape) => shape.lower === level.isLower)}
                       onDraw={draft && tool ? (from, to, done) => draw(level.isLower, from, to, done) : undefined}
                     />
-                    {level.name && <figcaption className="text-center text-xs text-slate-500">{level.name}</figcaption>}
+                    {level.name && <figcaption className="text-center text-xs text-muted">{level.name}</figcaption>}
                   </figure>
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-slate-400">Loading the round</p>
+              <p className="text-sm text-muted">Loading the round</p>
             )}
 
-            <div className="space-y-2 rounded-lg border border-slate-200 bg-white p-3">
+            <div className="space-y-2 card p-3">
               <div className="relative">
                 <input
                   type="range"
@@ -365,7 +365,7 @@ function ReplayPage() {
                   value={Math.min(seconds, end)}
                   disabled={!round}
                   onChange={(event) => seek(Number(event.target.value))}
-                  className="w-full accent-slate-900"
+                  className="w-full accent-accent"
                 />
                 {round && (
                   <div className="relative mx-2 h-2" aria-hidden>
@@ -373,7 +373,7 @@ function ReplayPage() {
                       const side = round.players.find((player) => player.steamid === kill.victim)?.side ?? 't'
                       return <span key={position} className={`absolute h-2 w-1 ${SIDE_FILL[side]}`} style={{ left: share(kill.seconds) }} />
                     })}
-                    {planted && <span className="absolute h-2 w-2 bg-red-500" style={{ left: share(planted.seconds) }} />}
+                    {planted && <span className="absolute h-2 w-2 bg-bad" style={{ left: share(planted.seconds) }} />}
                   </div>
                 )}
               </div>
@@ -385,7 +385,7 @@ function ReplayPage() {
                   type="button"
                   disabled={!round}
                   onClick={togglePlay}
-                  className="w-20 rounded bg-slate-900 px-3 py-1 text-sm font-medium text-white disabled:opacity-40"
+                  className="w-20 btn btn-primary"
                 >
                   {playing ? 'Pause' : 'Play'}
                 </button>
@@ -397,17 +397,17 @@ function ReplayPage() {
                 >
                   Next round
                 </button>
-                <span className="w-24 text-center text-sm tabular-nums text-slate-900">
+                <span className="w-24 text-center text-sm tabular-nums text-ink">
                   {formatClock(seconds)} / {formatClock(end)}
                 </span>
-                <span role="group" aria-label="Speed" className="flex overflow-hidden rounded border border-slate-300 text-sm">
+                <span role="group" aria-label="Speed" className="flex overflow-hidden rounded border border-line-strong text-sm">
                   {SPEEDS.map((option) => (
                     <button
                       key={option}
                       type="button"
                       aria-pressed={option === speed}
                       onClick={() => setSpeed(option)}
-                      className={`px-2 py-1 ${option === speed ? 'bg-slate-900 text-white' : 'bg-white text-slate-700'}`}
+                      className={`px-2 py-1 ${option === speed ? 'bg-accent text-on-accent' : 'bg-surface text-body'}`}
                     >
                       {option}x
                     </button>
@@ -418,7 +418,7 @@ function ReplayPage() {
                 </button>
                 {review && <SaveStrat demoId={demoId} round={number} books={review.books} />}
               </div>
-              <p className="text-xs text-slate-400">Space plays and pauses, the arrows move by {JUMP_SECONDS} seconds.</p>
+              <p className="text-xs text-muted">Space plays and pauses, the arrows move by {JUMP_SECONDS} seconds.</p>
             </div>
 
             {review && (
@@ -448,7 +448,7 @@ function ReplayPage() {
 
           <aside className="space-y-3">
             {state?.bomb?.secondsLeft != null && (
-              <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+              <p className="rounded-lg border border-bad-line bg-bad-soft px-3 py-2 text-sm text-bad">
                 Bomb planted{summary?.bomb?.site ? ` on ${summary.bomb.site}` : ''}, {Math.ceil(state.bomb.secondsLeft)} seconds left
               </p>
             )}
@@ -460,7 +460,7 @@ function ReplayPage() {
                 ))}
             {state &&
               (['t', 'ct'] as const).map((side) => (
-                <section key={side} className="rounded-lg border border-slate-200 bg-white py-2">
+                <section key={side} className="card py-2">
                   <h2 className={`px-3 pb-1 text-xs font-semibold ${SIDE_TEXT[side]}`}>
                     {SIDE_LABELS[side]}, {state.players.filter((player) => player.side === side && player.alive).length} alive
                   </h2>
@@ -478,8 +478,8 @@ function ReplayPage() {
                 </section>
               ))}
             {round && (
-              <section className="rounded-lg border border-slate-200 bg-white py-2 text-xs">
-                <h2 className="px-3 pb-1 font-semibold text-slate-500">Kills</h2>
+              <section className="card py-2 text-xs">
+                <h2 className="px-3 pb-1 font-semibold text-muted">Kills</h2>
                 <ol>
                   {round.kills.map((kill, position) => {
                     const victimSide = round.players.find((player) => player.steamid === kill.victim)?.side ?? 't'
@@ -489,14 +489,14 @@ function ReplayPage() {
                         <button
                           type="button"
                           onClick={() => seek(kill.seconds - LEAD_SECONDS)}
-                          className={`flex w-full gap-2 px-3 py-0.5 text-left hover:bg-slate-50 ${kill.seconds > seconds ? 'opacity-40' : ''}`}
+                          className={`flex w-full gap-2 px-3 py-0.5 text-left hover:bg-sunken ${kill.seconds > seconds ? 'opacity-40' : ''}`}
                         >
-                          <span className="tabular-nums text-slate-400">{formatClock(kill.seconds)}</span>
+                          <span className="tabular-nums text-muted">{formatClock(kill.seconds)}</span>
                           <span className="min-w-0 truncate">
                             {kill.attacker && killerSide && (
                               <span className={SIDE_TEXT[killerSide]}>{names[kill.attacker] ?? kill.attacker} </span>
                             )}
-                            <span className="text-slate-400">{kill.weapon ?? 'fall'} </span>
+                            <span className="text-muted">{kill.weapon ?? 'fall'} </span>
                             <span className={SIDE_TEXT[victimSide]}>{names[kill.victim] ?? kill.victim}</span>
                           </span>
                         </button>

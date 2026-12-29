@@ -3,10 +3,14 @@ import { Link } from 'react-router-dom'
 import { fetchAccount } from '../api/account'
 import { steamLoginUrl } from '../api/auth'
 import { fetchDemos } from '../api/demos'
+import { fetchMatches } from '../api/matches'
+import { fetchNotes } from '../api/review'
 import { fetchTeams } from '../api/teams'
 import { getSessionToken, getSteamId } from '../lib/auth'
 import { firstSteps, ownTeam } from '../lib/firstSteps'
 import type { Step } from '../lib/firstSteps'
+import { nextUp } from '../lib/nextUp'
+import type { NextUp } from '../lib/nextUp'
 import type { Team } from '../types'
 
 interface Goal {
@@ -48,17 +52,17 @@ function goalsOf(steamId: string | null, team: Team | undefined): Goal[] {
 function Steps({ steps }: { steps: Step[] }) {
   const next = steps.findIndex((step) => !step.done)
   return (
-    <section className="rounded-lg border border-slate-200 bg-white">
-      <h2 className="border-b border-slate-200 px-4 py-3 text-sm font-semibold text-slate-900">First steps</h2>
-      <ol className="divide-y divide-slate-100">
+    <section className="card">
+      <h2 className="border-b border-line px-4 py-3 block-title">First steps</h2>
+      <ol className="divide-y divide-line">
         {steps.map((step, index) => (
           <li key={step.title} className="flex gap-4 px-4 py-3 text-sm">
-            <span className={`w-12 shrink-0 ${step.done ? 'text-emerald-700' : 'text-slate-500'}`}>{step.done ? 'Done' : `Step ${index + 1}`}</span>
+            <span className={`w-12 shrink-0 ${step.done ? 'text-good' : 'text-muted'}`}>{step.done ? 'Done' : `Step ${index + 1}`}</span>
             <div className="space-y-1">
-              <h3 className="font-medium text-slate-900">{step.title}</h3>
-              {!step.done && <p className="text-slate-600">{step.text}</p>}
+              <h3 className="font-medium text-ink">{step.title}</h3>
+              {!step.done && <p className="text-body">{step.text}</p>}
               {index === next && (
-                <Link to={step.path} className="inline-block rounded bg-slate-900 px-3 py-1.5 text-white">
+                <Link to={step.path} className="inline-block btn btn-primary">
                   {step.action}
                 </Link>
               )}
@@ -70,6 +74,25 @@ function Steps({ steps }: { steps: Step[] }) {
   )
 }
 
+function Waiting({ items }: { items: NextUp[] }) {
+  return (
+    <section className="space-y-3">
+      <h2 className="block-title">Up next</h2>
+      <ul className="grid gap-3 sm:grid-cols-2">
+        {items.map((item) => (
+          <li key={item.path} className="flex flex-col items-start gap-1 rounded-lg border border-accent bg-accent-soft p-4 text-sm">
+            <h3 className="font-display text-xl font-semibold text-ink">{item.title}</h3>
+            <p className="flex-1 text-body">{item.text}</p>
+            <Link to={item.path} className="btn btn-primary mt-2">
+              {item.action}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 function Example({ teams }: { teams: Team[] }) {
   const team = teams.find((item) => item.role === 'visitor' && !item.ownerTeamId)
   if (!team) {
@@ -77,8 +100,8 @@ function Example({ teams }: { teams: Team[] }) {
   }
   const opponent = teams.find((item) => item.ownerTeamId === team.id && item.members.length > 0)
   return (
-    <section className="rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">
-      <h2 className="font-semibold text-slate-900">Try it with {team.name}</h2>
+    <section className="card px-4 py-3 text-sm text-body">
+      <h2 className="font-semibold text-ink">Try it with {team.name}</h2>
       <p>An example team with its demos. You can look at everything, and change nothing.</p>
       <p className="mt-2 flex flex-wrap gap-4">
         <Link to={`/teams/${team.id}`} className="underline">
@@ -99,6 +122,7 @@ export function HomePage() {
   const signedIn = getSessionToken() !== null
   const [teams, setTeams] = useState<Team[] | null>(null)
   const [steps, setSteps] = useState<Step[]>([])
+  const [waiting, setWaiting] = useState<NextUp[]>([])
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -106,11 +130,12 @@ export function HomePage() {
       return
     }
     let cancelled = false
-    Promise.all([fetchTeams(), fetchAccount(), fetchDemos(1, 1)]).then(
-      ([allTeams, account, demos]) => {
+    Promise.all([fetchTeams(), fetchAccount(), fetchDemos(1, 1), fetchMatches(), fetchNotes()]).then(
+      ([allTeams, account, demos, matches, notes]) => {
         if (!cancelled) {
           setTeams(allTeams)
           setSteps(firstSteps({ teams: allTeams, canCreateTeams: account.canCreateTeams, demoCount: demos.total }))
+          setWaiting(nextUp(matches, notes, new Date()))
           setError(null)
         }
       },
@@ -129,18 +154,18 @@ export function HomePage() {
   const started = steps.slice(0, -1).every((step) => step.done)
 
   return (
-    <div className="min-h-screen bg-slate-50 px-4 py-10 sm:px-8 sm:py-16">
-      <div className="mx-auto max-w-4xl space-y-8">
+    <div className="min-h-screen px-4 py-10 sm:px-8 sm:py-16">
+      <div className="mx-auto max-w-5xl space-y-8">
         <header className="space-y-4">
-          <h1 className="text-3xl font-semibold text-slate-900">{signedIn ? 'What do you want to do?' : 'CS Analyser'}</h1>
+          <h1>{signedIn ? 'What do you want to do?' : 'CS Analyser'}</h1>
           {!signedIn && (
             <>
-              <p className="max-w-xl text-slate-600">Send your Counter-Strike 2 demos, and know what to work on and how to beat your next opponent.</p>
+              <p className="max-w-xl text-body">Send your Counter-Strike 2 demos, and know what to work on and how to beat your next opponent.</p>
               <div className="flex flex-wrap gap-3">
-                <a href={steamLoginUrl()} className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white">
+                <a href={steamLoginUrl()} className="btn btn-primary">
                   Sign in with Steam
                 </a>
-                <Link to="/veto" className="rounded border border-slate-300 bg-white px-4 py-2 text-sm text-slate-700">
+                <Link to="/veto" className="btn">
                   Start a map veto
                 </Link>
               </div>
@@ -148,18 +173,19 @@ export function HomePage() {
           )}
         </header>
 
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {error && <p className="text-sm text-bad">{error}</p>}
         {teams && !started && <Steps steps={steps} />}
+        {waiting.length > 0 && <Waiting items={waiting} />}
 
         <ul className="grid gap-4 sm:grid-cols-3">
           {goalsOf(getSteamId(), teams ? ownTeam(teams) : undefined).map((goal) => (
-            <li key={goal.title} className="space-y-2 rounded-lg border border-slate-200 bg-white p-4 text-sm">
-              <h2 className="font-semibold text-slate-900">{goal.title}</h2>
-              <p className="text-slate-600">{goal.text}</p>
+            <li key={goal.title} className="flex flex-col gap-2 card p-5 text-sm">
+              <h2 className="font-display text-xl font-semibold text-ink">{goal.title}</h2>
+              <p className="flex-1 text-body">{goal.text}</p>
               {signedIn && (
-                <p className="flex flex-wrap gap-x-4 gap-y-1 text-slate-900">
+                <p className="flex flex-wrap gap-2 pt-1">
                   {goal.links.map((link) => (
-                    <Link key={link.path} to={link.path} className="underline">
+                    <Link key={link.path} to={link.path} className="btn">
                       {link.label}
                     </Link>
                   ))}

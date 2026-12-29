@@ -9,10 +9,10 @@ interface MetricsDashboardProps {
 function MetricTile({ id, value }: { id: MetricId; value: string }) {
   const { label, help, usual, good } = METRICS[id]
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-4">
-      <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p>
-      <p className="mt-1 text-2xl font-semibold text-slate-900">{value}</p>
-      <p className="mt-1 text-xs text-slate-500">
+    <div className="card p-4">
+      <p className="block-title">{label}</p>
+      <p className="mt-1 text-2xl font-semibold text-ink">{value}</p>
+      <p className="mt-1 text-xs text-muted">
         {help}. Usually {usual}, good at {good}.
       </p>
     </div>

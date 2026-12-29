@@ -29,7 +29,7 @@ export function SaveStrat({ demoId, round, books }: SaveStratProps) {
         const { teamId, side } = options[Number(event.target.value)]
         navigate(`/teams/${teamId}/strats/new?${new URLSearchParams({ demo: demoId, round: String(round), side })}`)
       }}
-      className="rounded border border-slate-300 bg-white px-2 py-1 text-sm text-slate-700"
+      className="field"
     >
       <option value="" disabled>
         Save as a strat

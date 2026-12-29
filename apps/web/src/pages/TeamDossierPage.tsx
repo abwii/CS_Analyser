@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { PageError, PageLoading } from '../components/PageState'
 import { fetchTeamDashboard, fetchTeamDossier } from '../api/teams'
 import { MapPhoto } from '../components/MapPhoto'
 import { MatchTypeFilter } from '../components/MatchTypeFilter'
@@ -17,9 +18,9 @@ const SETUP_ZONES = 3
 
 function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   return (
-    <section className="overflow-x-auto rounded-lg border border-slate-200 bg-white print:break-inside-avoid print:overflow-visible">
-      <h2 className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-slate-500 print:px-1.5 print:pt-1 print:text-[9px]">{title}</h2>
-      {note && <p className="px-3 pb-1 text-xs text-slate-400 print:px-1.5 print:text-[8px]">{note}</p>}
+    <section className="overflow-x-auto card print:break-inside-avoid print:overflow-visible">
+      <h2 className="px-3 pt-2 print:px-1.5 print:pt-1 print:text-[9px] block-title">{title}</h2>
+      {note && <p className="px-3 pb-1 text-xs text-muted print:px-1.5 print:text-[8px]">{note}</p>}
       {children}
     </section>
   )
@@ -27,8 +28,8 @@ function Section({ title, note, children }: { title: string; note?: string; chil
 
 function Table({ columns, children }: { columns: string[]; children: ReactNode }) {
   return (
-    <table className="w-full text-left text-sm text-slate-600 print:text-[9px]">
-      <thead className="border-b border-slate-200 text-slate-500">
+    <table className="w-full text-left text-sm text-body print:text-[9px]">
+      <thead className="border-b border-line text-muted">
         <tr>
           {columns.map((column) => (
             <th key={column} className={HEAD}>
@@ -37,13 +38,13 @@ function Table({ columns, children }: { columns: string[]; children: ReactNode }
           ))}
         </tr>
       </thead>
-      <tbody className="divide-y divide-slate-100">{children}</tbody>
+      <tbody className="divide-y divide-line">{children}</tbody>
     </table>
   )
 }
 
 function Empty({ children }: { children: ReactNode }) {
-  return <p className="px-3 py-2 text-sm text-slate-400 print:text-[9px]">{children}</p>
+  return <p className="px-3 py-2 text-sm text-muted print:text-[9px]">{children}</p>
 }
 
 /** Seconds around the entry of the attackers, such as +8s. */
@@ -61,8 +62,8 @@ function UtilityTable({ habits, onShow }: { habits: DossierHabit[]; onShow: Show
         const title = `${GRENADE_LABELS[habit.kind]} on ${formatCallout(habit.zone)}`
         return (
           <tr key={`${habit.kind}-${habit.zone}-${habit.earliestSeconds}`} title={habit.players.join(', ')}>
-            <td className={`${CELL} text-slate-900`}>{GRENADE_LABELS[habit.kind]}</td>
-            <td className={`${CELL} text-slate-900`}>{formatCallout(habit.zone)}</td>
+            <td className={`${CELL} text-ink`}>{GRENADE_LABELS[habit.kind]}</td>
+            <td className={`${CELL} text-ink`}>{formatCallout(habit.zone)}</td>
             <td className={CELL}>{habit.from ? formatCallout(habit.from) : 'Unknown'}</td>
             <td className={`${CELL} whitespace-nowrap`}>
               {formatClock(habit.earliestSeconds)} to {formatClock(habit.latestSeconds)}
@@ -107,25 +108,25 @@ function TeamDossierPage() {
   }, [teamId, mapName, types])
 
   if (error) {
-    return <div className="p-8 text-sm text-red-600">{error}</div>
+    return <PageError message={error} />
   }
   if (!dossier) {
-    return <div className="p-8 text-sm text-slate-400">Loading dossier</div>
+    return <PageLoading label="Loading dossier" />
   }
 
   const show: ShowRounds = (title, rounds, seconds) => setShown({ title, rounds, seconds })
   const map = formatMapName(dossier.mapName)
 
   return (
-    <div className="min-h-screen bg-slate-50 p-8 print:min-h-0 print:bg-white print:p-0">
+    <div className="min-h-screen p-8 print:min-h-0 print:bg-surface print:p-0">
       <div className="mx-auto max-w-6xl space-y-4 print:max-w-none print:space-y-1.5">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <MapPhoto mapName={mapName} className="h-14 w-24 rounded" />
           <div className="min-w-60 flex-1">
-            <h1 className="text-xl font-semibold text-slate-900 print:text-sm">
+            <h1 className="print:text-sm">
               {dossier.name} on {map}
             </h1>
-            <p className="text-sm text-slate-500 print:text-[9px]">
+            <p className="text-sm text-muted print:text-[9px]">
               {formatRounds(dossier.rounds.length)} over {dossier.matches} {dossier.matches === 1 ? 'match' : 'matches'}. No percentage under{' '}
               {dossier.minSample} rounds.{' '}
               <Link to={`/teams/${teamId}/scouting`} className="underline print:hidden">
@@ -141,7 +142,7 @@ function TeamDossierPage() {
               aria-label="Map"
               value={dossier.mapName}
               onChange={(event) => navigate(`/teams/${teamId}/dossier/${event.target.value}`)}
-              className="rounded border border-slate-300 bg-white px-2 py-1 text-sm"
+              className="field"
             >
               {!maps.some((record) => record.mapName === dossier.mapName) && <option value={dossier.mapName}>{map}</option>}
               {maps
@@ -153,14 +154,14 @@ function TeamDossierPage() {
                 ))}
             </select>
             <MatchTypeFilter value={types} onChange={setTypes} />
-            <button type="button" onClick={() => window.print()} className="rounded bg-slate-900 px-3 py-1 text-sm text-white">
+            <button type="button" onClick={() => window.print()} className="btn btn-primary">
               Print
             </button>
           </div>
         </header>
 
         {dossier.rounds.length === 0 ? (
-          <p className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          <p className="rounded-lg border border-warn-line bg-warn-soft p-4 text-sm text-warn">
             No round of {dossier.name} on {map} yet. Upload a demo of theirs from the{' '}
             <Link to="/demos" className="underline">
               demos page
@@ -175,7 +176,7 @@ function TeamDossierPage() {
                   {dossier.t.map((plan) =>
                     plan.sites.length === 0 ? (
                       <tr key={plan.buy}>
-                        <td className={`${CELL} whitespace-nowrap text-slate-900`}>{BUY_LABELS[plan.buy]}</td>
+                        <td className={`${CELL} whitespace-nowrap text-ink`}>{BUY_LABELS[plan.buy]}</td>
                         <td className={CELL} colSpan={2}>
                           No site reached
                         </td>
@@ -189,8 +190,8 @@ function TeamDossierPage() {
                         const title = `T ${BUY_LABELS[plan.buy]} on ${site.site}`
                         return (
                           <tr key={`${plan.buy}-${site.site}`}>
-                            <td className={`${CELL} whitespace-nowrap text-slate-900`}>{index === 0 && BUY_LABELS[plan.buy]}</td>
-                            <td className={`${CELL} text-slate-900`}>{site.site}</td>
+                            <td className={`${CELL} whitespace-nowrap text-ink`}>{index === 0 && BUY_LABELS[plan.buy]}</td>
+                            <td className={`${CELL} text-ink`}>{site.site}</td>
                             <td className={CELL}>
                               <ShareFigure share={site.share} title={title} onShow={show} />
                             </td>
@@ -216,7 +217,7 @@ function TeamDossierPage() {
               <Table columns={['Buy', 'Won', 'Areas held']}>
                 {dossier.ct.map((plan) => (
                   <tr key={plan.buy}>
-                    <td className={`${CELL} whitespace-nowrap text-slate-900`}>{BUY_LABELS[plan.buy]}</td>
+                    <td className={`${CELL} whitespace-nowrap text-ink`}>{BUY_LABELS[plan.buy]}</td>
                     <td className={CELL}>
                       <ShareFigure share={plan.won} title={`CT ${BUY_LABELS[plan.buy]}, won`} onShow={show} />
                     </td>
@@ -241,7 +242,7 @@ function TeamDossierPage() {
                   <Table columns={['Player', 'Usual areas']}>
                     {dossier.setups.map((setup) => (
                       <tr key={setup.playerId}>
-                        <td className={`${CELL} text-slate-900`}>{setup.name}</td>
+                        <td className={`${CELL} text-ink`}>{setup.name}</td>
                         <td className={`${CELL} space-x-3`}>
                           {setup.zones.slice(0, SETUP_ZONES).map((zone) => (
                             <span key={zone.zone} className="inline-block">
@@ -263,7 +264,7 @@ function TeamDossierPage() {
                   <Table columns={['Site attacked', 'Help comes', 'After the entry']}>
                     {dossier.rotations.map((rotation) => (
                       <tr key={rotation.site}>
-                        <td className={`${CELL} text-slate-900`}>{rotation.site}</td>
+                        <td className={`${CELL} text-ink`}>{rotation.site}</td>
                         <td className={CELL}>
                           <ShareFigure share={rotation.helped} title={`Help coming to ${rotation.site}`} onShow={show} />
                         </td>
@@ -288,8 +289,8 @@ function TeamDossierPage() {
                 <Table columns={['Player', 'AWP as T', 'AWP as CT', 'First kill', 'First death', 'Last alive', 'Won when last alive']}>
                   {dossier.players.map((player) => (
                     <tr key={player.playerId}>
-                      <td className={`${CELL} text-slate-900`}>
-                        {player.name} <span className="text-slate-500">({formatRounds(player.rounds)})</span>
+                      <td className={`${CELL} text-ink`}>
+                        {player.name} <span className="text-muted">({formatRounds(player.rounds)})</span>
                       </td>
                       {(
                         [

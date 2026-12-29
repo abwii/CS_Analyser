@@ -20,14 +20,14 @@ export function KeyMoments({ moments, round, names, onOpen, onNote }: KeyMoments
   const shown = moments.filter((moment) => (wholeMatch || moment.round === round) && (kind === '' || moment.kind === kind))
 
   return (
-    <section className="rounded-lg border border-slate-200 bg-white text-sm">
-      <header className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-3 py-2">
-        <h2 className="mr-auto font-medium text-slate-800">Key moments</h2>
+    <section className="card text-sm">
+      <header className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2">
+        <h2 className="mr-auto font-medium text-ink">Key moments</h2>
         <select
           aria-label="Kind of moment"
           value={kind}
           onChange={(event) => setKind(event.target.value as KeyMomentKind | '')}
-          className="rounded border border-slate-300 px-1 py-0.5 text-xs"
+          className="field field-sm"
         >
           <option value="">All kinds</option>
           {Object.entries(MOMENT_LABELS).map(([value, label]) => (
@@ -36,26 +36,26 @@ export function KeyMoments({ moments, round, names, onOpen, onNote }: KeyMoments
             </option>
           ))}
         </select>
-        <label className="flex items-center gap-1 text-xs text-slate-600">
+        <label className="flex items-center gap-1 text-xs text-body">
           <input type="checkbox" checked={wholeMatch} onChange={(event) => setWholeMatch(event.target.checked)} />
           Whole match
         </label>
       </header>
       {shown.length === 0 ? (
-        <p className="px-3 py-3 text-xs text-slate-500">Nothing stands out {wholeMatch ? 'in this match' : 'in this round'}.</p>
+        <p className="px-3 py-3 text-xs text-muted">Nothing stands out {wholeMatch ? 'in this match' : 'in this round'}.</p>
       ) : (
-        <ul className="max-h-64 divide-y divide-slate-100 overflow-y-auto">
+        <ul className="max-h-64 divide-y divide-line overflow-y-auto">
           {shown.map((moment, index) => (
             <li key={index} className="flex items-center gap-2 px-3 py-1.5">
               <button type="button" onClick={() => onOpen(moment)} className="flex min-w-0 flex-1 gap-2 text-left hover:underline">
-                <span className="whitespace-nowrap tabular-nums text-slate-400">
+                <span className="whitespace-nowrap tabular-nums text-muted">
                   {wholeMatch && `R${moment.round} `}
                   {formatClock(moment.seconds)}
                 </span>
-                <span className="text-slate-700">{describeMoment(moment, names)}</span>
+                <span className="text-body">{describeMoment(moment, names)}</span>
               </button>
               {onNote && (
-                <button type="button" onClick={() => onNote(moment)} className="text-xs text-slate-500 underline hover:text-slate-900">
+                <button type="button" onClick={() => onNote(moment)} className="text-xs text-muted underline hover:text-ink">
                   Note
                 </button>
               )}

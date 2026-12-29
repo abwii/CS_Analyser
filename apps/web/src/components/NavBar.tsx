@@ -1,14 +1,24 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { steamLoginUrl } from '../api/auth'
 import { fetchSteamSummary } from '../api/players'
 import { clearSteamToken, clearToken, getSessionToken, getSteamId, isAdmin } from '../lib/auth'
 import type { SteamSummary } from '../types'
 import { PlayerSearch } from './PlayerSearch'
 
+const LINK = 'border-b-2 py-1 hover:text-ink'
+
+function navClass(isActive: boolean): string {
+  return `${LINK} ${isActive ? 'border-accent font-medium text-ink' : 'border-transparent text-body'}`
+}
+
 export function NavBar() {
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   const [steamSummary, setSteamSummary] = useState<SteamSummary | null>(null)
+  /** Page the menu of a phone was opened on: it closes with the next page. */
+  const [openedOn, setOpenedOn] = useState<string | null>(null)
+  const open = openedOn === pathname
 
   // Read again at every navigation, signing in or out included.
   const steamId = getSteamId()
@@ -49,84 +59,74 @@ export function NavBar() {
     navigate('/')
   }
 
+  // A match lives under its team, but people reach it from the matches.
+  const preparing = /^\/teams\/[^/]+\/matches\//.test(pathname)
+  const links = [
+    { to: '/', label: 'Home', shown: true },
+    { to: '/matches', label: 'Matches', shown: signedIn },
+    { to: '/teams', label: 'Teams', shown: signedIn },
+    { to: '/demos', label: 'Demos', shown: signedIn },
+    { to: '/review', label: 'Review', shown: signedIn },
+    { to: '/veto', label: 'Veto', shown: true },
+    { to: '/admin', label: 'Admin', shown: admin },
+  ].filter((link) => link.shown)
+
   return (
-    <nav className="border-b border-slate-200 bg-white px-4 py-2 text-sm print:hidden">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-4">
-          <span className="font-semibold text-slate-900">CS Analyser</span>
+    <nav aria-label="Main" className="border-b border-line bg-surface px-4 text-sm sm:px-8 print:hidden">
+      <div className="flex min-h-14 flex-wrap items-center gap-x-6 gap-y-2 py-2">
+        <Link to="/" className="font-display text-xl font-semibold text-ink">
+          CS Analyser
+        </Link>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls="main-menu"
+          onClick={() => setOpenedOn(open ? null : pathname)}
+          className="btn ml-auto md:hidden"
+        >
+          {open ? 'Close' : 'Menu'}
+        </button>
 
-          <Link to="/" className="text-slate-600 hover:text-slate-900">
-            Home
-          </Link>
-          {signedIn && (
-            <>
-              <Link to="/matches" className="text-slate-600 hover:text-slate-900">
-                Matches
-              </Link>
-              <Link to="/review" className="text-slate-600 hover:text-slate-900">
-                Review
-              </Link>
-              <Link to="/teams" className="text-slate-600 hover:text-slate-900">
-                Teams
-              </Link>
-              <Link to="/demos" className="text-slate-600 hover:text-slate-900">
-                Demos
-              </Link>
-            </>
-          )}
-          <Link to="/veto" className="text-slate-600 hover:text-slate-900">
-            Veto
-          </Link>
-          {admin && (
-            <Link to="/admin" className="text-slate-600 hover:text-slate-900">
-              Admin
-            </Link>
-          )}
-          {admin && (
-            <button type="button" onClick={handleLogout} className="text-slate-600 hover:text-slate-900">
-              Logout
-            </button>
-          )}
-          {!signedIn && (
-            <Link to="/login" className="text-slate-600 hover:text-slate-900">
-              Login
-            </Link>
-          )}
+        <div
+          id="main-menu"
+          className={`${open ? 'flex' : 'hidden'} w-full flex-col items-start gap-3 pb-2 md:flex md:w-auto md:flex-1 md:flex-row md:flex-wrap md:items-center md:gap-x-5 md:pb-0`}
+        >
+          {links.map((link) => (
+            <NavLink key={link.to} to={link.to} end={link.to === '/'} className={({ isActive }) => navClass(preparing ? link.to === '/matches' : isActive)}>
+              {link.label}
+            </NavLink>
+          ))}
 
-          {signedIn && <PlayerSearch placeholder="Find a player by nickname" onSelect={(playerId) => navigate(`/players/${playerId}`)} />}
-        </div>
-
-        <div className="flex items-center gap-2">
-          {steamId ? (
-            <>
-              <Link
-                to={`/players/${steamId}`}
-                className="flex items-center gap-2 text-slate-600 hover:text-slate-900"
-                title={steamSummary?.personaName ?? steamId}
-              >
-                {steamSummary?.available && steamSummary.avatarUrl ? (
-                  <img
-                    src={steamSummary.avatarUrl}
-                    alt={steamSummary.personaName ?? 'Steam avatar'}
-                    className="h-8 w-8 rounded-full border border-slate-300"
-                  />
-                ) : (
-                  <span className="h-8 w-8 rounded-full border border-slate-300 bg-slate-200" />
-                )}
-                <span className="hidden sm:inline">{steamSummary?.personaName ?? 'My profile'}</span>
-              </Link>
-              <button type="button" onClick={handleSteamLogout} className="text-xs text-slate-500 hover:text-slate-900">
-                Sign out
+          <div className="flex w-full flex-wrap items-center gap-4 md:ml-auto md:w-auto">
+            {signedIn && <PlayerSearch placeholder="Find a player by nickname" onSelect={(playerId) => navigate(`/players/${playerId}`)} />}
+            {steamId && (
+              <>
+                <Link to={`/players/${steamId}`} className="flex items-center gap-2 text-body hover:text-ink" title={steamSummary?.personaName ?? steamId}>
+                  {steamSummary?.available && steamSummary.avatarUrl ? (
+                    <img src={steamSummary.avatarUrl} alt="" className="h-8 w-8 rounded-full border border-line-strong" />
+                  ) : (
+                    <span className="h-8 w-8 rounded-full border border-line-strong bg-line" />
+                  )}
+                  {steamSummary?.personaName ?? 'My profile'}
+                </Link>
+                <button type="button" onClick={handleSteamLogout} className="text-body hover:text-ink">
+                  Sign out
+                </button>
+              </>
+            )}
+            {!steamId && (
+              <a href={steamLoginUrl()} className={signedIn ? 'text-body hover:text-ink' : 'btn btn-primary'}>
+                Sign in with Steam
+              </a>
+            )}
+            {admin && (
+              <button type="button" onClick={handleLogout} className="text-body hover:text-ink">
+                {steamId ? 'Leave the admin console' : 'Sign out'}
               </button>
-            </>
-          ) : (
-            <a href={steamLoginUrl()} className="text-slate-600 hover:text-slate-900">
-              Sign in with Steam
-            </a>
-          )}
+            )}
+          </div>
         </div>
       </div>
-
     </nav>
   )
 }

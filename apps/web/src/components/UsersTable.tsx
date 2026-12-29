@@ -85,10 +85,10 @@ export function UsersTable() {
   }
 
   return (
-    <div className="rounded-lg border border-slate-200 bg-white">
-      <form onSubmit={handleCreate} className="flex flex-wrap items-end gap-3 border-b border-slate-200 p-4">
+    <div className="card">
+      <form onSubmit={handleCreate} className="flex flex-wrap items-end gap-3 border-b border-line p-4">
         <div className="flex flex-col">
-          <label htmlFor="new-user-email" className="text-xs font-medium text-slate-500">
+          <label htmlFor="new-user-email" className="text-xs font-medium text-muted">
             Email
           </label>
           <input
@@ -96,12 +96,12 @@ export function UsersTable() {
             type="email"
             value={newEmail}
             onChange={(event) => setNewEmail(event.target.value)}
-            className="mt-1 rounded border border-slate-300 px-3 py-1.5 text-sm"
+            className="mt-1 field"
             placeholder="coach@example.com"
           />
         </div>
         <div className="flex flex-col">
-          <label htmlFor="new-user-role" className="text-xs font-medium text-slate-500">
+          <label htmlFor="new-user-role" className="text-xs font-medium text-muted">
             Role
           </label>
           <input
@@ -109,12 +109,12 @@ export function UsersTable() {
             type="text"
             value={newRole}
             onChange={(event) => setNewRole(event.target.value)}
-            className="mt-1 rounded border border-slate-300 px-3 py-1.5 text-sm"
+            className="mt-1 field"
             placeholder="admin"
           />
         </div>
         <div className="flex flex-col">
-          <label htmlFor="new-user-password" className="text-xs font-medium text-slate-500">
+          <label htmlFor="new-user-password" className="text-xs font-medium text-muted">
             Password
           </label>
           <input
@@ -122,12 +122,12 @@ export function UsersTable() {
             type="password"
             value={newPassword}
             onChange={(event) => setNewPassword(event.target.value)}
-            className="mt-1 rounded border border-slate-300 px-3 py-1.5 text-sm"
+            className="mt-1 field"
           />
         </div>
         <button
           type="submit"
-          className="rounded bg-slate-900 px-4 py-1.5 text-sm font-medium text-white disabled:opacity-40"
+          className="btn btn-primary"
           disabled={!newEmail.trim() || !newRole.trim() || !newPassword}
         >
           Add user
@@ -136,7 +136,7 @@ export function UsersTable() {
 
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <thead className="border-b border-slate-200 text-slate-500">
+          <thead className="border-b border-line text-muted">
             <tr>
               <th className="px-4 py-3 font-medium">Email</th>
               <th className="px-4 py-3 font-medium">Role</th>
@@ -147,13 +147,13 @@ export function UsersTable() {
           <tbody>
             {users.map((user) =>
               editing?.id === user.id ? (
-                <tr key={user.id} className="border-b border-slate-100 last:border-0">
+                <tr key={user.id} className="border-b border-line last:border-0">
                   <td className="px-4 py-3">
                     <input
                       type="email"
                       value={editing.email}
                       onChange={(event) => setEditing({ ...editing, email: event.target.value })}
-                      className="w-full rounded border border-slate-300 px-2 py-1 text-sm"
+                      className="w-full field"
                     />
                   </td>
                   <td className="px-4 py-3">
@@ -161,7 +161,7 @@ export function UsersTable() {
                       type="text"
                       value={editing.role}
                       onChange={(event) => setEditing({ ...editing, role: event.target.value })}
-                      className="w-full rounded border border-slate-300 px-2 py-1 text-sm"
+                      className="w-full field"
                     />
                   </td>
                   <td className="px-4 py-3">
@@ -170,7 +170,7 @@ export function UsersTable() {
                       value={editing.password}
                       onChange={(event) => setEditing({ ...editing, password: event.target.value })}
                       placeholder="Leave blank to keep current password"
-                      className="w-full rounded border border-slate-300 px-2 py-1 text-sm"
+                      className="w-full field"
                     />
                   </td>
                   <td className="px-4 py-3">
@@ -178,14 +178,14 @@ export function UsersTable() {
                       <button
                         type="button"
                         onClick={handleSaveEdit}
-                        className="rounded bg-slate-900 px-3 py-1 text-sm font-medium text-white"
+                        className="btn btn-primary"
                       >
                         Save
                       </button>
                       <button
                         type="button"
                         onClick={() => setEditing(null)}
-                        className="rounded border border-slate-300 px-3 py-1 text-sm text-slate-700"
+                        className="btn"
                       >
                         Cancel
                       </button>
@@ -193,23 +193,23 @@ export function UsersTable() {
                   </td>
                 </tr>
               ) : (
-                <tr key={user.id} className="border-b border-slate-100 last:border-0">
-                  <td className="px-4 py-3 text-slate-800">{user.email}</td>
-                  <td className="px-4 py-3 text-slate-600">{user.role}</td>
-                  <td className="px-4 py-3 text-slate-600">{new Date(user.createdAt).toLocaleDateString()}</td>
+                <tr key={user.id} className="border-b border-line last:border-0">
+                  <td className="px-4 py-3 text-ink">{user.email}</td>
+                  <td className="px-4 py-3 text-body">{user.role}</td>
+                  <td className="px-4 py-3 text-body">{new Date(user.createdAt).toLocaleDateString()}</td>
                   <td className="px-4 py-3">
                     <div className="flex gap-2">
                       <button
                         type="button"
                         onClick={() => startEdit(user)}
-                        className="rounded border border-slate-300 px-3 py-1 text-sm text-slate-700"
+                        className="btn"
                       >
                         Edit
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDelete(user.id)}
-                        className="rounded border border-red-200 px-3 py-1 text-sm text-red-600"
+                        className="btn btn-danger"
                       >
                         Delete
                       </button>
@@ -220,7 +220,7 @@ export function UsersTable() {
             )}
             {!loading && users.length === 0 && (
               <tr>
-                <td className="px-4 py-6 text-center text-slate-400" colSpan={4}>
+                <td className="px-4 py-6 text-center text-muted" colSpan={4}>
                   No users found
                 </td>
               </tr>
@@ -229,17 +229,17 @@ export function UsersTable() {
         </table>
       </div>
 
-      {loading && <p className="px-4 py-3 text-sm text-slate-400">Loading</p>}
-      {error && <p className="px-4 py-3 text-sm text-red-600">{error}</p>}
+      {loading && <p className="px-4 py-3 text-sm text-muted">Loading</p>}
+      {error && <p className="px-4 py-3 text-sm text-bad">{error}</p>}
 
-      <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3">
-        <span className="text-sm text-slate-500">
+      <div className="flex items-center justify-between border-t border-line px-4 py-3">
+        <span className="text-sm text-muted">
           Page {page} of {totalPages}
         </span>
         <div className="flex gap-2">
           <button
             type="button"
-            className="rounded border border-slate-300 px-3 py-1 text-sm text-slate-700 disabled:opacity-40"
+            className="btn"
             disabled={page <= 1}
             onClick={() => setPage((current) => current - 1)}
           >
@@ -247,7 +247,7 @@ export function UsersTable() {
           </button>
           <button
             type="button"
-            className="rounded border border-slate-300 px-3 py-1 text-sm text-slate-700 disabled:opacity-40"
+            className="btn"
             disabled={page >= totalPages}
             onClick={() => setPage((current) => current + 1)}
           >

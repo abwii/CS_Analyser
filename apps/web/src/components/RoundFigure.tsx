@@ -18,17 +18,17 @@ interface ShareFigureProps {
 export function ShareFigure({ share, title, seconds, onShow }: ShareFigureProps) {
   const count = `${share.rounds.length} of ${share.of}`
   if (share.rounds.length === 0) {
-    return <span className="whitespace-nowrap text-slate-400">{share.percent === null ? count : `0% (${count})`}</span>
+    return <span className="whitespace-nowrap text-muted">{share.percent === null ? count : `0% (${count})`}</span>
   }
   return (
     <button type="button" onClick={() => onShow(title, share.rounds, seconds)} className={BUTTON}>
       {share.percent === null ? (
-        <span className="text-slate-400" title="Too few rounds to conclude">
+        <span className="text-muted" title="Too few rounds to conclude">
           {count}
         </span>
       ) : (
         <>
-          <span className="font-medium text-slate-900">{share.percent}%</span> <span className="text-slate-500">({count})</span>
+          <span className="font-medium text-ink">{share.percent}%</span> <span className="text-muted">({count})</span>
         </>
       )}
     </button>
@@ -46,19 +46,19 @@ interface TimingFigureProps {
 /** The usual moment, with the range half of the rounds fall in. */
 export function TimingFigure({ timing, title, onShow, format = formatClock }: TimingFigureProps) {
   if (timing.rounds.length === 0) {
-    return <span className="text-slate-400">Never</span>
+    return <span className="text-muted">Never</span>
   }
   const { earlySeconds: early, medianSeconds: median, lateSeconds: late } = timing
   return (
     <button type="button" onClick={() => onShow(title, timing.rounds)} className={BUTTON}>
       {early === null || median === null || late === null ? (
-        <span className="text-slate-400" title="Too few rounds to conclude">
+        <span className="text-muted" title="Too few rounds to conclude">
           {formatRounds(timing.rounds.length)}
         </span>
       ) : (
         <>
-          <span className="font-medium text-slate-900">{format(median)}</span>{' '}
-          <span className="text-slate-500">
+          <span className="font-medium text-ink">{format(median)}</span>{' '}
+          <span className="text-muted">
             ({format(early)} to {format(late)}, {formatRounds(timing.rounds.length)})
           </span>
         </>

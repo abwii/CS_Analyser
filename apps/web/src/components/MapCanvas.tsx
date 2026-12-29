@@ -91,14 +91,14 @@ export function MapCanvas({
   }, [image, points, bounds, width, height, pointColor, pointRadius, heatmap])
 
   return (
-    <div className="relative w-full overflow-hidden rounded-lg border border-slate-200 bg-slate-900"
+    <div className="relative w-full overflow-hidden rounded-lg border border-line bg-radar"
       style={{ maxWidth: width, aspectRatio: `${width} / ${height}` }}
     >
       {!image && !imageError && mapImageUrl && (
-        <div className="absolute inset-0 flex items-center justify-center text-sm text-slate-400">Loading map</div>
+        <div className="absolute inset-0 flex items-center justify-center text-sm text-muted">Loading map</div>
       )}
       {imageError && (
-        <div className="absolute inset-0 flex items-center justify-center text-sm text-red-500">Failed to load map</div>
+        <div className="absolute inset-0 flex items-center justify-center text-sm text-bad">Failed to load map</div>
       )}
       <canvas ref={canvasRef} width={width} height={height} className="h-full w-full" />
     </div>
