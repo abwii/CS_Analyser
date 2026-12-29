@@ -86,6 +86,12 @@ func NewHandler(pool *pgxpool.Pool, redisClient *redis.Client) http.HandlerFunc 
 // Load reads the habits of a player over their latest matches, among the demos
 // the viewer can see. A season keeps its matches only.
 func Load(ctx context.Context, pool *pgxpool.Pool, steamID int64, filter, seasonID *int64) (Habits, error) {
+	// Before the query below: asking for a connection while holding another one
+	// blocks everything once all of them are in the same case.
+	data, err := matchdata.LoadPlayer(ctx, pool, matchdata.PlayerFilter{SteamID: steamID, Matches: maxMatches, Viewer: filter, SeasonID: seasonID})
+	if err != nil {
+		return Habits{}, err
+	}
 	rows, err := pool.Query(
 		ctx,
 		`WITH recent AS (
@@ -121,10 +127,6 @@ func Load(ctx context.Context, pool *pgxpool.Pool, steamID int64, filter, season
 		return Habits{}, err
 	}
 	defer rows.Close()
-	data, err := matchdata.LoadPlayer(ctx, pool, matchdata.PlayerFilter{SteamID: steamID, Matches: maxMatches, Viewer: filter, SeasonID: seasonID})
-	if err != nil {
-		return Habits{}, err
-	}
 	positions := map[string][]int{}
 	for i, round := range data.Rounds {
 		demoID := strconv.FormatInt(round.DemoID, 10)

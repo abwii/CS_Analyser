@@ -97,7 +97,7 @@ func replaceTeamTags(ctx context.Context, pool *pgxpool.Pool, viewer access.View
 			return err
 		}
 		for _, teamID := range tags {
-			role, err := access.TeamRole(ctx, pool, viewer, teamID)
+			role, err := access.TeamRole(ctx, tx, viewer, teamID)
 			if errors.Is(err, access.ErrNoAccess) || (err == nil && !role.CanManage()) {
 				return errTeamNotFound
 			}
