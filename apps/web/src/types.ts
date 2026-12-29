@@ -491,6 +491,17 @@ export interface PaginatedDemos {
   pageSize: number
 }
 
+/** A computer that can send demos by itself. */
+export interface UploadToken {
+  id: string
+  name: string
+  teamId: string
+  teamName: string
+  matchType: MatchType
+  createdAt: string
+  lastUsedAt: string | null
+}
+
 export interface UploadResult {
   bucket: string
   key: string

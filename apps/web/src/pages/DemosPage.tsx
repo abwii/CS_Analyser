@@ -8,6 +8,7 @@ import { DemoTeamsCell } from '../components/DemoTeamsCell'
 import { DemoUploader } from '../components/DemoUploader'
 import { ownTeam } from '../lib/firstSteps'
 import { canManage } from '../lib/teamRoles'
+import { FolderSenderPanel } from '../components/FolderSenderPanel'
 import { withAuth } from '../hoc/withAuth'
 import { MapPhoto } from '../components/MapPhoto'
 import { formatMapName } from '../lib/rounds'
@@ -143,6 +144,8 @@ function DemosPage() {
         </header>
 
         <DemoUploader teams={managedTeams} seasons={seasons} refreshKey={eventCount} onShowDemo={(demoId) => void showDemo(demoId)} />
+
+        {managedTeams.length > 0 && <FolderSenderPanel teams={managedTeams} />}
 
         {notice && <p className="text-sm text-body">{notice}</p>}
 

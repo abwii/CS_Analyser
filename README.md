@@ -50,6 +50,7 @@ flowchart LR
 * **Armes :** duels gagnés et perdus, kills et tirs à la tête d'un joueur par arme et par distance, comparés à ses coéquipiers et à ses matchs précédents. Rien n'est conclu sous 20 duels, et les duels perdus se revoient en un clic.
 * **Lecture d'attaque :** le replay s'arrête à 20 secondes, le joueur dit où finira l'attaque, puis regarde la suite. Une série de 10 rounds se fait en moins de 5 minutes, sur téléphone aussi, et le score se compare à celui de l'application.
 * **Praccs :** date, adversaire, carte et objectif. Chacun dit s'il vient en un clic, le programme se remplit depuis la séance proposée et les strats à revoir, et la démo du scrim dit ensuite quelles strats ont été jouées et si l'objectif a bougé.
+* **Envoi automatique :** un petit programme surveille un dossier de l'ordinateur et envoie chaque nouvelle démo à l'équipe choisie. Il se connecte avec un code qui ne permet que l'envoi, et que l'on révoque depuis la page des démos.
 * **Messages sur Discord :** le capitaine colle l'adresse d'un webhook sur la page de l'équipe et choisit ce qui est envoyé : le résumé d'un match traité, le rappel la veille d'un match, les notes à revoir le lundi. L'adresse n'est jamais réaffichée, et une panne de Discord ne bloque rien.
 * **Jeu collectif :** 5 contre 4 et 4 contre 5, trades (délai et distance entre coéquipiers), retakes, après-plant et clutchs par site, pistols et conversion, ecos, résultats par carte, côté et strat. La page de l'équipe en tire trois forces et trois faiblesses, comparées à ce que les équipes obtiennent d'habitude, avec leurs rounds.
 * **Entraînement :** courbe de chaque statistique match après match, officiels et entraînements à part, en disant si l'écart est réel ou si la chance peut l'expliquer. Un objectif par joueur ou par équipe, avec une échéance, se mesure sur les matchs joués depuis. Une séance prête à imprimer part des faiblesses de l'équipe, d'une habitude à changer par joueur et des débuts de round du prochain adversaire.
@@ -123,6 +124,16 @@ Le détail du découpage en tickets est suivi dans les [Issues](https://github.c
 ```
 docker compose -f docker-compose.prod.yml --env-file .env.production exec -T postgres pg_dump -U cs_analyser cs_analyser | gzip > sauvegarde.sql.gz
 ```
+
+## Envoi automatique des démos
+
+`folder-sender` surveille un dossier et envoie les démos qui y arrivent (`.dem`, `.dem.zst`, `.dem.gz`, `.dem.7z`, ou un `.zip` qui ne contient qu'une démo). Les autres fichiers du dossier ne sont jamais envoyés.
+
+1. Télécharger le programme depuis les [releases](https://github.com/abwii/CS_Analyser/releases), ou le construire : `cd apps/api && go build ./cmd/folder-sender`
+2. Créer un code de connexion sur la page des démos, dans « Send a folder automatically ».
+3. Lancer le programme, coller le code et donner le dossier. `folder-sender -setup` change ces réponses.
+
+Une coupure ou un redémarrage reprend l'envoi là où il s'était arrêté. Les programmes sont ajoutés à chaque release publiée par `.github/workflows/release.yml`.
 
 ## Documentation de l'API
 
