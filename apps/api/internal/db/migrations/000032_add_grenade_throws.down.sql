@@ -1,0 +1,10 @@
+ALTER TABLE demo_grenades
+    DROP COLUMN throw_style,
+    DROP COLUMN throw_strength,
+    DROP COLUMN crouched,
+    DROP COLUMN from_x,
+    DROP COLUMN from_y,
+    DROP COLUMN from_z,
+    DROP COLUMN steady,
+    DROP COLUMN pitch,
+    DROP COLUMN yaw;

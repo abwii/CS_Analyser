@@ -254,10 +254,16 @@ func steps(round *matchdata.Round, steamID int64, end float64) []Step {
 			grenade.Landed.Callout == "" || len(all) == maxSteps {
 			continue
 		}
-		all = append(all, Step{
+		step := Step{
 			Seconds: math.Round(grenade.Thrown.Seconds), Kind: grenade.Kind, Place: grenade.Landed.Callout,
-			From: point(grenade.Thrown.Point), To: point(grenade.Landed.Point),
-		})
+			From: point(grenade.Thrown.Point), To: point(grenade.Landed.Point), Throw: grenade.Throw,
+		}
+		if grenade.Throw != nil {
+			// Not rounded: a few units are enough to miss.
+			from := Point(grenade.From)
+			step.From = &from
+		}
+		all = append(all, step)
 	}
 	sortSteps(all)
 	return all

@@ -13,5 +13,6 @@ pub mod spatial;
 pub mod stats;
 pub mod storage;
 pub mod summary;
+pub mod throws;
 pub mod uploads;
 pub mod validation;

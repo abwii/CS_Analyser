@@ -197,8 +197,10 @@ async fn insert_grenades(conn: &mut PgConnection, demo_id: i64, grenades: &[Gren
         let mut query = sqlx::query(
             "INSERT INTO demo_grenades (demo_id, number, round, kind, steamid, team, damage,
                  thrown_seconds, thrown_x, thrown_y, thrown_z, thrown_callout,
-                 landed_seconds, landed_x, landed_y, landed_z, landed_callout)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)",
+                 landed_seconds, landed_x, landed_y, landed_z, landed_callout,
+                 throw_style, throw_strength, crouched, from_x, from_y, from_z, steady, pitch, yaw)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22,
+                 $23, $24, $25, $26)",
         )
         .bind(demo_id)
         .bind(number)
@@ -216,7 +218,19 @@ async fn insert_grenades(conn: &mut PgConnection, demo_id: i64, grenades: &[Gren
                 .bind(spot.map(|spot| spot.position.z))
                 .bind(spot.and_then(|spot| spot.callout.as_deref()));
         }
-        query.execute(&mut *conn).await?;
+        let throw = grenade.throw.as_ref();
+        query
+            .bind(throw.map(|throw| throw.style.name()))
+            .bind(throw.and_then(|throw| throw.strength).map(|strength| strength.name()))
+            .bind(throw.map(|throw| throw.crouched))
+            .bind(throw.map(|throw| throw.from.x))
+            .bind(throw.map(|throw| throw.from.y))
+            .bind(throw.map(|throw| throw.from.z))
+            .bind(throw.map(|throw| throw.steady))
+            .bind(throw.map(|throw| throw.pitch))
+            .bind(throw.map(|throw| throw.yaw))
+            .execute(&mut *conn)
+            .await?;
 
         for blind in &grenade.blinds {
             sqlx::query(

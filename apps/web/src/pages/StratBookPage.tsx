@@ -139,6 +139,9 @@ function StratBookPage() {
             <Link to={`/teams/${teamId}/openings/${mapName}`} className="text-sm text-body underline">
               Openings
             </Link>
+            <Link to={`/teams/${teamId}/grenades/${mapName}`} className="text-sm text-body underline">
+              Grenades
+            </Link>
             {!team.ownerTeamId && strats.length > 0 && (
               <Link to={`/teams/${teamId}/strats/sheet?map=${mapName}`} className="text-sm text-body underline">
                 Sheet of each player

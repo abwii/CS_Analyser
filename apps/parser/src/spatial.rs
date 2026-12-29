@@ -10,11 +10,25 @@ pub const SAMPLE_INTERVAL_TICKS: i32 = 2 * TICK_RATE;
 
 pub const TICK_RATE: i32 = 64;
 
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct Vec3 {
     pub x: f64,
     pub y: f64,
     pub z: f64,
+}
+
+impl Vec3 {
+    pub fn minus(&self, other: &Vec3) -> Vec3 {
+        Vec3 { x: self.x - other.x, y: self.y - other.y, z: self.z - other.z }
+    }
+
+    pub fn times(&self, factor: f64) -> Vec3 {
+        Vec3 { x: self.x * factor, y: self.y * factor, z: self.z * factor }
+    }
+
+    pub fn length(&self) -> f64 {
+        (self.x * self.x + self.y * self.y + self.z * self.z).sqrt()
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

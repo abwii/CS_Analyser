@@ -717,6 +717,67 @@ export interface StratStep {
   place: string
   from?: GamePoint
   to?: GamePoint
+  /** How to throw it from there, when the demo or the grenade book says it. */
+  throw?: ThrowInfo
+}
+
+export interface ThrowInfo {
+  style: 'stand' | 'run' | 'jump' | 'run_jump'
+  /** Left button, both, or the right one. Empty when unknown. */
+  strength: '' | 'full' | 'medium' | 'light'
+  crouched: boolean
+  /** The player stood still where it starts, so it can be done again. */
+  steady: boolean
+  pitch: number
+  yaw: number
+}
+
+/** One way to throw a grenade. */
+export interface GrenadeLineup extends ThrowInfo {
+  kind: GrenadeKind
+  from: Point3D
+  fromCallout: string
+  landed: Point3D
+  landedCallout: string
+}
+
+/** A lineup of the demos, with everyone who threw it. */
+export interface FoundLineup extends GrenadeLineup {
+  /** The throw it is read from. */
+  demoId: string
+  number: number
+  side: Side
+  count: number
+  players: { playerId: string; count: number }[]
+  /** When it is usually thrown. */
+  seconds: number
+  /** The latest rounds with it. */
+  examples: { demoId: string; round: number; side: Side; playedAt: string; seconds: number; playerId: string }[]
+}
+
+export interface GrenadeTarget {
+  kind: GrenadeKind
+  callout: string
+  at: Point3D
+  count: number
+  lineups: FoundLineup[]
+}
+
+export interface GrenadeLibrary extends Pick<DemoReplay, 'map'> {
+  matches: number
+  /** Matches processed before throws were recorded. */
+  outdated: number
+  names: Record<string, string>
+  targets: GrenadeTarget[]
+}
+
+/** A grenade a team chose to know. */
+export interface SavedGrenade extends GrenadeLineup {
+  id: string
+  mapName: string
+  side: Side
+  name: string
+  note: string
 }
 
 export interface StratRole {

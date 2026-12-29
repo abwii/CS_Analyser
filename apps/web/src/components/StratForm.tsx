@@ -53,7 +53,7 @@ function StepRow({ step, listId, onChange, onRemove }: {
       <select
         aria-label="What to do"
         value={step.kind}
-        onChange={(event) => onChange({ ...step, kind: event.target.value as StratStepKind, from: undefined, to: undefined })}
+        onChange={(event) => onChange({ ...step, kind: event.target.value as StratStepKind, from: undefined, to: undefined, throw: undefined })}
         className={INPUT}
       >
         {Object.entries(STEP_LABELS).map(([value, label]) => (
@@ -68,8 +68,8 @@ function StepRow({ step, listId, onChange, onRemove }: {
         list={listId}
         maxLength={64}
         value={step.place}
-        // The exact points came with the place.
-        onChange={(event) => onChange({ ...step, place: event.target.value, from: undefined, to: undefined })}
+        // The exact points and the throw came with the place.
+        onChange={(event) => onChange({ ...step, place: event.target.value, from: undefined, to: undefined, throw: undefined })}
         className={`${INPUT} min-w-0 flex-1`}
       />
       <button type="button" onClick={onRemove} aria-label="Remove this step" className="px-1 text-xs text-bad underline">
