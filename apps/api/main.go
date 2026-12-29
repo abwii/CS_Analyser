@@ -175,6 +175,7 @@ func main() {
 	mux.Handle("POST /teams/{id}/strats/group", guard.ManageTeam(strats.NewGroupHandler(pool)))
 	mux.Handle("GET /teams/{id}/strats/accuracy", demosRateLimiter.Middleware(guard.ReadTeam(strats.NewAccuracyHandler(pool))))
 	mux.Handle("PUT /teams/{id}/round-strats", guard.ManageTeam(strats.NewConfirmHandler(pool)))
+	mux.Handle("GET /teams/{id}/strats/{stratId}/practice", demosRateLimiter.Middleware(guard.ReadTeam(strats.NewPracticeHandler(pool))))
 	mux.Handle("PUT /teams/{id}/strats/{stratId}", guard.ManageTeam(strats.NewUpdateHandler(pool)))
 	mux.Handle("DELETE /teams/{id}/strats/{stratId}", guard.ManageTeam(strats.NewDeleteHandler(pool)))
 	mux.Handle("GET /teams/{id}/seasons", guard.ReadTeam(seasons.NewListHandler(pool)))

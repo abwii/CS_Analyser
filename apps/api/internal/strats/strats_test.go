@@ -225,6 +225,20 @@ func TestBook(t *testing.T) {
 		t.Errorf("a demo out of reach must not be kept as the source: %+v", strats)
 	}
 
+	if _, err := pool.Exec(context.Background(), `INSERT INTO player_positions (demo_id, steamid, round, tick, team, x, y, z, round_seconds, callout) VALUES
+		(1, 999, 90, 1, 'defense', 0, 0, 0, 1, 'BombsiteA'), (1, 999, 90, 2, 'defense', 90, 0, 0, 2, 'BombsiteA'), (1, 999, 90, 3, 'defense', 300, 0, 0, 3, 'BombsiteA'),
+		(1, 999, 90, 4, 'attack', 130, 0, 0, 4, 'BombsiteA')`); err != nil {
+		t.Fatal(err)
+	}
+	spots, err := loadSpots(access.WithViewer(context.Background(), access.Viewer{Admin: true}), pool, Strat{MapName: "de_nuke", Side: "ct", Roles: []Role{{Zone: "BombsiteA"}, {}}})
+	if err != nil || len(spots) != 1 || spots["BombsiteA"] != (Point{90, 0, 0}) {
+		t.Errorf("a place is where a player of the side stood, the closest to the middle: %+v, %v", spots, err)
+	}
+	practiceOf := func(team, strat string) int { return send(pool, NewPracticeHandler(pool), team, strat, "", "").Code }
+	if own, other := practiceOf("2", theirs[0].ID), practiceOf("1", theirs[0].ID); own != http.StatusOK || other != http.StatusNotFound {
+		t.Errorf("a strat is only written for its own team, got %d and %d", own, other)
+	}
+
 	update := `{"mapName": "de_nuke", "side": "t", "type": "fake", "buy": "force", "name": "Fake"}`
 	if response := send(pool, NewUpdateHandler(pool), "1", theirs[0].ID, "", update); response.Code != http.StatusNotFound {
 		t.Errorf("a strat only changes through its own team, got %d", response.Code)

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { addClassicStrats, deleteStrat, fetchStratAccuracy, fetchStratBook } from '../api/strats'
 import { fetchTeamMembers, fetchTeams } from '../api/teams'
+import { PracticeExport } from '../components/PracticeExport'
 import { StratSteps } from '../components/StratSteps'
 import { withAuth } from '../hoc/withAuth'
 import { replayPath } from '../lib/replay'
@@ -12,7 +13,8 @@ import { describeStrat } from '../lib/strats'
 import { canManage } from '../lib/teamRoles'
 import type { Side, Strat, StratBook, Team } from '../types'
 
-function StratCard({ strat, names, actions }: { strat: Strat; names: Record<string, string>; actions?: React.ReactNode }) {
+function StratCard({ strat, teamId, names, actions }: { strat: Strat; teamId: string; names: Record<string, string>; actions?: React.ReactNode }) {
+  const [practising, setPractising] = useState(false)
   return (
     <details className="card text-sm">
       <summary className="cursor-pointer px-4 py-3">
@@ -44,8 +46,14 @@ function StratCard({ strat, names, actions }: { strat: Strat; names: Record<stri
               Watch the round it comes from
             </Link>
           )}
+          {strat.roles.length > 0 && (
+            <button type="button" aria-expanded={practising} onClick={() => setPractising(!practising)} className="underline">
+              Repeat it on a server
+            </button>
+          )}
           {actions}
         </div>
+        {practising && <PracticeExport teamId={teamId} strat={strat} />}
       </div>
     </details>
   )
@@ -205,6 +213,7 @@ function StratBookPage() {
                   <StratCard
                     key={strat.id}
                     strat={strat}
+                    teamId={teamId}
                     names={names}
                     actions={
                       manages && (

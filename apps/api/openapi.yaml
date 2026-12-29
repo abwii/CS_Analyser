@@ -730,6 +730,28 @@ paths:
         "404":
           description: Team or grenade not found.
 
+  /teams/{id}/strats/{stratId}/practice:
+    get:
+      tags: [teams]
+      operationId: getStratPractice
+      summary: Configuration file to repeat a strat on a local server
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+        - name: stratId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: The file, with the commands and the keys it gives.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Practice" }
+        "401":
+          description: Missing or invalid bearer token.
+        "404":
+          description: Team or strat not found, or not one of the viewer.
+
   /teams/{id}/strats/group:
     post:
       tags: [teams]
@@ -2991,6 +3013,35 @@ components:
                       required: [demoId, number, side, count, players, seconds, examples]
             required: [kind, callout, at, count, lineups]
       required: [map, matches, outdated, names, targets]
+
+    Practice:
+      type: object
+      properties:
+        command: { type: string, description: Loads the file from the console. }
+        fileName: { type: string }
+        file: { type: string }
+        placeKey: { type: string }
+        rethrowKey: { type: string }
+        roles:
+          type: array
+          items:
+            type: object
+            properties:
+              command: { type: string, description: Gives the keys to the player. }
+              name: { type: string }
+              place: { type: string, description: Empty when no demo shows where it is. }
+              grenades:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    key: { type: string, description: Empty when nobody knows where to throw it from. }
+                    kind: { type: string, enum: [smoke, flash, he, molotov] }
+                    place: { type: string }
+                    how: { type: string }
+                  required: [key, kind, place, how]
+            required: [command, name, place, grenades]
+      required: [command, fileName, file, placeKey, rethrowKey, roles]
 
     DuelReport:
       type: object
