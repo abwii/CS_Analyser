@@ -175,7 +175,7 @@ export function ReviewNotes({ demoId, teams, notes, instant, draft, onDraft, too
                   <button type="button" onClick={() => onOpen(note)} className="whitespace-nowrap tabular-nums text-ink underline">
                     R{note.round} {formatClock(note.seconds)}
                   </button>
-                  <span className="mr-auto truncate text-muted">{note.playerName || 'Whole team'}</span>
+                  <span className="mr-auto min-w-0 truncate text-muted">{note.playerName || 'Whole team'}</span>
                   <NoteStatus note={note} onChange={onChange} />
                   {note.canDelete && (
                     <button
@@ -188,7 +188,7 @@ export function ReviewNotes({ demoId, teams, notes, instant, draft, onDraft, too
                     </button>
                   )}
                 </div>
-                <p className="whitespace-pre-line text-body">{note.text}</p>
+                <p className="whitespace-pre-line text-body wrap-anywhere">{note.text}</p>
               </li>
             ))}
         </ul>

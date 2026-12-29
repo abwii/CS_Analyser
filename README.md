@@ -111,6 +111,13 @@ Le détail du découpage en tickets est suivi dans les [Issues](https://github.c
 6. Lancer le worker Rust : `cd apps/parser && cargo run --release`
 7. Lancer le frontend : `cd apps/web && npm install && npm run dev`
 
+## Tests
+
+* **Parser :** `cargo test` dans `apps/parser`.
+* **API :** `go test ./...` dans `apps/api`. Les tests qui demandent une base ne tournent que si `TEST_DATABASE_URL` est définie.
+* **Site :** `npm run test --workspace web`.
+* **Dans un vrai navigateur :** `npm run test:browser --workspace web`, avec Go, Chrome et les conteneurs de `docker compose up -d`. Les tests créent leur propre base (`cs_analyser_e2e`), des équipes et des matchs inventés, puis mesurent chaque page sur un écran de téléphone et sur un ordinateur. Une page ajoutée au site doit être ajoutée à la liste de `e2e/pages.browser.ts`.
+
 ## Déploiement en production
 
 `docker-compose.prod.yml` fait tourner toute la plateforme sur une seule machine : site et API derrière Caddy (HTTPS automatique), worker, PostgreSQL, Redis, file de messages et stockage des démos. Seuls les ports 80 et 443 sont exposés.
