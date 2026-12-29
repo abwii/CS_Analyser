@@ -177,8 +177,8 @@ function DemosPage() {
 
           {!error &&
             groups.map((group) => (
-              <div key={group.mapName} className="border-b border-slate-100 last:border-0">
-                <div className="flex items-center gap-3 bg-slate-50 px-4 py-2 text-sm font-medium text-slate-700">
+              <div key={group.mapName} className="overflow-x-auto border-b border-slate-100 last:border-0">
+                <div className="sticky left-0 flex items-center gap-3 bg-slate-50 px-4 py-2 text-sm font-medium text-slate-700">
                   <MapPhoto mapName={group.mapName} className="h-8 w-14 rounded" />
                   {group.mapName} ({group.demos.length})
                 </div>

@@ -168,7 +168,7 @@ function TeamDossierPage() {
             , or reprocess the demos added before rounds were recorded.
           </p>
         ) : (
-          <div className="grid gap-4 lg:grid-cols-2 print:grid-cols-2 print:gap-1.5">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 print:grid-cols-2 print:gap-1.5">
             <div className="lg:col-span-2 print:col-span-2">
               <Section title="Attacking (T)" note="Entry: several players on the site. Times count from the end of the freeze time.">
                 <Table columns={['Buy', 'Site', 'Chosen', 'Won', 'Entry', 'Plant']}>

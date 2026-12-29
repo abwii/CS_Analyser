@@ -185,7 +185,7 @@ export function MapsCrud() {
       <ul>
         {maps.map((map) => (
           <li key={map.id} className="border-b border-slate-100 last:border-0">
-            <div className="flex items-center justify-between gap-3 px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
               {editing?.id === map.id ? (
                 <>
                   <div className="flex flex-1 items-center gap-3">

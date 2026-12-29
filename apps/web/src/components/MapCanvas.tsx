@@ -91,7 +91,9 @@ export function MapCanvas({
   }, [image, points, bounds, width, height, pointColor, pointRadius, heatmap])
 
   return (
-    <div className="relative overflow-hidden rounded-lg border border-slate-200 bg-slate-900" style={{ width, height }}>
+    <div className="relative w-full overflow-hidden rounded-lg border border-slate-200 bg-slate-900"
+      style={{ maxWidth: width, aspectRatio: `${width} / ${height}` }}
+    >
       {!image && !imageError && mapImageUrl && (
         <div className="absolute inset-0 flex items-center justify-center text-sm text-slate-400">Loading map</div>
       )}
