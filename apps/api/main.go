@@ -23,6 +23,7 @@ import (
 	"github.com/wbach/cs-analyser/apps/api/internal/config"
 	"github.com/wbach/cs-analyser/apps/api/internal/db"
 	"github.com/wbach/cs-analyser/apps/api/internal/demos"
+	"github.com/wbach/cs-analyser/apps/api/internal/discord"
 	"github.com/wbach/cs-analyser/apps/api/internal/duels"
 	"github.com/wbach/cs-analyser/apps/api/internal/faceit"
 	"github.com/wbach/cs-analyser/apps/api/internal/grenades"
@@ -97,7 +98,12 @@ func main() {
 	demosRateLimiter := auth.NewRateLimiter(5, 20, cfg.TrustProxy)
 	loginRateLimiter := auth.NewRateLimiter(1, 5, cfg.TrustProxy)
 	challengeRateLimiter := auth.NewRateLimiter(0.1, 5, cfg.TrustProxy)
+	discordRateLimiter := auth.NewRateLimiter(0.1, 5, cfg.TrustProxy)
 	guard := access.Guard{Pool: pool}
+	discordHandler := discord.NewHandler(pool)
+	discordCtx, stopDiscord := context.WithCancel(ctx)
+	defer stopDiscord()
+	go discord.NewWorker(pool, cfg.WebBaseURL).Run(discordCtx)
 	vetoManager := veto.NewManager()
 	faceitClient := faceit.NewClient(cfg.FaceitAPIKey)
 	steamVerifier := steamauth.NewVerifier(http.DefaultClient)
@@ -210,6 +216,10 @@ func main() {
 	mux.Handle("POST /teams/{id}/notes", demosRateLimiter.Middleware(guard.ReadTeam(review.NewCreateHandler(pool))))
 	mux.Handle("PUT /teams/{id}/notes/{noteId}/status", guard.ReadTeam(review.NewStatusHandler(pool)))
 	mux.Handle("DELETE /teams/{id}/notes/{noteId}", guard.ReadTeam(review.NewDeleteHandler(pool)))
+	mux.Handle("GET /teams/{id}/discord", guard.SignedIn(discordHandler.Captain(discordHandler.Get)))
+	mux.Handle("PUT /teams/{id}/discord", guard.SignedIn(discordHandler.Captain(discordHandler.Save)))
+	mux.Handle("DELETE /teams/{id}/discord", guard.SignedIn(discordHandler.Captain(discordHandler.Delete)))
+	mux.Handle("POST /teams/{id}/discord/test", discordRateLimiter.Middleware(guard.SignedIn(discordHandler.Captain(discordHandler.Test))))
 	mux.HandleFunc("GET /maps/{id}/image", admin.NewMapImageHandler(pool, s3Client, cfg.Bucket))
 	mux.HandleFunc("GET /maps/{name}/images/{kind}", mapimages.NewImageHandler(pool, s3Client, cfg.Bucket))
 	mux.Handle("/admin/", auth.RequireAuth(cfg.JWTSecret, auth.ScopeAdmin)(adminMux))

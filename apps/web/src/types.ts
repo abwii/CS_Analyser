@@ -1228,3 +1228,13 @@ export interface RoundReplayFile {
     position: [number, number, number] | null
   }[]
 }
+
+/** The messages a team gets on Discord. The address of the webhook is never sent back. */
+export interface DiscordSettings {
+  configured: boolean
+  /** Discord no longer accepts the webhook. */
+  refused: boolean
+  demos: boolean
+  matches: boolean
+  notes: boolean
+}
