@@ -4,6 +4,7 @@ import { PageError, PageLoading } from '../components/PageState'
 import { fetchPlayerProfile } from '../api/players'
 import { RadarChart } from '../components/RadarChart'
 import type { RadarPlayerData } from '../types'
+import { tr } from '../lib/i18n'
 
 export function ComparisonPage() {
   const { playerAId, playerBId } = useParams<{ playerAId: string; playerBId: string }>()
@@ -27,7 +28,7 @@ export function ComparisonPage() {
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'failed to load comparison')
+          setError(err instanceof Error ? err.message : tr('failed to load comparison'))
         }
       })
 
@@ -37,7 +38,7 @@ export function ComparisonPage() {
   }, [playerAId, playerBId])
 
   if (!playerAId || !playerBId) {
-    return <PageError message="Missing player ids" />
+    return <PageError message={tr('Missing player ids')} />
   }
 
   if (error) {
@@ -45,7 +46,7 @@ export function ComparisonPage() {
   }
 
   if (!playerA || !playerB) {
-    return <PageLoading label="Loading comparison" />
+    return <PageLoading label={tr('Loading comparison')} />
   }
 
   return (
@@ -53,7 +54,7 @@ export function ComparisonPage() {
       <div className="mx-auto max-w-2xl space-y-6">
         <header>
           <h1>
-            {playerA.playerName} vs {playerB.playerName}
+            {tr('{teamA} vs {teamB}', { teamA: playerA.playerName, teamB: playerB.playerName })}
           </h1>
         </header>
         <RadarChart playerA={playerA} playerB={playerB} />

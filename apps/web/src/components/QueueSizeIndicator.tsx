@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { fetchQueueSize } from '../api/queue'
+import { tr } from '../lib/i18n'
 
 const REFRESH_INTERVAL_MS = 10000
 const WARNING_THRESHOLD = 50
@@ -38,7 +39,7 @@ export function QueueSizeIndicator() {
         })
         .catch((err: unknown) => {
           if (!cancelled) {
-            setError(err instanceof Error ? err.message : 'failed to load queue size')
+            setError(err instanceof Error ? err.message : tr('failed to load queue size'))
           }
         })
     }
@@ -57,7 +58,7 @@ export function QueueSizeIndicator() {
   }
 
   if (size === null) {
-    return <span className="text-sm text-muted">Loading queue size</span>
+    return <span className="text-sm text-muted">{tr('Loading queue size')}</span>
   }
 
   const level = levelForSize(size)
@@ -65,7 +66,7 @@ export function QueueSizeIndicator() {
   return (
     <div className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1.5">
       <span className={`h-2.5 w-2.5 rounded-full ${LEVEL_STYLES[level]}`} />
-      <span className="text-sm text-body">SQS queue</span>
+      <span className="text-sm text-body">{tr('SQS queue')}</span>
       <span className="text-sm font-semibold text-ink">{size}</span>
     </div>
   )

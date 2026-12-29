@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { tr } from '../lib/i18n'
 
 /** A whole page that waits for its data. */
 export function PageLoading({ label }: { label: string }) {
@@ -19,14 +20,14 @@ export function PageError({ message }: { message: string }) {
   return (
     <div role="alert" className="mx-auto max-w-xl p-8">
       <div className="card space-y-3 p-6 text-sm">
-        <h1>This page could not be shown</h1>
+        <h1>{tr('This page could not be shown')}</h1>
         <p className="text-bad">{message}</p>
         <p className="flex flex-wrap gap-2">
           <button type="button" onClick={() => window.location.reload()} className="btn btn-primary">
-            Try again
+            {tr('Try again')}
           </button>
           <Link to="/" className="btn">
-            Back to home
+            {tr('Back to home')}
           </Link>
         </p>
       </div>

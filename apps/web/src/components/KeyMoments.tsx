@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { describeMoment, MOMENT_LABELS } from '../lib/review'
 import { formatClock } from '../lib/rounds'
 import type { KeyMoment, KeyMomentKind } from '../types'
+import { tr } from '../lib/i18n'
 
 interface KeyMomentsProps {
   moments: KeyMoment[]
@@ -22,14 +23,14 @@ export function KeyMoments({ moments, round, names, onOpen, onNote }: KeyMoments
   return (
     <section className="card text-sm">
       <header className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2">
-        <h2 className="mr-auto font-medium text-ink">Key moments</h2>
+        <h2 className="mr-auto font-medium text-ink">{tr('Key moments')}</h2>
         <select
-          aria-label="Kind of moment"
+          aria-label={tr('Kind of moment')}
           value={kind}
           onChange={(event) => setKind(event.target.value as KeyMomentKind | '')}
           className="field field-sm"
         >
-          <option value="">All kinds</option>
+          <option value="">{tr('All kinds')}</option>
           {Object.entries(MOMENT_LABELS).map(([value, label]) => (
             <option key={value} value={value}>
               {label}
@@ -38,11 +39,11 @@ export function KeyMoments({ moments, round, names, onOpen, onNote }: KeyMoments
         </select>
         <label className="flex items-center gap-1 text-xs text-body">
           <input type="checkbox" checked={wholeMatch} onChange={(event) => setWholeMatch(event.target.checked)} />
-          Whole match
+          {tr('Whole match')}
         </label>
       </header>
       {shown.length === 0 ? (
-        <p className="px-3 py-3 text-xs text-muted">Nothing stands out {wholeMatch ? 'in this match' : 'in this round'}.</p>
+        <p className="px-3 py-3 text-xs text-muted">{tr(wholeMatch ? 'Nothing stands out in this match.' : 'Nothing stands out in this round.')}</p>
       ) : (
         <ul className="max-h-64 divide-y divide-line overflow-y-auto">
           {shown.map((moment, index) => (
@@ -56,7 +57,7 @@ export function KeyMoments({ moments, round, names, onOpen, onNote }: KeyMoments
               </button>
               {onNote && (
                 <button type="button" onClick={() => onNote(moment)} className="text-xs text-muted underline hover:text-ink">
-                  Note
+                  {tr('Note')}
                 </button>
               )}
             </li>

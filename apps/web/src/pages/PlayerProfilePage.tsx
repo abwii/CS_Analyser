@@ -14,6 +14,7 @@ import { WeaponsPanel } from '../components/WeaponsPanel'
 import { PositionsPanel } from '../components/PositionsPanel'
 import { getSessionToken, getSteamId } from '../lib/auth'
 import type { PlayerProfile } from '../types'
+import { tr } from '../lib/i18n'
 
 export function PlayerProfilePage() {
   const { playerId } = useParams<{ playerId: string }>()
@@ -37,7 +38,7 @@ export function PlayerProfilePage() {
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'failed to load player profile')
+          setError(err instanceof Error ? err.message : tr('failed to load player profile'))
         }
       })
 
@@ -47,7 +48,7 @@ export function PlayerProfilePage() {
   }, [playerId])
 
   if (!playerId) {
-    return <PageError message="Missing player id" />
+    return <PageError message={tr('Missing player id')} />
   }
 
   if (error) {
@@ -56,9 +57,9 @@ export function PlayerProfilePage() {
         <p className="text-sm text-body">
           {own ? (
             <>
-              No demo you played in has been added yet. Your profile fills in from the first one.{' '}
+              {tr('No demo you played in has been added yet. Your profile fills in from the first one.')}
               <Link to="/" className="underline">
-                See the first steps
+                {tr('See the first steps')}
               </Link>
               .
             </>
@@ -73,7 +74,7 @@ export function PlayerProfilePage() {
   }
 
   if (!profile) {
-    return <PageLoading label="Loading player profile" />
+    return <PageLoading label={tr('Loading player profile')} />
   }
 
   return (
@@ -83,7 +84,7 @@ export function PlayerProfilePage() {
           <h1>{profile.playerName}</h1>
           {getSessionToken() && (
             <PlayerSearch
-              placeholder="Compare with a player"
+              placeholder={tr('Compare with a player')}
               onSelect={(otherId) => navigate(`/compare/${profile.playerId}/${otherId}`)}
             />
           )}

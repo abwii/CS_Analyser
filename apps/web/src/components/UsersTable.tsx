@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createUser, deleteUser, fetchUsers, updateUser } from '../api/users'
 import type { User } from '../types'
+import { getLocale, tr } from '../lib/i18n'
 
 const PAGE_SIZE = 10
 
@@ -33,7 +34,7 @@ export function UsersTable() {
         setUsers(data.users)
         setTotal(data.total)
       })
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : 'failed to load users'))
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : tr('failed to load users')))
       .finally(() => setLoading(false))
   }, [page])
 
@@ -55,7 +56,7 @@ export function UsersTable() {
         setNewPassword('')
         loadUsers()
       })
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : 'failed to create user'))
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : tr('failed to create user')))
   }
 
   function startEdit(user: User) {
@@ -72,16 +73,16 @@ export function UsersTable() {
         setEditing(null)
         loadUsers()
       })
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : 'failed to update user'))
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : tr('failed to update user')))
   }
 
   function handleDelete(id: string) {
-    if (!window.confirm('Delete this admin account')) {
+    if (!window.confirm(tr('Delete this admin account'))) {
       return
     }
     deleteUser(id)
       .then(loadUsers)
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : 'failed to delete user'))
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : tr('failed to delete user')))
   }
 
   return (
@@ -89,7 +90,7 @@ export function UsersTable() {
       <form onSubmit={handleCreate} className="flex flex-wrap items-end gap-3 border-b border-line p-4">
         <div className="flex flex-col">
           <label htmlFor="new-user-email" className="text-xs font-medium text-muted">
-            Email
+            {tr('Email')}
           </label>
           <input
             id="new-user-email"
@@ -102,7 +103,7 @@ export function UsersTable() {
         </div>
         <div className="flex flex-col">
           <label htmlFor="new-user-role" className="text-xs font-medium text-muted">
-            Role
+            {tr('Role')}
           </label>
           <input
             id="new-user-role"
@@ -115,7 +116,7 @@ export function UsersTable() {
         </div>
         <div className="flex flex-col">
           <label htmlFor="new-user-password" className="text-xs font-medium text-muted">
-            Password
+            {tr('Password')}
           </label>
           <input
             id="new-user-password"
@@ -130,7 +131,7 @@ export function UsersTable() {
           className="btn btn-primary"
           disabled={!newEmail.trim() || !newRole.trim() || !newPassword}
         >
-          Add user
+          {tr('Add user')}
         </button>
       </form>
 
@@ -138,9 +139,9 @@ export function UsersTable() {
         <table className="w-full text-left text-sm">
           <thead className="border-b border-line text-muted">
             <tr>
-              <th className="px-4 py-3 font-medium">Email</th>
-              <th className="px-4 py-3 font-medium">Role</th>
-              <th className="px-4 py-3 font-medium">Created</th>
+              <th className="px-4 py-3 font-medium">{tr('Email')}</th>
+              <th className="px-4 py-3 font-medium">{tr('Role')}</th>
+              <th className="px-4 py-3 font-medium">{tr('Created')}</th>
               <th className="px-4 py-3 font-medium" />
             </tr>
           </thead>
@@ -169,7 +170,7 @@ export function UsersTable() {
                       type="password"
                       value={editing.password}
                       onChange={(event) => setEditing({ ...editing, password: event.target.value })}
-                      placeholder="Leave blank to keep current password"
+                      placeholder={tr('Leave blank to keep current password')}
                       className="w-full field"
                     />
                   </td>
@@ -180,14 +181,14 @@ export function UsersTable() {
                         onClick={handleSaveEdit}
                         className="btn btn-primary"
                       >
-                        Save
+                        {tr('Save')}
                       </button>
                       <button
                         type="button"
                         onClick={() => setEditing(null)}
                         className="btn"
                       >
-                        Cancel
+                        {tr('Cancel')}
                       </button>
                     </div>
                   </td>
@@ -196,7 +197,7 @@ export function UsersTable() {
                 <tr key={user.id} className="border-b border-line last:border-0">
                   <td className="px-4 py-3 text-ink">{user.email}</td>
                   <td className="px-4 py-3 text-body">{user.role}</td>
-                  <td className="px-4 py-3 text-body">{new Date(user.createdAt).toLocaleDateString()}</td>
+                  <td className="px-4 py-3 text-body">{new Date(user.createdAt).toLocaleDateString(getLocale())}</td>
                   <td className="px-4 py-3">
                     <div className="flex gap-2">
                       <button
@@ -204,14 +205,14 @@ export function UsersTable() {
                         onClick={() => startEdit(user)}
                         className="btn"
                       >
-                        Edit
+                        {tr('Edit')}
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDelete(user.id)}
                         className="btn btn-danger"
                       >
-                        Delete
+                        {tr('Delete')}
                       </button>
                     </div>
                   </td>
@@ -221,7 +222,7 @@ export function UsersTable() {
             {!loading && users.length === 0 && (
               <tr>
                 <td className="px-4 py-6 text-center text-muted" colSpan={4}>
-                  No users found
+                  {tr('No users found')}
                 </td>
               </tr>
             )}
@@ -229,12 +230,12 @@ export function UsersTable() {
         </table>
       </div>
 
-      {loading && <p className="px-4 py-3 text-sm text-muted">Loading</p>}
+      {loading && <p className="px-4 py-3 text-sm text-muted">{tr('Loading')}</p>}
       {error && <p className="px-4 py-3 text-sm text-bad">{error}</p>}
 
       <div className="flex items-center justify-between border-t border-line px-4 py-3">
         <span className="text-sm text-muted">
-          Page {page} of {totalPages}
+          {tr('Page {page} of {totalPages}', { page, totalPages })}
         </span>
         <div className="flex gap-2">
           <button
@@ -243,7 +244,7 @@ export function UsersTable() {
             disabled={page <= 1}
             onClick={() => setPage((current) => current - 1)}
           >
-            Previous
+            {tr('Previous')}
           </button>
           <button
             type="button"
@@ -251,7 +252,7 @@ export function UsersTable() {
             disabled={page >= totalPages}
             onClick={() => setPage((current) => current + 1)}
           >
-            Next
+            {tr('Next')}
           </button>
         </div>
       </div>

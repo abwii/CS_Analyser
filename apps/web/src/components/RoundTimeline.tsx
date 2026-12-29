@@ -6,6 +6,7 @@ import { overlayPath } from '../lib/overlay'
 import { replayPath } from '../lib/replay'
 import { BUY_LABELS } from '../lib/rounds'
 import type { Buy, DemoRound, MatchReport } from '../types'
+import { tr } from '../lib/i18n'
 
 const COLUMN = 34
 const HALF_GAP = 12
@@ -15,10 +16,10 @@ const TOP = 8
 const TEAM_COLORS: Record<number, string> = { 2: 'var(--color-team-one)', 3: 'var(--color-team-two)' }
 
 const ENDS: Record<RoundEnd, { label: string; path: string }> = {
-  elimination: { label: 'Everyone killed', path: 'M8 1.5v4M8 10.5v4M1.5 8h4M10.5 8h4M8 3.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9' },
-  exploded: { label: 'Bomb exploded', path: 'M8 1l1.6 4L14 3.6 11.5 7.4 15 9.6l-4.2.4.6 4.4L8 11.6 4.6 14.4l.6-4.4L1 9.6l3.5-2.2L2 3.6 6.4 5z' },
-  defused: { label: 'Bomb defused', path: 'M2.5 8.5l3.8 4L13.5 4' },
-  time: { label: 'Time ran out', path: 'M8 2a6 6 0 1 1 0 12A6 6 0 0 1 8 2M8 4.8V8l2.4 1.6' },
+  elimination: { label: tr('Everyone killed'), path: 'M8 1.5v4M8 10.5v4M1.5 8h4M10.5 8h4M8 3.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9' },
+  exploded: { label: tr('Bomb exploded'), path: 'M8 1l1.6 4L14 3.6 11.5 7.4 15 9.6l-4.2.4.6 4.4L8 11.6 4.6 14.4l.6-4.4L1 9.6l3.5-2.2L2 3.6 6.4 5z' },
+  defused: { label: tr('Bomb defused'), path: 'M2.5 8.5l3.8 4L13.5 4' },
+  time: { label: tr('Time ran out'), path: 'M8 2a6 6 0 1 1 0 12A6 6 0 0 1 8 2M8 4.8V8l2.4 1.6' },
 }
 
 const BUY_BARS: Record<Buy, number> = { pistol: 1, eco: 1, force: 2, full: 3 }
@@ -45,7 +46,7 @@ function BuyIcon({ buy }: { buy: Buy }) {
   )
 }
 
-const MEASURES = { equipment: 'Equipment', money: 'Money left' } as const
+const MEASURES = { equipment: tr('Equipment'), money: tr('Money left') } as const
 type MeasureId = keyof typeof MEASURES
 
 /** How each round ended, over what both teams owned in it. */
@@ -79,7 +80,7 @@ export function RoundTimeline({ demoId, report }: { demoId: string; report: Matc
     sides
       .map((side) => {
         const economy = economyOf(round, side.number)
-        return economy && `${names[side.number]} ${BUY_LABELS[economy.buy].toLowerCase()} (${formatDollars(economy.equipment)}, ${formatDollars(economy.money)} left)`
+        return economy && tr('{team} {buy} ({equipment}, {money} left)', { team: names[side.number], buy: BUY_LABELS[economy.buy].toLowerCase(), equipment: formatDollars(economy.equipment), money: formatDollars(economy.money) })
       })
       .filter(Boolean)
       .join('. ')
@@ -87,10 +88,10 @@ export function RoundTimeline({ demoId, report }: { demoId: string; report: Matc
   return (
     <section className="card">
       <header className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3">
-        <h2 className="block-title mr-auto">Round by round</h2>
+        <h2 className="block-title mr-auto">{tr('Round by round')}</h2>
         {report.replay && (
           <p className="flex flex-wrap gap-x-3 text-xs text-muted">
-            All rounds together:
+            {tr('All rounds together:')}
             {sides.map((side) => (
               <Link
                 key={side.number}
@@ -109,7 +110,7 @@ export function RoundTimeline({ demoId, report }: { demoId: string; report: Matc
           </p>
         )}
         <label className="text-xs text-body">
-          Curve{' '}
+          {tr('Curve')}
           <select value={measure} onChange={(event) => setMeasure(event.target.value as MeasureId)} className="ml-1 field field-sm">
             {Object.entries(MEASURES).map(([value, label]) => (
               <option key={value} value={value}>
@@ -126,7 +127,7 @@ export function RoundTimeline({ demoId, report }: { demoId: string; report: Matc
             <span className="font-medium text-ink">{describeRound(shown, names)}.</span> {describeBuys(shown)}.
           </>
         ) : (
-          <span className="text-muted">{report.replay ? 'Point at a round to read it, click to watch it.' : 'Point at a round to read it.'}</span>
+          <span className="text-muted">{report.replay ? tr('Point at a round to read it, click to watch it.') : tr('Point at a round to read it.')}</span>
         )}
       </p>
 
@@ -193,7 +194,7 @@ export function RoundTimeline({ demoId, report }: { demoId: string; report: Matc
               })}
             </ol>
 
-            <svg width={width} height={CHART_HEIGHT} role="img" aria-label={`${MEASURES[measure]} of both teams, round by round. The table below has the figures.`} className="block">
+            <svg width={width} height={CHART_HEIGHT} role="img" aria-label={tr('{measure} of both teams, round by round. The table below has the figures.', { measure: MEASURES[measure] })} className="block">
               {ticks.map((tick) => (
                 <line key={tick} x1={0} x2={width} y1={y(tick)} y2={y(tick)} stroke="var(--color-line)" />
               ))}
@@ -256,21 +257,21 @@ export function RoundTimeline({ demoId, report }: { demoId: string; report: Matc
         ))}
         <li className="flex items-center gap-1.5">
           <span aria-hidden className="h-3 w-3 rounded bg-side-t-soft ring-1 ring-side-t" />
-          Won on T
+          {tr('Won on T')}
         </li>
         <li className="flex items-center gap-1.5">
           <span aria-hidden className="h-3 w-3 rounded bg-side-ct-soft ring-1 ring-side-ct" />
-          Won on CT
+          {tr('Won on CT')}
         </li>
       </ul>
 
       <details className="border-t border-line text-sm">
-        <summary className="px-4 py-2 text-xs text-muted">Figures of each round</summary>
+        <summary className="px-4 py-2 text-xs text-muted">{tr('Figures of each round')}</summary>
         <div className="overflow-x-auto">
           <table className="w-full whitespace-nowrap text-left text-xs">
             <thead className="border-y border-line text-muted">
               <tr>
-                <th className="px-4 py-1.5 font-medium">Round</th>
+                <th className="px-4 py-1.5 font-medium">{tr('Round')}</th>
                 {sides.map((side) => (
                   <th key={side.number} className="px-4 py-1.5 font-medium">
                     {names[side.number]}
@@ -286,7 +287,7 @@ export function RoundTimeline({ demoId, report }: { demoId: string; report: Matc
                     const economy = economyOf(round, side.number)
                     return (
                       <td key={side.number} className="px-4 py-1.5">
-                        {economy && `${BUY_LABELS[economy.buy]}, ${formatDollars(economy.equipment)}, ${formatDollars(economy.money)} left`}
+                        {economy && tr('{buy}, {equipment}, {money} left', { buy: BUY_LABELS[economy.buy], equipment: formatDollars(economy.equipment), money: formatDollars(economy.money) })}
                       </td>
                     )
                   })}

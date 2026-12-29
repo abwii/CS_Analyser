@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { VetoActionType, VetoState } from '../types'
+import { tr } from '../lib/i18n'
 
 const RECONNECT_DELAY_MS = 3000
 
@@ -43,7 +44,7 @@ export function useVetoSocket(wsUrl: string) {
           return
         }
         setConnected(false)
-        setError('Not connected, retrying. If this lasts, the veto has expired: create a new one.')
+        setError(tr('Not connected, retrying. If this lasts, the veto has expired: create a new one.'))
         retryTimer = setTimeout(connect, RECONNECT_DELAY_MS)
       }
       socket.onmessage = (event) => {

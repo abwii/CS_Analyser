@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { SIDE_LABELS } from '../lib/rounds'
 import type { DemoReview, Side } from '../types'
+import { tr } from '../lib/i18n'
 
 interface SaveStratProps {
   demoId: string
@@ -23,7 +24,7 @@ export function SaveStrat({ demoId, round, books }: SaveStratProps) {
 
   return (
     <select
-      aria-label="Save this round as a strat"
+      aria-label={tr('Save this round as a strat')}
       value=""
       onChange={(event) => {
         const { teamId, side } = options[Number(event.target.value)]
@@ -32,11 +33,11 @@ export function SaveStrat({ demoId, round, books }: SaveStratProps) {
       className="field"
     >
       <option value="" disabled>
-        Save as a strat
+        {tr('Save as a strat')}
       </option>
       {options.map((option, index) => (
         <option key={`${option.teamId}-${option.side}`} value={index}>
-          {SIDE_LABELS[option.side]} side, in the book {option.opponent ? 'on' : 'of'} {option.teamName}
+          {tr(option.opponent ? '{side} side, in the book on {team}' : '{side} side, in the book of {team}', { side: SIDE_LABELS[option.side], team: option.teamName })}
         </option>
       ))}
     </select>

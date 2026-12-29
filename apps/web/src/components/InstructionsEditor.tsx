@@ -1,14 +1,15 @@
 import { useState } from 'react'
 import { SIDE_LABELS } from '../lib/rounds'
 import type { MatchInstruction, Side } from '../types'
+import { tr } from '../lib/i18n'
 
 const SIDES: Side[] = ['t', 'ct']
 const PER_SIDE = 3
 const MAX_LENGTH = 200
 
 const PLACEHOLDERS: Record<Side, string[]> = {
-  t: ['Default for 30 seconds, then hit the site they rotate from', 'Smoke their AWP before taking mid', ''],
-  ct: ['Two players on the site they hit on full buys', 'Keep a flash for the retake', ''],
+  t: [tr('Default for 30 seconds, then hit the site they rotate from'), tr('Smoke their AWP before taking mid'), ''],
+  ct: [tr('Two players on the site they hit on full buys'), tr('Keep a flash for the retake'), ''],
 }
 
 function toDraft(instructions: MatchInstruction[]): Record<Side, string[]> {
@@ -47,7 +48,7 @@ export function InstructionsEditor({ instructions, onSave }: InstructionsEditorP
         setSaved(true)
         setError(null)
       })
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : 'failed to save the instructions'))
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : tr('failed to save the instructions')))
   }
 
   return (
@@ -55,11 +56,11 @@ export function InstructionsEditor({ instructions, onSave }: InstructionsEditorP
       <div className="grid gap-4 sm:grid-cols-2">
         {SIDES.map((side) => (
           <fieldset key={side} className="space-y-2">
-            <legend className="font-medium text-ink">{SIDE_LABELS[side]} side</legend>
+            <legend className="font-medium text-ink">{tr('{side} side', { side: SIDE_LABELS[side] })}</legend>
             {draft[side].map((text, index) => (
               <input
                 key={index}
-                aria-label={`${SIDE_LABELS[side]} instruction ${index + 1}`}
+                aria-label={tr('{side} instruction {index}', { side: SIDE_LABELS[side], index: index + 1 })}
                 value={text}
                 maxLength={MAX_LENGTH}
                 placeholder={PLACEHOLDERS[side][index]}
@@ -75,7 +76,7 @@ export function InstructionsEditor({ instructions, onSave }: InstructionsEditorP
       </div>
       {error && <p className="text-bad">{error}</p>}
       <button type="submit" className="btn btn-primary">
-        {saved ? 'Saved' : 'Share with the team'}
+        {saved ? tr('Saved') : tr('Share with the team')}
       </button>
     </form>
   )

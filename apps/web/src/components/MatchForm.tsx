@@ -3,6 +3,7 @@ import { toDateTimeInput } from '../lib/matchDate'
 import { seasonAt, seasonName } from '../lib/seasons'
 import { VETO_FORMATS, VETO_ORDERS } from '../lib/vetoOrders'
 import type { PlannedMatch, Season, Team, VetoFormat, VetoOrder } from '../types'
+import { tr } from '../lib/i18n'
 
 const FIELD = 'mt-1 block w-full field'
 
@@ -60,34 +61,34 @@ export function MatchForm({ opponents, seasons, initial, submitLabel, onSubmit, 
       vetoOrder,
       startsVeto,
       seasonId,
-    }).catch((err: unknown) => setError(err instanceof Error ? err.message : 'failed to save the match'))
+    }).catch((err: unknown) => setError(err instanceof Error ? err.message : tr('failed to save the match')))
   }
 
   return (
     <form onSubmit={handleSubmit} className="grid gap-3 text-sm text-body sm:grid-cols-2">
       <label>
-        Opponent
+        {tr('Opponent')}
         <select value={opponentId} onChange={(event) => setOpponentId(event.target.value)} className={FIELD}>
           {opponents.map((team) => (
             <option key={team.id} value={team.id}>
               {team.name}
             </option>
           ))}
-          <option value="">New opponent</option>
+          <option value="">{tr('New opponent')}</option>
         </select>
       </label>
       {isNew && (
         <label>
-          Name of the new opponent
+          {tr('Name of the new opponent')}
           <input value={newOpponent} onChange={(event) => setNewOpponent(event.target.value)} className={FIELD} />
         </label>
       )}
       <label>
-        Date
+        {tr('Date')}
         <input type="datetime-local" required value={scheduledAt} onChange={(event) => setScheduledAt(event.target.value)} className={FIELD} />
       </label>
       <label>
-        Format
+        {tr('Format')}
         <select value={format} onChange={(event) => setFormat(event.target.value as VetoFormat)} className={FIELD}>
           {VETO_FORMATS.map((option) => (
             <option key={option}>{option}</option>
@@ -96,7 +97,7 @@ export function MatchForm({ opponents, seasons, initial, submitLabel, onSubmit, 
       </label>
       {format === 'BO1' && (
         <label>
-          Order of bans
+          {tr('Order of bans')}
           <select value={vetoOrder} onChange={(event) => setVetoOrder(event.target.value as VetoOrder)} className={FIELD}>
             {VETO_ORDERS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -104,21 +105,21 @@ export function MatchForm({ opponents, seasons, initial, submitLabel, onSubmit, 
               </option>
             ))}
           </select>
-          <span className="text-xs text-muted">Check the rules of your competition</span>
+          <span className="text-xs text-muted">{tr('Check the rules of your competition')}</span>
         </label>
       )}
       <label>
-        First to ban
+        {tr('First to ban')}
         <select value={startsVeto ? 'us' : 'them'} onChange={(event) => setStartsVeto(event.target.value === 'us')} className={FIELD}>
-          <option value="us">Your team</option>
-          <option value="them">The opponent</option>
+          <option value="us">{tr('Your team')}</option>
+          <option value="them">{tr('The opponent')}</option>
         </select>
       </label>
       {seasons.length > 0 && (
         <label>
-          Season
+          {tr('Season')}
           <select value={seasonId} onChange={(event) => setChosenSeasonId(event.target.value)} className={FIELD}>
-            <option value="">None</option>
+            <option value="">{tr('None')}</option>
             {seasons.map((season) => (
               <option key={season.id} value={season.id}>
                 {seasonName(season)}
@@ -138,7 +139,7 @@ export function MatchForm({ opponents, seasons, initial, submitLabel, onSubmit, 
         </button>
         {onCancel && (
           <button type="button" onClick={onCancel} className="btn">
-            Cancel
+            {tr('Cancel')}
           </button>
         )}
       </div>

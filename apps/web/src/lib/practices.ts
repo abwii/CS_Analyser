@@ -3,11 +3,12 @@ import { formatMapName } from './rounds'
 import { MEASURES, percentOf } from './teamwork'
 import { OUR_STRATS } from './training'
 import type { SessionBlock } from './training'
+import { percent, tr } from './i18n'
 
 export const ANSWERS: { value: PresenceAnswer; label: string }[] = [
-  { value: 'yes', label: 'I come' },
-  { value: 'maybe', label: 'Maybe' },
-  { value: 'no', label: 'I cannot' },
+  { value: 'yes', label: tr('I come') },
+  { value: 'maybe', label: tr('Maybe') },
+  { value: 'no', label: tr('I cannot') },
 ]
 
 const MAX_STRATS = 3
@@ -19,11 +20,11 @@ const MAX_DETAIL = 1000
 const MIN_SAMPLE = 5
 
 export function practiceName({ opponent }: Pick<PlannedPractice, 'opponent'>): string {
-  return opponent ? `Practice vs ${opponent}` : 'Practice'
+  return opponent ? tr('Practice vs {opponent}', { opponent }) : tr('Practice')
 }
 
 export function practicePlace({ mapName }: Pick<PlannedPractice, 'mapName'>): string {
-  return mapName ? formatMapName(mapName) : 'Any map'
+  return mapName ? formatMapName(mapName) : tr('Any map')
 }
 
 export function stratPart(strat: Pick<Strat, 'id' | 'name'>, why: string): PracticePart {
@@ -38,7 +39,7 @@ export function stratsToReview(book: Strat[], results: TeamResults[], mapName: s
       const result = results.find((candidate) => candidate.stratId === strat.id)
       const played = result?.won.of ?? 0
       const won = result?.won.rounds.length ?? 0
-      return { strat, played, lead: won - (played - won), why: played === 0 ? 'Not played in the latest matches.' : `Won ${won} of ${played} in the latest matches.` }
+      return { strat, played, lead: won - (played - won), why: played === 0 ? tr('Not played in the latest matches.') : tr('Won {won} of {played} in the latest matches.', { won, played }) }
     })
   const losing = onMap.filter(({ lead }) => lead < 0).sort((a, b) => a.lead - b.lead)
   const unseen = onMap.filter(({ played }) => played === 0)
@@ -67,31 +68,31 @@ export interface GoalReview {
 export function reviewGoal({ now, before, matches }: PracticeGoal): GoalReview {
   const { label } = MEASURES[now.id]
   const text = [
-    `${label}: ${now.count} of ${now.of}${now.of >= MIN_SAMPLE ? ` (${percentOf(now)}%)` : ''} in this practice`,
-    before.of >= MIN_SAMPLE ? `, ${percentOf(before)}% over the ${matches} matches before.` : '. The matches before say too little to compare.',
+    tr('{label}: {result} in this practice', { label, result: tr('{count} of {of}', { count: now.count, of: now.of }) + (now.of >= MIN_SAMPLE ? ` (${percent(percentOf(now))})` : '') }),
+    before.of >= MIN_SAMPLE ? tr(', {before}% over the {matches} matches before.', { before: percentOf(before), matches }) : tr('. The matches before say too little to compare.'),
   ].join('')
   if (now.of < MIN_SAMPLE) {
-    return { tone: 'neutral', title: 'It came up too rarely to tell', text }
+    return { tone: 'neutral', title: tr('It came up too rarely to tell'), text }
   }
   if (before.of < MIN_SAMPLE) {
-    return { tone: 'neutral', title: 'A first measure', text }
+    return { tone: 'neutral', title: tr('A first measure'), text }
   }
   const change = percentOf(now) - percentOf(before)
   // Ten points over a scrim are within luck.
   if (Math.abs(change) < 10) {
-    return { tone: 'neutral', title: 'About the same as before', text }
+    return { tone: 'neutral', title: tr('About the same as before'), text }
   }
-  return change > 0 ? { tone: 'good', title: 'Better than before', text } : { tone: 'bad', title: 'Not there yet', text }
+  return change > 0 ? { tone: 'good', title: tr('Better than before'), text } : { tone: 'bad', title: tr('Not there yet'), text }
 }
 
 export function reviewStrats(strats: PracticeStrat[]): string {
   const planned = strats.filter((strat) => strat.planned)
   if (planned.length === 0) {
-    return 'No strat was planned.'
+    return tr('No strat was planned.')
   }
   const played = planned.filter((strat) => strat.rounds.length > 0).length
   if (played === 0) {
-    return 'None of the planned strats was seen.'
+    return tr('None of the planned strats was seen.')
   }
-  return played === planned.length ? 'Every planned strat was played.' : `${played} of the ${planned.length} planned strats played.`
+  return played === planned.length ? tr('Every planned strat was played.') : tr('{played} of the {count} planned strats played.', { played, count: planned.length })
 }

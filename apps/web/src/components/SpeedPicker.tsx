@@ -1,8 +1,10 @@
+import { tr } from '../lib/i18n'
+
 const SPEEDS = [0.5, 1, 2, 4]
 
 export function SpeedPicker({ speed, onChange }: { speed: number; onChange: (speed: number) => void }) {
   return (
-    <span role="group" aria-label="Speed" className="flex overflow-hidden rounded border border-line-strong text-sm">
+    <span role="group" aria-label={tr('Speed')} className="flex overflow-hidden rounded border border-line-strong text-sm">
       {SPEEDS.map((option) => (
         <button
           key={option}

@@ -1,4 +1,5 @@
 import type { Team } from '../types'
+import { tr } from './i18n'
 
 export interface TeamTab {
   label: string
@@ -11,17 +12,17 @@ export function teamTabs(team: Pick<Team, 'id' | 'ownerTeamId'>, pathname: strin
   const root = `/teams/${team.id}`
   const pages = team.ownerTeamId
     ? [
-        { label: 'What to expect', page: 'scouting' },
-        { label: 'Their strats', page: 'strats' },
-        { label: 'Their numbers', page: '' },
+        { label: tr('What to expect'), page: 'scouting' },
+        { label: tr('Their strats'), page: 'strats' },
+        { label: tr('Their numbers'), page: '' },
       ]
     : [
-        { label: 'Our game', page: '' },
-        { label: 'Strat book', page: 'strats' },
-        { label: 'Grenades', page: 'grenades' },
-        { label: 'Training', page: 'training' },
-        { label: 'Seasons', page: 'seasons' },
-        { label: 'What opponents see', page: 'scouting' },
+        { label: tr('Our game'), page: '' },
+        { label: tr('Strat book'), page: 'strats' },
+        { label: tr('Grenades'), page: 'grenades' },
+        { label: tr('Training'), page: 'training' },
+        { label: tr('Seasons'), page: 'seasons' },
+        { label: tr('What opponents see'), page: 'scouting' },
       ]
   // A dossier, the openings and the duels are details of the scouting page, and so are the grenades and the quiz of an opponent.
   const details = team.ownerTeamId ? /^(dossier|openings|duels|grenades|quiz)$/ : /^(dossier|openings|duels)$/

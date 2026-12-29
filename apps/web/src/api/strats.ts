@@ -1,4 +1,5 @@
 import type { OpeningExplorer, Practice, Recognition, Side, Strat, StratAccuracy, StratBook, StratInput } from '../types'
+import { getLanguage } from '../lib/i18n'
 import { apiDelete, apiGet, apiSend } from './client'
 
 export function fetchStratBook(teamId: string): Promise<StratBook> {
@@ -28,7 +29,7 @@ export function fetchPractice(teamId: string, stratId: string): Promise<Practice
 
 /** Adds the classic plans of a map that the book does not have yet. */
 export function addClassicStrats(teamId: string, mapName: string): Promise<{ added: number }> {
-  return apiSend<{ added: number }>(`/teams/${teamId}/strats/starter`, 'POST', { mapName })
+  return apiSend<{ added: number }>(`/teams/${teamId}/strats/starter`, 'POST', { mapName, language: getLanguage() })
 }
 
 export function fetchRecognition(teamId: string, demoId: string): Promise<Recognition> {

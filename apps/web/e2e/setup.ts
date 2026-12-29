@@ -7,7 +7,7 @@ import { promisify } from 'node:util'
 import { deflateSync } from 'node:zlib'
 import pg from 'pg'
 import { build, preview } from 'vite'
-import { HOME, MAPS, RIVALS, TEAM_NAMES, makeDemo } from './data.ts'
+import { GRENADE, HOME, MAPS, RIVALS, TEAM_NAMES, makeDemo, NOTE, PRACTICE, SEASON } from './data.ts'
 import type { DemoData } from './data.ts'
 import { ADMIN, API_PORT, DATABASE_NAME, DATABASE_SERVER, JWT_SECRET, REDIS_URL, SITE_PORT, SITE_URL, STORAGE_PORT } from './environment.ts'
 
@@ -186,13 +186,13 @@ async function fillTeams(client: pg.Client) {
     { side: 't', text: 'Take the middle of the map before anything else, then wait for their rotation' },
     { side: 'ct', text: 'Two players on the second bombsite' },
   ], token)
-  await call('POST', '/teams/1/seasons', { competition: 'A league with a long name', name: 'Season 1', startsOn: dateFromNow(-60).slice(0, 10), endsOn: dateFromNow(60).slice(0, 10), fill: true }, token)
+  await call('POST', '/teams/1/seasons', { ...SEASON, startsOn: dateFromNow(-60).slice(0, 10), endsOn: dateFromNow(60).slice(0, 10), fill: true }, token)
   await call('POST', '/teams/1/practices', {
-    scheduledAt: dateFromNow(1), opponent: TEAM_NAMES.rivals, mapName: 'de_mirage', goal: 'Trade the first death', measure: 'openings', program: [{ title: 'Opening duels', detail: 'In pairs', minutes: 20, stratId: '1' }],
+    scheduledAt: dateFromNow(1), opponent: TEAM_NAMES.rivals, mapName: 'de_mirage', goal: PRACTICE.goal, measure: 'openings', program: [{ title: PRACTICE.title, detail: PRACTICE.detail, minutes: 20, stratId: '1' }],
   }, token)
   await call('POST', '/teams/1/goals', { stat: 'openings', target: 60, dueOn: dateFromNow(30).slice(0, 10) }, token)
-  await call('POST', '/teams/1/notes', { demoId: '1', round: 2, seconds: 12, playerId: HOME[0], text: 'Look at the timing of this peek', shapes: [{ kind: 'arrow', x: 0, y: 0, toX: 500, toY: 300, lower: false }] }, token)
-  await call('POST', '/teams/1/grenade-book', { demoId: '1', number: 1, name: 'A grenade with a name that says everything', note: 'Aim at the corner' }, token)
+  await call('POST', '/teams/1/notes', { demoId: '1', round: 2, seconds: 12, playerId: HOME[0], text: NOTE, shapes: [{ kind: 'arrow', x: 0, y: 0, toX: 500, toY: 300, lower: false }] }, token)
+  await call('POST', '/teams/1/grenade-book', { demoId: '1', number: 1, ...GRENADE }, token)
 }
 
 export default async function setup() {

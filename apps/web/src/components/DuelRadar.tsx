@@ -8,6 +8,7 @@ import type { MapLevel, MapView } from '../lib/radarCanvas'
 import { formatCallout, formatClock } from '../lib/rounds'
 import { weaponLabel } from '../lib/weapons'
 import type { Duel, Point3D } from '../types'
+import { percent, tr } from '../lib/i18n'
 
 const SIZE = { width: RADAR_SIZE, height: RADAR_SIZE }
 /** How far from a point, in screen pixels, it still answers to the pointer. */
@@ -79,7 +80,7 @@ export function DuelRadar({ view, level, duels, zones, labels, names, onOpen, on
         context.strokeStyle = color
         context.lineWidth = 2 * px
         context.stroke()
-        write(zone.percent === null ? `${zone.won}/${zone.duels.length}` : `${zone.percent}%`, x, y)
+        write(zone.percent === null ? `${zone.won}/${zone.duels.length}` : percent(zone.percent), x, y)
       }
       return
     }
@@ -166,7 +167,7 @@ export function DuelRadar({ view, level, duels, zones, labels, names, onOpen, on
         width={RADAR_SIZE}
         height={RADAR_SIZE}
         role="img"
-        aria-label={`${duels.length} duels${level.name ? `, ${level.name.toLowerCase()}` : ''}. The table of zones has the figures.`}
+        aria-label={tr('{count} duels. The table of zones has the figures.', { count: duels.length }) + (level.name && ` (${level.name})`)}
         onPointerMove={(event) => setNear(duelAt(event))}
         onPointerLeave={() => setNear(null)}
         onClick={(event) => {
@@ -190,14 +191,14 @@ export function DuelRadar({ view, level, duels, zones, labels, names, onOpen, on
           }}
         >
           <strong className="font-medium text-ink">
-            {names[pointed.player]} {pointed.won ? 'kills' : 'dies to'} {names[pointed.enemy]}
+            {names[pointed.player]} {pointed.won ? tr('kills') : tr('dies to')} {names[pointed.enemy]}
           </strong>
           <span className="block">
             {weaponLabel(pointed.weapon)}
-            {pointed.headshot && ', headshot'}, {formatClock(pointed.seconds)}
+            {pointed.headshot && `, ${tr('headshot')}`}, {formatClock(pointed.seconds)}
             {pointed.callout && `, ${formatCallout(pointed.callout)}`}
           </span>
-          <span className="block text-muted">Click to watch from 5 seconds before</span>
+          <span className="block text-muted">{tr('Click to watch from 5 seconds before')}</span>
         </p>
       )}
     </div>

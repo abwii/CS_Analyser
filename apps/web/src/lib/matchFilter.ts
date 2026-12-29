@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import type { Season } from '../types'
+import { tr } from './i18n'
 
 /** What the pages of a team get from the bar above them. */
 export interface TeamPageContext {
@@ -15,11 +16,11 @@ export interface TeamPageContext {
 
 /** How far back to look. The value is the query parameter itself. */
 export const PERIODS = [
-  { label: 'Every match', value: '' },
-  { label: 'Last 5 matches', value: 'latest=5' },
-  { label: 'Last 10 matches', value: 'latest=10' },
-  { label: 'Last 30 days', value: 'days=30' },
-  { label: 'Last 3 months', value: 'days=90' },
+  { label: tr('Every match'), value: '' },
+  { label: tr('Last 5 matches'), value: 'latest=5' },
+  { label: tr('Last 10 matches'), value: 'latest=10' },
+  { label: tr('Last 30 days'), value: 'days=30' },
+  { label: tr('Last 3 months'), value: 'days=90' },
 ]
 
 export function useTeamPage(): TeamPageContext {

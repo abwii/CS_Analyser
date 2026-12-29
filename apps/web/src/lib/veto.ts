@@ -1,4 +1,5 @@
 import type { VetoActionType, VetoState } from '../types'
+import { tr } from './i18n'
 
 /** What became of a map. */
 export type MapOutcome =
@@ -7,7 +8,7 @@ export type MapOutcome =
   | { kind: 'picked'; team: string; order: number }
   | { kind: 'decider'; order: number }
 
-const PAST: Record<VetoActionType, string> = { ban: 'Banned', pick: 'Picked' }
+const PAST: Record<VetoActionType, string> = { ban: tr('Banned'), pick: tr('Picked') }
 
 export function mapOutcome(state: VetoState, map: string): MapOutcome {
   const picks = state.history.filter((entry) => entry.action === 'pick')
@@ -26,11 +27,11 @@ export function outcomeText(outcome: MapOutcome, format: VetoState['format']): s
     case 'open':
       return ''
     case 'banned':
-      return `${PAST.ban} by ${outcome.team}`
+      return tr('{ban} by {team}', { ban: PAST.ban, team: outcome.team })
     case 'picked':
-      return `Map ${outcome.order}, ${PAST.pick.toLowerCase()} by ${outcome.team}`
+      return tr('Map {order}, {pick} by {team}', { order: outcome.order, pick: PAST.pick.toLowerCase(), team: outcome.team })
     case 'decider':
-      return format === 'BO1' ? 'Map to play' : `Map ${outcome.order}, decider`
+      return format === 'BO1' ? tr('Map to play') : tr('Map {order}, decider', { order: outcome.order })
   }
 }
 

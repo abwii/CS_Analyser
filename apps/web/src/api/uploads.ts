@@ -3,6 +3,7 @@ import { PARALLEL_PARTS, retryDelay, SpeedMeter } from '../lib/sending'
 import type { SendProgress } from '../lib/sending'
 import type { MatchType } from '../types'
 import { API_BASE_URL } from './client'
+import { tr } from '../lib/i18n'
 
 /** A request that no longer moves is given up and sent again. */
 const STALL_MS = 30_000
@@ -57,7 +58,7 @@ function send(method: string, path: string, body: Blob | string | null, onSent?:
     }
     const cut = () => {
       clearTimeout(stalled)
-      reject(new Error('the connection was cut'))
+      reject(new Error(tr('the connection was cut')))
     }
     request.onerror = cut
     request.onabort = cut
@@ -66,9 +67,9 @@ function send(method: string, path: string, body: Blob | string | null, onSent?:
       if (request.status < 300) {
         resolve(request.responseText)
       } else if (request.status >= 500 || request.status === 429 || request.status === 408) {
-        reject(new Error(request.responseText.trim() || `the server answered ${request.status}`))
+        reject(new Error(request.responseText.trim() || tr('the server answered {status}', { status: request.status })))
       } else {
-        reject(new Refused(request.responseText.trim() || `the server answered ${request.status}`, request.status))
+        reject(new Refused(request.responseText.trim() || tr('the server answered {status}', { status: request.status }), request.status))
       }
     }
     request.send(body)

@@ -4,6 +4,7 @@ import { formatStatistic } from '../lib/progress'
 import { replayPath } from '../lib/replay'
 import { formatMapName } from '../lib/rounds'
 import type { Goal, Statistic, StatisticPoint } from '../types'
+import { getLocale, tr } from '../lib/i18n'
 
 const WIDTH = 320
 const HEIGHT = 120
@@ -13,8 +14,8 @@ const TOP = 10
 const BOTTOM = 10
 
 const SERIES = [
-  { name: 'Officials', color: 'var(--color-side-ct)', keep: (point: StatisticPoint) => point.matchType === 'official' },
-  { name: 'Practice', color: 'var(--color-side-t)', keep: (point: StatisticPoint) => point.matchType !== 'official' },
+  { name: tr('Officials'), color: 'var(--color-side-ct)', keep: (point: StatisticPoint) => point.matchType === 'official' },
+  { name: tr('Practice'), color: 'var(--color-side-t)', keep: (point: StatisticPoint) => point.matchType !== 'official' },
 ]
 
 export function ProgressLegend() {
@@ -52,7 +53,7 @@ export function ProgressChart({ statistic, label, goal }: { statistic: Statistic
         className="w-full touch-pan-y"
         role="img"
         tabIndex={0}
-        aria-label={`${label}, match after match. ${points.map((point) => `${new Date(point.playedAt).toLocaleDateString()}: ${formatStatistic(point.value, unit)}`).join('. ')}`}
+        aria-label={tr('{label}, match after match. {list}', { label, list: points.map((point) => `${new Date(point.playedAt).toLocaleDateString(getLocale())}: ${formatStatistic(point.value, unit)}`).join('. ') })}
         onPointerMove={(event) => {
           const box = event.currentTarget.getBoundingClientRect()
           const at = ((event.clientX - box.left) / box.width) * WIDTH
@@ -80,7 +81,7 @@ export function ProgressChart({ statistic, label, goal }: { statistic: Statistic
           <g>
             <line x1={LEFT} x2={WIDTH - RIGHT} y1={y(goal.target)} y2={y(goal.target)} stroke="var(--color-body)" strokeWidth={1.5} strokeDasharray="6 4" />
             <text x={WIDTH - RIGHT} y={y(goal.target) + (y(goal.target) < TOP + 12 ? 12 : -4)} textAnchor="end" fontSize={10} fill="var(--color-body)">
-              Goal {formatStatistic(goal.target, unit)}
+              {tr('Goal {target}', { target: formatStatistic(goal.target, unit) })}
             </text>
           </g>
         )}
@@ -111,26 +112,26 @@ export function ProgressChart({ statistic, label, goal }: { statistic: Statistic
         >
           <p className="font-medium text-ink">{formatStatistic(shown.value, unit)}</p>
           <p>
-            {formatMapName(shown.mapName)}, {new Date(shown.playedAt).toLocaleDateString()}
+            {formatMapName(shown.mapName)}, {new Date(shown.playedAt).toLocaleDateString(getLocale())}
           </p>
           <p>
-            {shown.matchType === 'official' ? 'Official' : 'Practice'}, on {shown.of}
+            {tr('{value}, on {of}', { value: shown.matchType === 'official' ? tr('Official') : tr('Practice'), of: shown.of })}
           </p>
         </div>
       )}
       <details className="text-xs text-body">
-        <summary className="cursor-pointer text-muted">Matches</summary>
+        <summary className="cursor-pointer text-muted">{tr('Matches')}</summary>
         <table className="mt-1 w-full tabular-nums">
           <tbody>
             {[...points].reverse().map((point) => (
               <tr key={point.demoId}>
-                <td>{new Date(point.playedAt).toLocaleDateString()}</td>
+                <td>{new Date(point.playedAt).toLocaleDateString(getLocale())}</td>
                 <td>
                   <Link to={replayPath(point.demoId, 1)} className="underline">
                     {formatMapName(point.mapName)}
                   </Link>
                 </td>
-                <td>{point.matchType === 'official' ? 'Official' : 'Practice'}</td>
+                <td>{point.matchType === 'official' ? tr('Official') : tr('Practice')}</td>
                 <td className="text-right text-ink">{formatStatistic(point.value, unit)}</td>
               </tr>
             ))}

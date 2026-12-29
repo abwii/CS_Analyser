@@ -12,6 +12,7 @@ import { MATCH_TYPE_LABELS } from '../lib/matchTypes'
 import { replayPath } from '../lib/replay'
 import { formatMapName } from '../lib/rounds'
 import type { KeyMoment, MatchReport } from '../types'
+import { getLocale, tr } from '../lib/i18n'
 
 function DemoPage() {
   const { demoId = '' } = useParams<{ demoId: string }>()
@@ -31,7 +32,7 @@ function DemoPage() {
           setMoments(review.moments)
         }
       })
-      .catch((err: unknown) => !cancelled && setError(err instanceof Error ? err.message : 'failed to load the match'))
+      .catch((err: unknown) => !cancelled && setError(err instanceof Error ? err.message : tr('failed to load the match')))
     return () => {
       cancelled = true
     }
@@ -43,7 +44,7 @@ function DemoPage() {
     return <PageError message={error} />
   }
   if (!report) {
-    return <PageLoading label="Loading the match" />
+    return <PageLoading label={tr('Loading the match')} />
   }
 
   const [one, two] = report.sides
@@ -59,24 +60,24 @@ function DemoPage() {
               {teamName(one)} {one.score} - {two.score} {teamName(two)}
             </h1>
             <p className="text-sm text-muted">
-              {formatMapName(report.mapName) || 'Unknown map'}, {new Date(report.playedAt).toLocaleDateString()}, {MATCH_TYPE_LABELS[report.matchType]}
-              {parts.length > 1 && `. By half: ${parts.map((half) => `${countWins(half, one.number)} - ${countWins(half, two.number)}`).join(', ')}`}
+              {formatMapName(report.mapName) || tr('Unknown map')}, {new Date(report.playedAt).toLocaleDateString(getLocale())}, {MATCH_TYPE_LABELS[report.matchType]}
+              {parts.length > 1 && tr('. By half: {list}', { list: parts.map((half) => `${countWins(half, one.number)} - ${countWins(half, two.number)}`).join(', ') })}
             </p>
           </div>
           {report.replay && (
             <Link to={`/demos/${demoId}/replay`} className="btn btn-primary">
-              Watch the replay
+              {tr('Watch the replay')}
             </Link>
           )}
         </header>
 
         {report.rounds.length === 0 ? (
           <p className="card p-4 text-sm text-body">
-            This demo was processed before rounds were recorded. Reprocess it from the{' '}
+            {tr('This demo was processed before rounds were recorded. Reprocess it from the')}
             <Link to="/demos" className="underline">
-              demos page
+              {tr('demos page')}
             </Link>{' '}
-            to see how it went.
+            {tr('to see how it went.')}
           </p>
         ) : (
           <RoundTimeline demoId={demoId} report={report} />
@@ -85,13 +86,13 @@ function DemoPage() {
         {points.length > 0 && (
           <section className="card">
             <header className="border-b border-line px-4 py-3">
-              <h2 className="block-title">Where the match turned</h2>
-              <p className="text-xs text-muted">Leads, long series, eco rounds won, advantages lost and clutches.</p>
+              <h2 className="block-title">{tr('Where the match turned')}</h2>
+              <p className="text-xs text-muted">{tr('Leads, long series, eco rounds won, advantages lost and clutches.')}</p>
             </header>
             <ol className="grid gap-x-6 px-4 py-2 text-sm sm:grid-cols-2">
               {points.map((point, index) => (
                 <li key={index} className="flex items-baseline gap-3 py-1">
-                  <span className="w-16 shrink-0 text-xs text-muted">Round {point.round}</span>
+                  <span className="w-16 shrink-0 text-xs text-muted">{tr('Round {round}', { round: point.round })}</span>
                   <span
                     aria-hidden
                     className="h-2 w-2 shrink-0 rounded-full"

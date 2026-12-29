@@ -18,6 +18,7 @@ import { SIDE_LABELS, formatClock, formatMapName } from '../lib/rounds'
 import { describeMoment } from '../lib/review'
 import { JUMP_SECONDS, usePlayback } from '../lib/usePlayback'
 import type { DemoReplay, DemoReview, KeyMoment, Point2D, ReviewNote, ReviewShape, Side } from '../types'
+import { getLocale, tr } from '../lib/i18n'
 
 /** Shown before a kill picked in the list, to see how it came about. */
 const LEAD_SECONDS = 4
@@ -41,7 +42,7 @@ function PlayerRow({ player, name, highlighted, onSelect }: { player: PlayerStat
     >
       <span className="flex justify-between gap-2 text-xs">
         <span className="truncate font-medium text-ink">{name}</span>
-        <span className="whitespace-nowrap text-muted">{player.alive ? `${player.weapon} ${player.health}` : 'Dead'}</span>
+        <span className="whitespace-nowrap text-muted">{player.alive ? `${player.weapon} ${player.health}` : tr('Dead')}</span>
       </span>
       <span className="mt-0.5 block h-1 rounded bg-line">
         <span className={`block h-1 rounded ${SIDE_FILL[player.side]}`} style={{ width: `${player.health}%` }} />
@@ -79,7 +80,7 @@ function ReplayPage() {
     [demoId],
   )
 
-  const fail = (err: unknown) => setError(err instanceof Error ? err.message : 'failed to load the replay')
+  const fail = (err: unknown) => setError(err instanceof Error ? err.message : tr('failed to load the replay'))
 
   useEffect(() => {
     let cancelled = false
@@ -159,17 +160,17 @@ function ReplayPage() {
   }, [draft, drawing, notes, number, seconds])
 
   if (!replay || !view) {
-    return <div className={`p-8 text-sm ${error ? 'text-bad' : 'text-muted'}`}>{error ?? 'Loading the replay'}</div>
+    return <div className={`p-8 text-sm ${error ? 'text-bad' : 'text-muted'}`}>{error ?? tr('Loading the replay')}</div>
   }
 
   if (!replay.available) {
     return (
       <div className="p-8 text-sm text-body">
-        This demo was processed before replays existed. Reprocess it from the{' '}
+        {tr('This demo was processed before replays existed. Reprocess it from the')}
         <Link to="/demos" className="underline">
-          demos page
+          {tr('demos page')}
         </Link>{' '}
-        to watch it.
+        {tr('to watch it.')}
       </div>
     )
   }
@@ -228,24 +229,24 @@ function ReplayPage() {
       <div className="mx-auto max-w-6xl space-y-3">
         <header className="flex flex-wrap items-baseline justify-between gap-3">
           <h1>
-            {formatMapName(replay.map.name)}, round {number}
+            {tr('{map}, round {number}', { map: formatMapName(replay.map.name), number })}
           </h1>
           <p className="text-sm text-muted">
-            {new Date(replay.playedAt).toLocaleDateString()}, {MATCH_TYPE_LABELS[replay.matchType]}
+            {new Date(replay.playedAt).toLocaleDateString(getLocale())}, {MATCH_TYPE_LABELS[replay.matchType]}
             <Link to={`/demos/${demoId}`} className="ml-3 underline">
-              Summary of the match
+              {tr('Summary of the match')}
             </Link>
           </p>
         </header>
 
-        <nav aria-label="Rounds" className="flex flex-wrap gap-1">
+        <nav aria-label={tr('Rounds')} className="flex flex-wrap gap-1">
           {replay.rounds.map((other) => (
             <button
               key={other.round}
               type="button"
               onClick={() => openRound(other.round)}
               aria-current={other.round === number}
-              title={other.winner ? `Won by ${SIDE_LABELS[other.winner]}` : undefined}
+              title={other.winner ? tr('Won by {side}', { side: SIDE_LABELS[other.winner] }) : undefined}
               className={`w-8 rounded border-b-4 py-0.5 text-xs ${
                 other.winner === 't' ? 'border-side-t' : other.winner === 'ct' ? 'border-side-ct' : 'border-line-strong'
               } ${other.round === number ? 'bg-accent text-on-accent' : 'bg-surface text-body'}`}
@@ -277,14 +278,14 @@ function ReplayPage() {
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-muted">Loading the round</p>
+              <p className="text-sm text-muted">{tr('Loading the round')}</p>
             )}
 
             <div className="space-y-2 card p-3">
               <div className="relative">
                 <input
                   type="range"
-                  aria-label="Time in the round"
+                  aria-label={tr('Time in the round')}
                   aria-valuetext={formatClock(seconds)}
                   min={0}
                   max={end}
@@ -306,7 +307,7 @@ function ReplayPage() {
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <button type="button" disabled={index <= 0} onClick={() => openRound(replay.rounds[index - 1].round)} className={BUTTON}>
-                  Previous round
+                  {tr('Previous round')}
                 </button>
                 <button
                   type="button"
@@ -314,7 +315,7 @@ function ReplayPage() {
                   onClick={togglePlay}
                   className="w-20 btn btn-primary"
                 >
-                  {playing ? 'Pause' : 'Play'}
+                  {playing ? tr('Pause') : tr('Play')}
                 </button>
                 <button
                   type="button"
@@ -322,18 +323,18 @@ function ReplayPage() {
                   onClick={() => openRound(replay.rounds[index + 1].round)}
                   className={BUTTON}
                 >
-                  Next round
+                  {tr('Next round')}
                 </button>
                 <span className="w-24 text-center text-sm tabular-nums text-ink">
                   {formatClock(seconds)} / {formatClock(end)}
                 </span>
                 <SpeedPicker speed={speed} onChange={setSpeed} />
                 <button type="button" onClick={copyLink} className={BUTTON}>
-                  {copied ? 'Link copied' : 'Copy link to this moment'}
+                  {copied ? tr('Link copied') : tr('Copy link to this moment')}
                 </button>
                 {review && <SaveStrat demoId={demoId} round={number} books={review.books} />}
               </div>
-              <p className="text-xs text-muted">Space plays and pauses, the arrows move by {JUMP_SECONDS} seconds.</p>
+              <p className="text-xs text-muted">{tr('Space plays and pauses, the arrows move by {JUMP_SECONDS} seconds.', { JUMP_SECONDS })}</p>
             </div>
 
             {review && (
@@ -364,7 +365,7 @@ function ReplayPage() {
           <aside className="space-y-3">
             {state?.bomb?.secondsLeft != null && (
               <p className="rounded-lg border border-bad-line bg-bad-soft px-3 py-2 text-sm text-bad">
-                Bomb planted{summary?.bomb?.site ? ` on ${summary.bomb.site}` : ''}, {Math.ceil(state.bomb.secondsLeft)} seconds left
+                {tr(summary?.bomb?.site ? 'Bomb planted on {site}, {seconds} seconds left' : 'Bomb planted, {seconds} seconds left', { site: summary?.bomb?.site ?? '', seconds: Math.ceil(state.bomb.secondsLeft) })}
               </p>
             )}
             {round &&
@@ -377,7 +378,7 @@ function ReplayPage() {
               (['t', 'ct'] as const).map((side) => (
                 <section key={side} className="card py-2">
                   <h2 className={`px-3 pb-1 text-xs font-semibold ${SIDE_TEXT[side]}`}>
-                    {SIDE_LABELS[side]}, {state.players.filter((player) => player.side === side && player.alive).length} alive
+                    {tr('{side}, {count} alive', { side: SIDE_LABELS[side], count: state.players.filter((player) => player.side === side && player.alive).length })}
                   </h2>
                   {state.players
                     .filter((player) => player.side === side)
@@ -394,7 +395,7 @@ function ReplayPage() {
               ))}
             {round && (
               <section className="card py-2 text-xs">
-                <h2 className="px-3 pb-1 font-semibold text-muted">Kills</h2>
+                <h2 className="px-3 pb-1 font-semibold text-muted">{tr('Kills')}</h2>
                 <ol>
                   {round.kills.map((kill, position) => {
                     const victimSide = round.players.find((player) => player.steamid === kill.victim)?.side ?? 't'

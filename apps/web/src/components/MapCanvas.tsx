@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { computeHeatmapCells, heatmapColorForWeight, hexToRgba } from '../lib/heatmap'
 import { projectToCanvas } from '../lib/projection'
 import type { Point2D, WorldBounds } from '../types'
+import { tr } from '../lib/i18n'
 
 const heatmapCellSize = 24
 const heatmapRadius = heatmapCellSize * 1.8
@@ -95,10 +96,10 @@ export function MapCanvas({
       style={{ maxWidth: width, aspectRatio: `${width} / ${height}` }}
     >
       {!image && !imageError && mapImageUrl && (
-        <div className="absolute inset-0 flex items-center justify-center text-sm text-muted">Loading map</div>
+        <div className="absolute inset-0 flex items-center justify-center text-sm text-muted">{tr('Loading map')}</div>
       )}
       {imageError && (
-        <div className="absolute inset-0 flex items-center justify-center text-sm text-bad">Failed to load map</div>
+        <div className="absolute inset-0 flex items-center justify-center text-sm text-bad">{tr('Failed to load map')}</div>
       )}
       <canvas ref={canvasRef} width={width} height={height} className="h-full w-full" />
     </div>

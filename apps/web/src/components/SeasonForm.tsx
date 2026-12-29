@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { dayOf } from '../lib/seasons'
 import type { Season, SeasonInput } from '../types'
+import { tr } from '../lib/i18n'
 
 const FIELD = 'mt-1 block w-full field'
 
@@ -29,43 +30,43 @@ export function SeasonForm({ initial, onSubmit, onCancel }: SeasonFormProps) {
     event.preventDefault()
     setError(null)
     onSubmit({ competition: competition.trim(), name: name.trim(), startsOn, endsOn, fill }).catch((err: unknown) =>
-      setError(err instanceof Error ? err.message : 'failed to save the season'),
+      setError(err instanceof Error ? err.message : tr('failed to save the season')),
     )
   }
 
   return (
     <form onSubmit={handleSubmit} className="grid gap-3 text-sm text-body sm:grid-cols-2">
       <label>
-        Competition
-        <input required maxLength={60} placeholder="League or tournament" value={competition} onChange={(event) => setCompetition(event.target.value)} className={FIELD} />
+        {tr('Competition')}
+        <input required maxLength={60} placeholder={tr('League or tournament')} value={competition} onChange={(event) => setCompetition(event.target.value)} className={FIELD} />
       </label>
       <label>
-        Season, if it has several
-        <input maxLength={60} placeholder="Spring, division 2" value={name} onChange={(event) => setName(event.target.value)} className={FIELD} />
+        {tr('Season, if it has several')}
+        <input maxLength={60} placeholder={tr('Spring, division 2')} value={name} onChange={(event) => setName(event.target.value)} className={FIELD} />
       </label>
       <label>
-        First day
+        {tr('First day')}
         <input type="date" required value={startsOn} onChange={(event) => setStartsOn(event.target.value)} className={FIELD} />
       </label>
       <label>
-        Last day
+        {tr('Last day')}
         <input type="date" required min={startsOn} value={endsOn} onChange={(event) => setEndsOn(event.target.value)} className={FIELD} />
       </label>
       <label className="flex items-start gap-2 sm:col-span-2">
         <input type="checkbox" checked={fill} onChange={(event) => setFill(event.target.checked)} className="mt-1" />
         <span>
-          Add the officials you already played on these dates
-          <span className="block text-xs text-muted">Those that are in another season stay there.</span>
+          {tr('Add the officials you already played on these dates')}
+          <span className="block text-xs text-muted">{tr('Those that are in another season stay there.')}</span>
         </span>
       </label>
       {error && <p className="text-bad sm:col-span-2">{error}</p>}
       <div className="flex gap-2 sm:col-span-2">
         <button type="submit" disabled={!competition.trim()} className="btn btn-primary">
-          {initial ? 'Save' : 'Create the season'}
+          {initial ? tr('Save') : tr('Create the season')}
         </button>
         {onCancel && (
           <button type="button" onClick={onCancel} className="btn">
-            Cancel
+            {tr('Cancel')}
           </button>
         )}
       </div>

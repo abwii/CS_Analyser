@@ -14,6 +14,7 @@ import { formatMapName } from '../lib/rounds'
 import { formatDay, mapsOf, recordOf, seasonAt, seasonName } from '../lib/seasons'
 import { canManage } from '../lib/teamRoles'
 import type { PlannedMatch, Progress, SeasonInput, SeasonMatch, SeasonReport, Team } from '../types'
+import { getLocale, tr, trCount } from '../lib/i18n'
 
 /** Curves shown here. The training page has them all. */
 const CURVES = 6
@@ -25,9 +26,9 @@ interface Loaded {
 }
 
 const RESULTS = {
-  won: { label: 'Won', style: 'bg-good-soft text-good' },
-  lost: { label: 'Lost', style: 'bg-bad-soft text-bad' },
-  drawn: { label: 'Drawn', style: 'bg-sunken text-body' },
+  won: { label: tr('Won'), style: 'bg-good-soft text-good' },
+  lost: { label: tr('Lost'), style: 'bg-bad-soft text-bad' },
+  drawn: { label: tr('Drawn'), style: 'bg-sunken text-body' },
 }
 
 function resultOf({ ownScore, opponentScore }: SeasonMatch) {
@@ -49,26 +50,26 @@ function Results({ report }: { report: SeasonReport }) {
   return (
     <>
       <dl className="flex flex-wrap gap-x-10 gap-y-3 card p-4">
-        <Figure value={record.matches} label={record.matches === 1 ? 'map played' : 'maps played'} />
-        <Figure value={record.wins} label="won" />
-        <Figure value={record.losses} label="lost" />
-        {record.draws > 0 && <Figure value={record.draws} label="drawn" />}
-        <Figure value={rounds > 0 ? `+${rounds}` : rounds} label="round difference" />
+        <Figure value={record.matches} label={record.matches === 1 ? tr('map played') : tr('maps played')} />
+        <Figure value={record.wins} label={tr('won')} />
+        <Figure value={record.losses} label={tr('lost')} />
+        {record.draws > 0 && <Figure value={record.draws} label={tr('drawn')} />}
+        <Figure value={rounds > 0 ? `+${rounds}` : rounds} label={tr('round difference')} />
       </dl>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="card">
-          <h2 className="border-b border-line px-4 py-3 block-title">Maps played</h2>
+          <h2 className="border-b border-line px-4 py-3 block-title">{tr('Maps played')}</h2>
           <ul className="divide-y divide-line text-sm text-body">
             {mapsOf(report.results).map((map) => (
               <li key={map.mapName} className="flex items-center gap-3 px-4 py-2">
                 <MapPhoto mapName={map.mapName} className="h-9 w-16 rounded" />
                 <span className="min-w-0 flex-1 font-medium text-ink">{formatMapName(map.mapName)}</span>
                 <span className="tabular-nums">
-                  {map.wins} of {map.matches} won
+                  {tr('{wins} of {matches} won', { wins: map.wins, matches: map.matches })}
                 </span>
                 <span className="w-24 text-right text-xs tabular-nums text-muted">
-                  {map.roundsWon} - {map.roundsLost} rounds
+                  {tr('{roundsWon} - {roundsLost} rounds', { roundsWon: map.roundsWon, roundsLost: map.roundsLost })}
                 </span>
               </li>
             ))}
@@ -76,16 +77,16 @@ function Results({ report }: { report: SeasonReport }) {
         </section>
 
         <section className="card">
-          <h2 className="border-b border-line px-4 py-3 block-title">Results</h2>
+          <h2 className="border-b border-line px-4 py-3 block-title">{tr('Results')}</h2>
           <ul className="max-h-96 divide-y divide-line overflow-y-auto text-sm">
             {report.results.map((match) => (
               <li key={match.demoId}>
                 <Link to={`/demos/${match.demoId}`} className="flex items-center gap-3 px-4 py-2 text-body hover:bg-sunken">
                   <span className={`w-14 shrink-0 rounded px-2 py-0.5 text-center text-xs font-medium ${resultOf(match).style}`}>{resultOf(match).label}</span>
                   <span className="min-w-0 flex-1">
-                    <span className="text-ink">{match.opponent || 'Unnamed opponent'}</span>
+                    <span className="text-ink">{match.opponent || tr('Unnamed opponent')}</span>
                     <span className="block text-xs text-muted">
-                      {formatMapName(match.mapName)}, {new Date(match.playedAt).toLocaleDateString()}
+                      {formatMapName(match.mapName)}, {new Date(match.playedAt).toLocaleDateString(getLocale())}
                     </span>
                   </span>
                   <span className="font-medium tabular-nums text-ink">
@@ -115,7 +116,7 @@ function SeasonsPage() {
   const season = asked ?? seasons.find((item) => item.id === chosen) ?? seasonAt(seasons, new Date()) ?? seasons[0]
   const seasonId = season?.id ?? ''
 
-  const fail = (err: unknown) => setError(err instanceof Error ? err.message : 'failed to load the seasons')
+  const fail = (err: unknown) => setError(err instanceof Error ? err.message : tr('failed to load the seasons'))
 
   useEffect(() => {
     let cancelled = false
@@ -158,7 +159,7 @@ function SeasonsPage() {
   }, [load])
 
   if (!team) {
-    return error ? <PageError message={error} /> : <PageLoading label="Loading the seasons" />
+    return error ? <PageError message={error} /> : <PageLoading label={tr('Loading the seasons')} />
   }
 
   const manages = canManage(team.role)
@@ -198,12 +199,12 @@ function SeasonsPage() {
       <div className="mx-auto max-w-5xl space-y-4">
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1>Seasons</h1>
-            <p className="text-sm text-muted">File your matches by competition, then see any page of the team for one season only.</p>
+            <h1>{tr('Seasons')}</h1>
+            <p className="text-sm text-muted">{tr('File your matches by competition, then see any page of the team for one season only.')}</p>
           </div>
           {manages && seasons.length > 0 && editing === null && (
             <button type="button" onClick={() => setEditing('new')} className="btn">
-              New season
+              {tr('New season')}
             </button>
           )}
         </header>
@@ -212,7 +213,7 @@ function SeasonsPage() {
 
         {manages && (editing !== null || seasons.length === 0) && (
           <section className="space-y-3 card p-4">
-            <h2 className="block-title">{editing === 'edit' ? `Edit ${seasonName(season)}` : seasons.length === 0 ? 'Your first season' : 'New season'}</h2>
+            <h2 className="block-title">{editing === 'edit' ? tr('Edit {season}', { season: seasonName(season) }) : seasons.length === 0 ? tr('Your first season') : tr('New season')}</h2>
             <SeasonForm
               key={editing === 'edit' ? seasonId : 'new'}
               initial={editing === 'edit' ? season : undefined}
@@ -221,10 +222,10 @@ function SeasonsPage() {
             />
           </section>
         )}
-        {!manages && seasons.length === 0 && <p className="card p-4 text-sm text-body">No season yet. Your captain or coach creates them.</p>}
+        {!manages && seasons.length === 0 && <p className="card p-4 text-sm text-body">{tr('No season yet. Your captain or coach creates them.')}</p>}
 
         {seasons.length > 1 && (
-          <nav aria-label="Seasons" className="flex flex-wrap gap-2">
+          <nav aria-label={tr('Seasons')} className="flex flex-wrap gap-2">
             {seasons.map((item) => (
               <button
                 key={item.id}
@@ -244,26 +245,26 @@ function SeasonsPage() {
             <div>
               <h2 className="font-display text-2xl font-semibold text-ink">{seasonName(season)}</h2>
               <p className="text-sm text-muted">
-                {formatDay(season.startsOn)} to {formatDay(season.endsOn)}, {season.matches} {season.matches === 1 ? 'demo' : 'demos'} with those of opponents
+                {trCount(season.matches, '{startsOn} to {endsOn}, 1 demo with those of opponents', '{startsOn} to {endsOn}, {count} demos with those of opponents', { startsOn: formatDay(season.startsOn), endsOn: formatDay(season.endsOn) })}
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
               {chosen === seasonId ? (
                 <button type="button" onClick={() => chooseSeason('')} className="btn">
-                  Use every match again
+                  {tr('Use every match again')}
                 </button>
               ) : (
                 <button type="button" onClick={() => chooseSeason(seasonId)} className="btn btn-primary">
-                  Use on every team page
+                  {tr('Use on every team page')}
                 </button>
               )}
               {manages && (
                 <>
                   <button type="button" onClick={() => setEditing('edit')} className="btn">
-                    Edit
+                    {tr('Edit')}
                   </button>
                   <button type="button" onClick={() => void handleDelete()} className="btn btn-danger">
-                    Delete
+                    {tr('Delete')}
                   </button>
                 </>
               )}
@@ -272,23 +273,23 @@ function SeasonsPage() {
         )}
         {season && chosen === seasonId && (
           <p className="rounded-lg border border-accent bg-accent-soft px-4 py-2 text-sm text-ink">
-            The pages of the team, and of its opponents, now only count this season. <Link to={`/teams/${teamId}`} className="underline">See your game</Link>
+            {tr('The pages of the team, and of its opponents, now only count this season.')}{' '}<Link to={`/teams/${teamId}`} className="underline">{tr('See your game')}</Link>
           </p>
         )}
 
-        {season && !current && !error && <p className="text-sm text-muted">Loading the season</p>}
+        {season && !current && !error && <p className="text-sm text-muted">{tr('Loading the season')}</p>}
 
         {current && current.coming.length > 0 && (
           <section className="card">
-            <h2 className="border-b border-line px-4 py-3 block-title">Next matches</h2>
+            <h2 className="border-b border-line px-4 py-3 block-title">{tr('Next matches')}</h2>
             <ul className="divide-y divide-line text-sm text-body">
               {current.coming.map((match) => (
                 <li key={match.id} className="flex flex-wrap justify-between gap-3 px-4 py-2">
                   <Link to={`/teams/${match.teamId}/matches/${match.id}`} className="text-ink underline">
-                    Prepare {match.opponentName}
+                    {tr('Prepare {opponentName}', { opponentName: match.opponentName })}
                   </Link>
                   <span>
-                    {match.format}, {new Date(match.scheduledAt).toLocaleString()}
+                    {match.format}, {new Date(match.scheduledAt).toLocaleString(getLocale())}
                   </span>
                 </li>
               ))}
@@ -298,9 +299,9 @@ function SeasonsPage() {
 
         {current && current.report.results.length === 0 && (
           <p className="card p-4 text-sm text-body">
-            No match of your team in this season yet. Choose the season when you send a demo, or with Edit next to its date on the{' '}
+            {tr('No match of your team in this season yet. Choose the season when you send a demo, or with Edit next to its date on the')}
             <Link to="/demos" className="underline">
-              demos page
+              {tr('demos page')}
             </Link>
             .
           </p>
@@ -311,11 +312,11 @@ function SeasonsPage() {
           <section className="card">
             <header className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
               <div>
-                <h2 className="block-title">Progress over the season</h2>
+                <h2 className="block-title">{tr('Progress over the season')}</h2>
                 <p className="text-xs text-muted">
-                  What changed comes first.{' '}
+                  {tr('What changed comes first.')}
                   <Link to={`/teams/${teamId}/training`} onClick={() => chooseSeason(seasonId)} className="underline">
-                    Every curve of the season
+                    {tr('Every curve of the season')}
                   </Link>
                 </p>
               </div>
@@ -328,7 +329,7 @@ function SeasonsPage() {
                 return (
                   <li key={statistic.id} className="space-y-1">
                     <h3 className="text-sm font-medium text-ink">
-                      {label} {!statistic.higherIsBetter && <span className="text-xs font-normal text-muted">(lower is better)</span>}
+                      {label} {!statistic.higherIsBetter && <span className="text-xs font-normal text-muted">{tr('(lower is better)')}</span>}
                     </h3>
                     <ProgressChart statistic={statistic} label={label} />
                     <p className="text-xs text-body">{describeTrend(trend, statistic.unit)}</p>

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
@@ -23,6 +24,17 @@ func TestClassicsAreComplete(t *testing.T) {
 		}
 		if len(strat.Roles) != 5 {
 			t.Errorf("%s, %s: expected 5 roles, got %d", strat.MapName, strat.Name, len(strat.Roles))
+		}
+		translated := inFrench(strat)
+		texts := []string{translated.Name, translated.Description}
+		for _, role := range translated.Roles {
+			texts = append(texts, role.Name, role.Task)
+		}
+		if slices.Contains(texts, "") {
+			t.Errorf("%s, %s: a text has no French", strat.MapName, strat.Name)
+		}
+		if err := translated.validate(); err != nil {
+			t.Errorf("%s, %s: %v", strat.MapName, translated.Name, err)
 		}
 		perMap[strat.MapName]++
 	}
@@ -197,6 +209,9 @@ func TestBook(t *testing.T) {
 	}
 	if response := send(pool, starter, "1", "", "", `{"mapName": "de_nuke"}`); strings.TrimSpace(response.Body.String()) != `{"added":0}` {
 		t.Errorf("the same plans must not be added twice: %s", response.Body)
+	}
+	if response := send(pool, starter, "1", "", "", `{"mapName": "de_nuke", "language": "fr"}`); strings.TrimSpace(response.Body.String()) != `{"added":0}` {
+		t.Errorf("a plan must not be added again in another language: %s", response.Body)
 	}
 	if response := send(pool, starter, "1", "", "", `{"mapName": "de_office"}`); response.Code != http.StatusNotFound {
 		t.Errorf("got %d", response.Code)

@@ -12,6 +12,7 @@ import { useMapView } from '../lib/radarCanvas'
 import { replayPath } from '../lib/replay'
 import { SIDE_LABELS, formatClock, formatMapName, formatRounds } from '../lib/rounds'
 import { JUMP_SECONDS, usePlayback } from '../lib/usePlayback'
+import { getLocale, tr } from '../lib/i18n'
 
 /** Told apart on the dark radars. The number in each dot does the rest. */
 const PLAYER_COLORS = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263']
@@ -91,7 +92,7 @@ function OverlayPage() {
   const density = chosenDensity ?? shown.length > READABLE_ROUNDS
 
   if (asked.length === 0) {
-    return <PageError message="This address names no round." />
+    return <PageError message={tr('This address names no round.')} />
   }
 
   const under = shown.filter((round) => seconds <= round.replay.endSeconds).length
@@ -101,15 +102,14 @@ function OverlayPage() {
       <div className="mx-auto max-w-6xl space-y-3">
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1>{searchParams.get('title') || 'Rounds together'}</h1>
+            <h1>{searchParams.get('title') || tr('Rounds together')}</h1>
             <p className="text-sm text-muted">
-              {group && `${formatMapName(group.mapName)}, ${SIDE_LABELS[group.side]} side, ${formatRounds(shown.length)} at the same time. `}
-              Click a player to watch that round.
+              {group && `${tr('{map}, {side} side, {rounds} at the same time.', { map: formatMapName(group.mapName), side: SIDE_LABELS[group.side], rounds: formatRounds(shown.length) })} `}{tr('Click a player to watch that round.')}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {groups.length > 1 && (
-              <select aria-label="Map and side" value={group.key} onChange={(event) => setGroupKey(event.target.value)} className="field">
+              <select aria-label={tr('Map and side')} value={group.key} onChange={(event) => setGroupKey(event.target.value)} className="field">
                 {groups.map((item) => (
                   <option key={item.key} value={item.key}>
                     {formatMapName(item.mapName)}, {SIDE_LABELS[item.side]} ({item.rounds.length})
@@ -117,10 +117,10 @@ function OverlayPage() {
                 ))}
               </select>
             )}
-            <span role="group" aria-label="View" className="flex overflow-hidden rounded border border-line-strong text-sm">
+            <span role="group" aria-label={tr('View')} className="flex overflow-hidden rounded border border-line-strong text-sm">
               {[
-                { label: 'Players', value: false },
-                { label: 'Density', value: true },
+                { label: tr('Players'), value: false },
+                { label: tr('Density'), value: true },
               ].map((option) => (
                 <button
                   key={option.label}
@@ -135,21 +135,21 @@ function OverlayPage() {
             </span>
             <label className="flex items-center gap-1.5 text-sm text-body">
               <input type="checkbox" checked={withGrenades} onChange={(event) => setWithGrenades(event.target.checked)} />
-              Grenades
+              {tr('Grenades')}
             </label>
           </div>
         </header>
 
         {!loaded && (
           <p role="status" className="text-sm text-muted">
-            Loading the rounds, {progress.done} of {asked.length}
+            {tr('Loading the rounds, {done} of {count}', { done: progress.done, count: asked.length })}
           </p>
         )}
         {loaded && progress.failed > 0 && (
           <p className="rounded-lg border border-warn-line bg-warn-soft px-4 py-2 text-sm text-warn">
-            {formatRounds(progress.failed)} could not be shown. Reprocess the demos added before replays existed from the{' '}
+            {tr('{rounds} could not be shown. Reprocess the demos added before replays existed from the', { rounds: formatRounds(progress.failed) })}
             <Link to="/demos" className="underline">
-              demos page
+              {tr('demos page')}
             </Link>
             .
           </p>
@@ -182,7 +182,7 @@ function OverlayPage() {
               <div className="space-y-2 card p-3">
                 <input
                   type="range"
-                  aria-label="Time in the rounds"
+                  aria-label={tr('Time in the rounds')}
                   aria-valuetext={formatClock(seconds)}
                   min={0}
                   max={end}
@@ -193,23 +193,23 @@ function OverlayPage() {
                 />
                 <div className="flex flex-wrap items-center gap-2">
                   <button type="button" onClick={togglePlay} className="btn btn-primary w-20">
-                    {playing ? 'Pause' : 'Play'}
+                    {playing ? tr('Pause') : tr('Play')}
                   </button>
                   <span className="w-24 text-center text-sm tabular-nums text-ink">
                     {formatClock(seconds)} / {formatClock(end)}
                   </span>
                   <SpeedPicker speed={speed} onChange={setSpeed} />
                   <span className="text-sm text-muted">
-                    {under} of {formatRounds(shown.length)} still going
+                    {tr('{under} of {rounds} still going', { under, rounds: formatRounds(shown.length) })}
                   </span>
                 </div>
-                <p className="text-xs text-muted">Space plays and pauses, the arrows move by {JUMP_SECONDS} seconds.</p>
+                <p className="text-xs text-muted">{tr('Space plays and pauses, the arrows move by {JUMP_SECONDS} seconds.', { JUMP_SECONDS })}</p>
               </div>
             </div>
 
             <aside className="space-y-3">
               <section className="card py-2">
-                <h2 className="px-3 pb-1 text-xs font-semibold text-muted">Players, click to hide</h2>
+                <h2 className="px-3 pb-1 text-xs font-semibold text-muted">{tr('Players, click to hide')}</h2>
                 {players.map(({ steamid, name, rounds: played }) => {
                   const off = hidden.includes(steamid)
                   return (
@@ -234,7 +234,7 @@ function OverlayPage() {
                 })}
               </section>
               <section className="card py-2">
-                <h2 className="px-3 pb-1 text-xs font-semibold text-muted">Rounds, watch one from {formatClock(seconds)}</h2>
+                <h2 className="px-3 pb-1 text-xs font-semibold text-muted">{tr('Rounds, watch one from {time}', { time: formatClock(seconds) })}</h2>
                 <ul className="max-h-80 overflow-y-auto text-sm">
                   {shown.map((round) => {
                     const won = round.demo.rounds.find((item) => item.round === round.round)?.winner === round.side
@@ -249,9 +249,9 @@ function OverlayPage() {
                           className={`flex justify-between gap-2 px-3 py-1 hover:bg-sunken ${highlighted === round.key ? 'bg-sunken' : ''}`}
                         >
                           <span className="text-body">
-                            {new Date(round.demo.playedAt).toLocaleDateString()}, round {round.round}
+                            {tr('{date}, round {round}', { date: new Date(round.demo.playedAt).toLocaleDateString(getLocale()), round: round.round })}
                           </span>
-                          <span className={won ? 'text-good' : 'text-bad'}>{won ? 'Won' : 'Lost'}</span>
+                          <span className={won ? 'text-good' : 'text-bad'}>{won ? tr('Won') : tr('Lost')}</span>
                         </Link>
                       </li>
                     )

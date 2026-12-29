@@ -13,10 +13,11 @@ import { withAuth } from '../hoc/withAuth'
 import { useMatchFilter } from '../lib/matchFilter'
 import { formatMapName } from '../lib/rounds'
 import type { Team, TeamDashboard, TeamPlayerLine, TeamRecord } from '../types'
+import { percent, tr } from '../lib/i18n'
 
 function formatRecord(record: TeamRecord): string {
-  const draws = record.draws > 0 ? `, ${record.draws} drawn` : ''
-  return `${record.wins} won, ${record.losses} lost${draws}`
+  const draws = record.draws > 0 ? tr(', {draws} drawn', { draws: record.draws }) : ''
+  return tr('{wins} won, {losses} lost{draws}', { wins: record.wins, losses: record.losses, draws })
 }
 
 function PlayerSelect({ label, value, players, onChange }: {
@@ -68,7 +69,7 @@ function TeamPage() {
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'failed to load team')
+          setError(err instanceof Error ? err.message : tr('failed to load team'))
         }
       })
     return () => {
@@ -95,7 +96,7 @@ function TeamPage() {
     return <PageError message={error} />
   }
   if (!dashboard) {
-    return <PageLoading label="Loading team" />
+    return <PageLoading label={tr('Loading team')} />
   }
 
   const playerA = dashboard.players.find((player) => player.playerId === playerAId)
@@ -110,15 +111,14 @@ function TeamPage() {
             <MatchTypeFilter value={types} onChange={setTypes} />
           </div>
           <p className="text-sm text-muted">
-            {dashboard.record.matches} matches: {formatRecord(dashboard.record)}
+            {tr('{matches} matches: {record}', { matches: dashboard.record.matches, record: formatRecord(dashboard.record) })}
           </p>
-          {team?.role === 'visitor' && <p className="text-sm text-body">This is an example. You can look at everything, and change nothing.</p>}
+          {team?.role === 'visitor' && <p className="text-sm text-body">{tr('This is an example. You can look at everything, and change nothing.')}</p>}
         </header>
 
         {!dashboard.averages && (
           <p className="card p-4 text-sm text-muted">
-            {filtered ? 'No match fits what you chose above.' : 'No demo is linked to this team yet.'} Demos with at least 3 roster members are linked automatically, others can be tagged
-            from the <Link to="/demos" className="underline">demos page</Link>.
+            {filtered ? tr('No match fits what you chose above.') : tr('No demo is linked to this team yet.')} {tr('Demos with at least 3 roster members are linked automatically, others can be tagged from the')}{' '}<Link to="/demos" className="underline">{tr('demos page')}</Link>.
           </p>
         )}
 
@@ -130,13 +130,13 @@ function TeamPage() {
 
             <section className="overflow-x-auto card">
               <div className="border-b border-line px-4 py-3">
-                <h2 className="block-title">Players</h2>
-                <p className="text-xs text-muted">Averages over the matches played with this team only</p>
+                <h2 className="block-title">{tr('Players')}</h2>
+                <p className="text-xs text-muted">{tr('Averages over the matches played with this team only')}</p>
               </div>
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-line text-muted">
                   <tr>
-                    {['Player', 'Matches', 'KPR', 'DPR', 'KAST', 'Impact', 'ADR'].map((heading) => (
+                    {[tr('Player'), tr('Matches'), 'KPR', 'DPR', 'KAST', tr('Impact'), 'ADR'].map((heading) => (
                       <th key={heading} className="px-4 py-2 font-medium">
                         {heading}
                       </th>
@@ -150,12 +150,12 @@ function TeamPage() {
                         <Link to={`/players/${player.playerId}`} className="text-ink underline">
                           {player.playerName}
                         </Link>
-                        {!player.member && <span className="ml-2 text-xs text-muted">not in roster</span>}
+                        {!player.member && <span className="ml-2 text-xs text-muted">{tr('not in roster')}</span>}
                       </td>
                       <td className="px-4 py-2">{player.matches}</td>
                       <td className="px-4 py-2">{player.metrics.kpr.toFixed(2)}</td>
                       <td className="px-4 py-2">{player.metrics.dpr.toFixed(2)}</td>
-                      <td className="px-4 py-2">{player.metrics.kast.toFixed(0)}%</td>
+                      <td className="px-4 py-2">{percent(player.metrics.kast)}</td>
                       <td className="px-4 py-2">{player.metrics.impact.toFixed(2)}</td>
                       <td className="px-4 py-2">{player.metrics.adr.toFixed(0)}</td>
                     </tr>
@@ -167,21 +167,21 @@ function TeamPage() {
 
             {playerA && playerB && (
               <section className="space-y-3">
-                <h2 className="block-title">Compare players</h2>
+                <h2 className="block-title">{tr('Compare players')}</h2>
                 <div className="flex flex-wrap gap-4">
-                  <PlayerSelect label="Player" value={playerAId} players={dashboard.players} onChange={setPlayerAId} />
-                  <PlayerSelect label="Against" value={playerBId} players={dashboard.players} onChange={setPlayerBId} />
+                  <PlayerSelect label={tr('Player')} value={playerAId} players={dashboard.players} onChange={setPlayerAId} />
+                  <PlayerSelect label={tr('Against')} value={playerBId} players={dashboard.players} onChange={setPlayerBId} />
                 </div>
                 <RadarChart playerA={playerA} playerB={playerB} />
               </section>
             )}
 
             <section className="card">
-              <h2 className="border-b border-line px-4 py-3 block-title">Matches by map</h2>
+              <h2 className="border-b border-line px-4 py-3 block-title">{tr('Matches by map')}</h2>
               <ul>
                 {dashboard.maps.map((map) => (
                   <li key={map.mapName} className="flex justify-between border-b border-line px-4 py-2 text-sm text-body last:border-0">
-                    <span className="text-ink">{formatMapName(map.mapName) || 'Unknown map'}</span>
+                    <span className="text-ink">{formatMapName(map.mapName) || tr('Unknown map')}</span>
                     <span>{formatRecord(map)}</span>
                   </li>
                 ))}

@@ -4,7 +4,7 @@ import { describeTrend, formatStatistic, sortStatistics } from './progress'
 import { buildSession } from './training'
 
 const verdict = (rule: HabitVerdict['rule'], kind: HabitVerdict['kind']): HabitVerdict => ({ rule, kind, label: '', value: 0, threshold: 0, unit: '%', rounds: [] })
-const habits = (...overall: HabitVerdict[]): PlayerHabits => ({ report: [], overall, matches: [], rounds: [] })
+const habits = (...overall: HabitVerdict[]): PlayerHabits => ({ overall, matches: [], rounds: [] })
 
 const teamwork = {
   weaknesses: ['retake_a', 'trades', 'pistols'],

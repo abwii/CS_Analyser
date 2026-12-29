@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { searchPlayers } from '../api/players'
 import { parseSteamId } from '../lib/steamId'
 import type { PlayerSearchResult } from '../types'
+import { tr } from '../lib/i18n'
 
 const MIN_LENGTH = 2
 const DEBOUNCE_MS = 250
@@ -34,7 +35,7 @@ export function PlayerSearch({ placeholder, onSelect }: PlayerSearchProps) {
         })
         .catch((err: unknown) => {
           if (!cancelled) {
-            setError(err instanceof Error ? err.message : 'search failed')
+            setError(err instanceof Error ? err.message : tr('search failed'))
           }
         })
     }, DEBOUNCE_MS)
@@ -70,7 +71,7 @@ export function PlayerSearch({ placeholder, onSelect }: PlayerSearchProps) {
       {(results || error) && (
         <ul className="absolute z-10 mt-1 w-56 rounded border border-line bg-surface text-xs shadow">
           {error && <li className="px-2 py-1 text-bad">{error}</li>}
-          {results?.length === 0 && <li className="px-2 py-1 text-muted">No player you can see has this name</li>}
+          {results?.length === 0 && <li className="px-2 py-1 text-muted">{tr('No player you can see has this name')}</li>}
           {results?.map((player) => (
             <li key={player.playerId}>
               <button

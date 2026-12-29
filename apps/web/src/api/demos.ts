@@ -2,6 +2,7 @@ import { API_BASE_URL, apiDelete, apiGet, apiSend } from './client'
 import { getSessionToken } from '../lib/auth'
 import { parseSseEvents } from '../lib/sse'
 import type { DemoDetailsInput, DemoProcessedEvent, DemoTeamsInput, DemoUpload, MatchReport, PaginatedDemos } from '../types'
+import { tr } from '../lib/i18n'
 
 const reconnectDelayMs = 3000
 
@@ -52,7 +53,7 @@ export function subscribeToDemoEvents(onEvent: (event: DemoProcessedEvent) => vo
           signal: controller.signal,
         })
         if (!response.ok || !response.body) {
-          throw new Error(`demo events stream failed with status ${response.status}`)
+          throw new Error(tr('demo events stream failed with status {status}', { status: response.status }))
         }
 
         const reader = response.body.getReader()

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { setNoteStatus } from '../api/review'
 import { STATUS_LABELS } from '../lib/review'
 import type { ReviewNote, ReviewStatus } from '../types'
+import { tr } from '../lib/i18n'
 
 const STATUS_STYLES: Record<ReviewStatus, string> = {
   to_review: 'border-warn-line bg-warn-soft text-warn',
@@ -20,7 +21,7 @@ export function NoteStatus({ note, onChange }: { note: ReviewNote; onChange: () 
   return (
     <span>
       <select
-        aria-label="Status of the note"
+        aria-label={tr('Status of the note')}
         value={note.status}
         onChange={(event) => {
           setFailed(false)
@@ -34,7 +35,7 @@ export function NoteStatus({ note, onChange }: { note: ReviewNote; onChange: () 
           </option>
         ))}
       </select>
-      {failed && <span className="ml-1 text-xs text-bad">Not saved</span>}
+      {failed && <span className="ml-1 text-xs text-bad">{tr('Not saved')}</span>}
     </span>
   )
 }

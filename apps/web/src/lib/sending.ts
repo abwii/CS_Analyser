@@ -1,3 +1,5 @@
+import { tr } from './i18n'
+
 /** Parts sent at the same time: the next one leaves while the server stores the last. */
 export const PARALLEL_PARTS = 2
 /** Speed is the one of the last seconds, so that it follows the connection. */
@@ -33,21 +35,21 @@ export class SpeedMeter {
 
 export function formatRemaining(seconds: number): string {
   if (seconds < 60) {
-    return 'less than a minute left'
+    return tr('less than a minute left')
   }
   const minutes = Math.round(seconds / 60)
-  return minutes < 60 ? `about ${minutes} min left` : `about ${Math.floor(minutes / 60)} h ${minutes % 60} min left`
+  return minutes < 60 ? tr('about {minutes} min left', { minutes }) : tr('about {hours} h {minutes} min left', { hours: Math.floor(minutes / 60), minutes: minutes % 60 })
 }
 
 export function describeProgress({ done, speed, waiting }: SendProgress, size: number): string {
-  const percent = `${Math.floor((100 * done) / size)}% of ${Math.max(1, Math.round(size / 1e6))} MB`
+  const percent = tr('{percent}% of {size} MB', { percent: Math.floor((100 * done) / size), size: Math.max(1, Math.round(size / 1e6)) })
   if (waiting) {
-    return `${percent}. The connection is cut, it goes on as soon as it is back.`
+    return tr('{percent}. The connection is cut, it goes on as soon as it is back.', { percent })
   }
   if (done >= size) {
-    return `${percent}, finishing`
+    return tr('{percent}, finishing', { percent })
   }
-  return speed > 0 ? `${percent}, ${(speed / 1e6).toFixed(1)} MB/s, ${formatRemaining((size - done) / speed)}` : percent
+  return speed > 0 ? tr('{percent}, {speed} MB/s, {remaining}', { percent, speed: (speed / 1e6).toFixed(1), remaining: formatRemaining((size - done) / speed) }) : percent
 }
 
 /** How long to wait before trying again, a little longer each time. */

@@ -1,5 +1,6 @@
 import type { Buy, DemoRound, KeyMoment, MatchReport, Side } from '../types'
-import { BUY_LABELS, SIDE_LABELS, formatRounds } from './rounds'
+import { SIDE_LABELS, formatRounds } from './rounds'
+import { getLocale, tr } from './i18n'
 
 /** Rounds won in a row from which a match changes hands. */
 const STREAK = 4
@@ -22,7 +23,7 @@ export function winnerOf(round: DemoRound): number | null {
 
 /** A team nobody tagged goes by its best player. */
 export function teamName(side: MatchReport['sides'][number]): string {
-  return side.teams[0]?.name ?? (side.players[0] ? `Team of ${side.players[0].name}` : 'Unknown team')
+  return side.teams[0]?.name ?? (side.players[0] ? tr('Team of {name}', { name: side.players[0].name }) : tr('Unknown team'))
 }
 
 export type RoundEnd = 'elimination' | 'exploded' | 'defused' | 'time'
@@ -45,22 +46,22 @@ export function roundEnd(round: DemoRound): RoundEnd | null {
 }
 
 const END_TEXT: Record<RoundEnd, string> = {
-  elimination: 'everyone killed',
-  exploded: 'bomb exploded',
-  defused: 'bomb defused',
-  time: 'time ran out',
+  elimination: tr('everyone killed'),
+  exploded: tr('bomb exploded'),
+  defused: tr('bomb defused'),
+  time: tr('time ran out'),
 }
 
 /** One sentence for a round, such as "Round 5, Home won on CT, bomb defused on A". */
 export function describeRound(round: DemoRound, names: Record<number, string>): string {
   const winner = winnerOf(round)
   const end = roundEnd(round)
-  const parts = [`Round ${round.round}`]
+  const parts = [tr('Round {round}', { round: round.round })]
   if (winner && round.winner) {
-    parts.push(`${names[winner]} won on ${SIDE_LABELS[round.winner]}`)
+    parts.push(tr('{team} won on {side}', { team: names[winner], side: SIDE_LABELS[round.winner] }))
   }
   if (end) {
-    const site = (end === 'exploded' || end === 'defused') && round.bomb?.site ? ` on ${round.bomb.site}` : ''
+    const site = (end === 'exploded' || end === 'defused') && round.bomb?.site ? tr(' on {site}', { site: round.bomb.site }) : ''
     parts.push(END_TEXT[end] + site)
   }
   return parts.join(', ')
@@ -113,14 +114,14 @@ export function turningPoints(report: MatchReport, moments: KeyMoment[]): Turnin
   const points: TurningPoint[] = []
 
   const score: Record<number, number> = { 2: 0, 3: 0 }
-  let lead: { team: number; round: number; score: string } | undefined
+  let lead: { team: number; round: number; first: boolean; score: string } | undefined
   let streak = { team: 0, rounds: [] as number[] }
   const endStreak = () => {
     if (streak.rounds.length >= STREAK) {
       points.push({
         round: streak.rounds[0],
         team: streak.team,
-        text: `${names[streak.team]} won ${formatRounds(streak.rounds.length)} in a row, ${streak.rounds[0]} to ${streak.rounds[streak.rounds.length - 1]}`,
+        text: tr('{team} won {rounds} in a row, {first} to {last}', { team: names[streak.team], rounds: formatRounds(streak.rounds.length), first: streak.rounds[0], last: streak.rounds[streak.rounds.length - 1] }),
       })
     }
   }
@@ -133,7 +134,7 @@ export function turningPoints(report: MatchReport, moments: KeyMoment[]): Turnin
     const loser = 5 - winner
     score[winner]++
     if (score[winner] === score[loser] + 1 && lead?.team !== winner) {
-      lead = { team: winner, round: round.round, score: `${score[winner]} to ${score[loser]}` }
+      lead = { team: winner, round: round.round, first: score[loser] === 0, score: tr('{score} to {other}', { score: score[winner], other: score[loser] }) }
     }
     if (streak.team === winner) {
       streak.rounds.push(round.round)
@@ -144,12 +145,12 @@ export function turningPoints(report: MatchReport, moments: KeyMoment[]): Turnin
     const won = economyOf(round, winner)
     const lost = economyOf(round, loser)
     if (won && lost?.buy === 'full' && won.buy === 'eco') {
-      points.push({ round: round.round, team: winner, text: `${names[winner]} won an ${BUY_LABELS.eco.toLowerCase()} against a full buy` })
+      points.push({ round: round.round, team: winner, text: tr('{team} won an eco against a full buy', { team: names[winner] }) })
     }
   }
   endStreak()
   if (lead && score[lead.team] > score[5 - lead.team]) {
-    points.push({ round: lead.round, team: lead.team, text: `${names[lead.team]} ${lead.score === '1 to 0' ? 'led from start to finish' : `took the lead for good, ${lead.score}`}` })
+    points.push({ round: lead.round, team: lead.team, text: lead.first ? tr('{team} led from start to finish', { team: names[lead.team] }) : tr('{team} took the lead for good, {score}', { team: names[lead.team], score: lead.score }) })
   }
 
   const byNumber = new Map(report.rounds.map((round) => [round.round, round]))
@@ -161,14 +162,14 @@ export function turningPoints(report: MatchReport, moments: KeyMoment[]): Turnin
       continue
     }
     if (moment.kind === 'lost_advantage') {
-      points.push({ round: moment.round, seconds: moment.seconds, team: 5 - team, text: `${names[team]} lost a ${moment.own} against ${moment.against}` })
+      points.push({ round: moment.round, seconds: moment.seconds, team: 5 - team, text: tr('{team} lost a {own} against {against}', { team: names[team], own: moment.own, against: moment.against }) })
     } else if (moment.kind === 'clutch' && moment.won) {
-      points.push({ round: moment.round, seconds: moment.seconds, team, text: `${players[moment.playerId] ?? 'A player'} won a 1 against ${moment.against} for ${names[team]}` })
+      points.push({ round: moment.round, seconds: moment.seconds, team, text: tr('{player} won a 1 against {against} for {team}', { player: players[moment.playerId] ?? tr('A player'), against: moment.against, team: names[team] }) })
     }
   }
   return points.sort((a, b) => a.round - b.round || (a.seconds ?? 0) - (b.seconds ?? 0))
 }
 
 export function formatDollars(amount: number): string {
-  return `$${amount.toLocaleString('en-US')}`
+  return `$${amount.toLocaleString(getLocale())}`
 }

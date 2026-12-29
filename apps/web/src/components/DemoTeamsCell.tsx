@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { updateDemoTeams } from '../api/demos'
 import type { Demo, DemoSide, Team } from '../types'
+import { tr } from '../lib/i18n'
 
 interface DemoTeamsCellProps {
   demo: Demo
@@ -13,7 +14,7 @@ function manualTeamId(side: DemoSide): string {
 }
 
 function sideLabel(side: DemoSide): string {
-  return side.teams.length > 0 ? side.teams.map((team) => team.name).join(' / ') : 'Untagged'
+  return side.teams.length > 0 ? side.teams.map((team) => team.name).join(' / ') : tr('Untagged')
 }
 
 export function DemoTeamsCell({ demo, teams, onSaved }: DemoTeamsCellProps) {
@@ -35,18 +36,18 @@ export function DemoTeamsCell({ demo, teams, onSaved }: DemoTeamsCellProps) {
         setEditing(false)
         onSaved()
       })
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : 'failed to tag teams'))
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : tr('failed to tag teams')))
   }
 
   if (!editing) {
     return (
       <div className="flex items-center gap-3">
         <span title={`T: ${demo.t.players.join(', ')}\nCT: ${demo.ct.players.join(', ')}`}>
-          {sideLabel(demo.t)} vs {sideLabel(demo.ct)}
+          {tr('{t} vs {ct}', { t: sideLabel(demo.t), ct: sideLabel(demo.ct) })}
         </span>
         {demo.canManage && (
           <button type="button" onClick={startEdit} className="btn btn-sm">
-            Tag
+            {tr('Tag')}
           </button>
         )}
       </div>
@@ -62,13 +63,13 @@ export function DemoTeamsCell({ demo, teams, onSaved }: DemoTeamsCellProps) {
     <div className="space-y-2">
       {sides.map(({ label, side, value, onChange }) => (
         <label key={label} className="block text-xs text-muted">
-          {label}: {side.players.join(', ') || 'no players'}
+          {label}: {side.players.join(', ') || tr('no players')}
           <select
             value={value}
             onChange={(event) => onChange(event.target.value)}
             className="mt-1 block w-full field"
           >
-            <option value="">Detect from rosters</option>
+            <option value="">{tr('Detect from rosters')}</option>
             {teams.map((team) => (
               <option key={team.id} value={team.id}>
                 {team.name}
@@ -80,14 +81,14 @@ export function DemoTeamsCell({ demo, teams, onSaved }: DemoTeamsCellProps) {
       {error && <p className="text-xs text-bad">{error}</p>}
       <div className="flex gap-2">
         <button type="button" onClick={handleSave} className="btn btn-primary btn-sm">
-          Save
+          {tr('Save')}
         </button>
         <button
           type="button"
           onClick={() => setEditing(false)}
           className="btn btn-sm"
         >
-          Cancel
+          {tr('Cancel')}
         </button>
       </div>
     </div>

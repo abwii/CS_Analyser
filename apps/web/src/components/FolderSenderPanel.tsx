@@ -3,11 +3,12 @@ import type { FormEvent } from 'react'
 import { createUploadToken, deleteUploadToken, fetchUploadTokens } from '../api/uploadTokens'
 import { MATCH_TYPE_LABELS, MATCH_TYPES } from '../lib/matchTypes'
 import type { MatchType, Team, UploadToken } from '../types'
+import { getLocale, tr } from '../lib/i18n'
 
 const DOWNLOAD_URL = 'https://github.com/abwii/CS_Analyser/releases'
 
 function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : 'something went wrong'
+  return error instanceof Error ? error.message : tr('something went wrong')
 }
 
 /** Sets up the program that sends the demos of a folder by itself. */
@@ -57,11 +58,11 @@ export function FolderSenderPanel({ teams }: { teams: Team[] }) {
     navigator.clipboard
       .writeText(code ?? '')
       .then(() => setCopied(true))
-      .catch(() => setError('the code could not be copied, select it instead'))
+      .catch(() => setError(tr('the code could not be copied, select it instead')))
   }
 
   function handleRevoke(token: UploadToken) {
-    if (window.confirm(`Stop ${token.name} from sending demos? The demos already sent stay.`)) {
+    if (window.confirm(tr('Stop {name} from sending demos? The demos already sent stay.', { name: token.name }))) {
       void run(() => deleteUploadToken(token.id))
     }
   }
@@ -69,27 +70,27 @@ export function FolderSenderPanel({ teams }: { teams: Team[] }) {
   return (
     <details className="card">
       <summary className="cursor-pointer px-4 py-3 text-ink">
-        <span className="block-title">Send a folder automatically</span>
-        <span className="block text-xs text-muted">A small program on your computer watches a folder and sends each new demo.</span>
+        <span className="block-title">{tr('Send a folder automatically')}</span>
+        <span className="block text-xs text-muted">{tr('A small program on your computer watches a folder and sends each new demo.')}</span>
       </summary>
       <div className="space-y-4 border-t border-line px-4 py-3 text-sm text-body">
         <ol className="list-decimal space-y-1 pl-5">
           <li>
             <a href={DOWNLOAD_URL} target="_blank" rel="noreferrer" className="underline">
-              Download folder-sender
+              {tr('Download folder-sender')}
             </a>{' '}
-            for your computer.
+            {tr('for your computer.')}
           </li>
-          <li>Create a connection code below.</li>
-          <li>Open the program, paste the code and give the folder where your demos arrive.</li>
+          <li>{tr('Create a connection code below.')}</li>
+          <li>{tr('Open the program, paste the code and give the folder where your demos arrive.')}</li>
         </ol>
         <form onSubmit={handleSubmit} className="flex flex-wrap items-end gap-3">
           <label>
-            <span className="block text-xs text-muted">Computer</span>
-            <input value={name} onChange={(event) => setName(event.target.value)} required maxLength={60} placeholder="Game PC" className="field" />
+            <span className="block text-xs text-muted">{tr('Computer')}</span>
+            <input value={name} onChange={(event) => setName(event.target.value)} required maxLength={60} placeholder={tr('Game PC')} className="field" />
           </label>
           <label>
-            <span className="block text-xs text-muted">Demos are for</span>
+            <span className="block text-xs text-muted">{tr('Demos are for')}</span>
             <select value={teamId} onChange={(event) => setChosenTeamId(event.target.value)} className="field">
               {teams.map((team) => (
                 <option key={team.id} value={team.id}>
@@ -99,7 +100,7 @@ export function FolderSenderPanel({ teams }: { teams: Team[] }) {
             </select>
           </label>
           <label>
-            <span className="block text-xs text-muted">Added as</span>
+            <span className="block text-xs text-muted">{tr('Added as')}</span>
             <select value={matchType} onChange={(event) => setMatchType(event.target.value as MatchType)} className="field">
               {MATCH_TYPES.map((type) => (
                 <option key={type} value={type}>
@@ -109,15 +110,15 @@ export function FolderSenderPanel({ teams }: { teams: Team[] }) {
             </select>
           </label>
           <button type="submit" disabled={busy} className="btn btn-primary">
-            Create a code
+            {tr('Create a code')}
           </button>
         </form>
         {code && (
           <div role="status" className="space-y-2 rounded-md border border-good-line bg-good-soft px-3 py-2">
-            <p className="text-good">Copy this code now: it is not shown again.</p>
+            <p className="text-good">{tr('Copy this code now: it is not shown again.')}</p>
             <code className="block break-all text-ink">{code}</code>
             <button type="button" onClick={handleCopy} className="btn btn-sm">
-              {copied ? 'Copied' : 'Copy'}
+              {copied ? tr('Copied') : tr('Copy')}
             </button>
           </div>
         )}
@@ -134,17 +135,17 @@ export function FolderSenderPanel({ teams }: { teams: Team[] }) {
                   <p className="text-ink">{token.name}</p>
                   <p className="text-xs text-muted">
                     {token.teamName}, {MATCH_TYPE_LABELS[token.matchType]}.{' '}
-                    {token.lastUsedAt ? `Last seen ${new Date(token.lastUsedAt).toLocaleString()}` : 'Never used'}
+                    {token.lastUsedAt ? tr('Last seen {date}', { date: new Date(token.lastUsedAt).toLocaleString(getLocale()) }) : tr('Never used')}
                   </p>
                 </div>
                 <button type="button" disabled={busy} onClick={() => handleRevoke(token)} className="btn btn-sm btn-danger">
-                  Revoke
+                  {tr('Revoke')}
                 </button>
               </li>
             ))}
           </ul>
         )}
-        <p className="text-xs text-muted">A code can only send demos to this team. Whoever has it cannot read them.</p>
+        <p className="text-xs text-muted">{tr('A code can only send demos to this team. Whoever has it cannot read them.')}</p>
       </div>
     </details>
   )

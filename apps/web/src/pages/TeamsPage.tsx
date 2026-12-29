@@ -6,6 +6,7 @@ import { TeamForm } from '../components/TeamForm'
 import { withAuth } from '../hoc/withAuth'
 import { canManage } from '../lib/teamRoles'
 import type { Account, Team } from '../types'
+import { tr } from '../lib/i18n'
 
 function TeamsPage() {
   const [teams, setTeams] = useState<Team[] | null>(null)
@@ -14,7 +15,7 @@ function TeamsPage() {
   const [openForm, setOpenForm] = useState('')
   const [error, setError] = useState<string | null>(null)
 
-  const fail = (err: unknown) => setError(err instanceof Error ? err.message : 'failed to load teams')
+  const fail = (err: unknown) => setError(err instanceof Error ? err.message : tr('failed to load teams'))
 
   const load = useCallback(
     () =>
@@ -51,10 +52,10 @@ function TeamsPage() {
     if (openForm === team.id) {
       return (
         <TeamForm
-          title={`Edit ${team.name}`}
+          title={tr('Edit {name}', { name: team.name })}
           initialName={team.name}
           initialMembers={team.members}
-          submitLabel="Save"
+          submitLabel={tr('Save')}
           onSubmit={(name, members) => updateTeam(team.id, { name, members }).then(load)}
           onCancel={() => setOpenForm('')}
         />
@@ -66,20 +67,20 @@ function TeamsPage() {
           <Link to={team.ownerTeamId ? `/teams/${team.id}/scouting` : `/teams/${team.id}`} className="text-ink underline">
             {team.name}
           </Link>
-          <span className="ml-2 text-xs text-muted">{team.members.length} players</span>
+          <span className="ml-2 text-xs text-muted">{tr('{count} players', { count: team.members.length })}</span>
         </span>
         {canManage(team.role) && (
           <span className="space-x-3 text-xs">
             {account?.admin && !team.ownerTeamId && (
               <button type="button" onClick={() => handleExample(team)} className="text-body underline">
-                {team.example ? 'Stop showing as the example' : 'Show as the example'}
+                {team.example ? tr('Stop showing as the example') : tr('Show as the example')}
               </button>
             )}
             <button type="button" onClick={() => setOpenForm(team.id)} className="text-body underline">
-              Edit
+              {tr('Edit')}
             </button>
             <button type="button" onClick={() => handleDelete(team)} className="text-bad underline">
-              Delete
+              {tr('Delete')}
             </button>
           </span>
         )}
@@ -94,12 +95,12 @@ function TeamsPage() {
     <div className="min-h-screen p-8">
       <div className="mx-auto max-w-5xl space-y-6">
         <header>
-          <h1>Teams</h1>
-          <p className="text-sm text-muted">Your teams, and the opponents each one follows. Only its members see them.</p>
+          <h1>{tr('Teams')}</h1>
+          <p className="text-sm text-muted">{tr('Your teams, and the opponents each one follows. Only its members see them.')}</p>
         </header>
 
         {error && <p className="text-sm text-bad">{error}</p>}
-        {!error && !teams && <p className="text-sm text-muted">Loading teams</p>}
+        {!error && !teams && <p className="text-sm text-muted">{tr('Loading teams')}</p>}
 
         {ownTeams.map((team) => {
           const opponents = teams?.filter((other) => other.ownerTeamId === team.id) ?? []
@@ -107,13 +108,12 @@ function TeamsPage() {
             <section key={team.id} className="card text-sm">
               <div className="border-b border-line px-4 py-3">{renderTeam(team)}</div>
               <div className="space-y-3 px-4 py-3">
-                <h2 className="block-title">Opponents</h2>
+                <h2 className="block-title">{tr('Opponents')}</h2>
                 {opponents.length === 0 && (
                   <p className="text-muted">
-                    None yet.{' '}
-                    {canManage(team.role)
-                      ? 'Add the next one with the SteamIDs of its players, then send its demos: its habits and usual starts show up.'
-                      : 'Your captain or coach adds them.'}
+                    {tr('None yet.')} {canManage(team.role)
+                      ? tr('Add the next one with the SteamIDs of its players, then send its demos: its habits and usual starts show up.')
+                      : tr('Your captain or coach adds them.')}
                   </p>
                 )}
                 {opponents.map((opponent) => (
@@ -122,8 +122,8 @@ function TeamsPage() {
                 {canManage(team.role) &&
                   (openForm === `new:${team.id}` ? (
                     <TeamForm
-                      title="Add an opponent"
-                      submitLabel="Add"
+                      title={tr('Add an opponent')}
+                      submitLabel={tr('Add')}
                       onSubmit={(name, members) => createTeam({ name, members, ownerTeamId: team.id }).then(load)}
                       onCancel={() => setOpenForm('')}
                     />
@@ -133,7 +133,7 @@ function TeamsPage() {
                       onClick={() => setOpenForm(`new:${team.id}`)}
                       className="btn btn-sm"
                     >
-                      Add an opponent
+                      {tr('Add an opponent')}
                     </button>
                   ))}
               </div>
@@ -143,14 +143,13 @@ function TeamsPage() {
 
         {teams && ownTeams.length === 0 && (
           <p className="card p-4 text-sm text-body">
-            You are not in a team yet. Ask your captain for an invitation link
-            {account?.canCreateTeams ? ', or create your team below.' : '.'}
+            {tr(account?.canCreateTeams ? 'You are not in a team yet. Ask your captain for an invitation link, or create your team below.' : 'You are not in a team yet. Ask your captain for an invitation link.')}
           </p>
         )}
 
         {example && (
           <p className="card p-4 text-sm text-body">
-            To see what a team gets, look at the example:{' '}
+            {tr('To see what a team gets, look at the example:')}
             <Link to={`/teams/${example.id}`} className="underline">
               {example.name}
             </Link>
@@ -160,8 +159,8 @@ function TeamsPage() {
 
         {account?.canCreateTeams && (
           <TeamForm
-            title="Create a team"
-            submitLabel="Create"
+            title={tr('Create a team')}
+            submitLabel={tr('Create')}
             onSubmit={(name, members) => createTeam({ name, members }).then(load)}
           />
         )}

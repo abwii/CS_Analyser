@@ -1,16 +1,17 @@
 import { Link } from 'react-router-dom'
 import { teamName } from '../lib/matchReport'
 import type { MatchReport } from '../types'
+import { percent, tr } from '../lib/i18n'
 
 const COLUMNS = [
-  { label: 'K', help: 'Kills' },
-  { label: 'D', help: 'Deaths' },
-  { label: 'A', help: 'Assists' },
-  { label: '+/-', help: 'Kills minus deaths' },
-  { label: 'ADR', help: 'Damage per round. Usually 75, good at 87 or more' },
-  { label: 'KAST', help: 'Rounds with a kill, an assist, a survival or a traded death. Usually 74%' },
-  { label: 'First duels', help: 'First duels of a round, won and lost' },
-  { label: 'Rating', help: 'Overall level in this match, close to the HLTV 2.0 rating. 1.00 is average' },
+  { label: 'K', help: tr('Kills') },
+  { label: 'D', help: tr('Deaths') },
+  { label: 'A', help: tr('Assists') },
+  { label: '+/-', help: tr('Kills minus deaths') },
+  { label: 'ADR', help: tr('Damage per round. Usually 75, good at 87 or more') },
+  { label: 'KAST', help: tr('Rounds with a kill, an assist, a survival or a traded death. Usually 74%') },
+  { label: tr('First duels'), help: tr('First duels of a round, won and lost') },
+  { label: tr('Rating'), help: tr('Overall level in this match, close to the HLTV 2.0 rating. 1.00 is average') },
 ]
 
 function dash(value: number | null, format: (value: number) => string): string {
@@ -23,14 +24,14 @@ export function Scoreboard({ side, won }: { side: MatchReport['sides'][number]; 
       <header className="flex items-baseline justify-between gap-3 border-b border-line px-4 py-3">
         <h2 className="block-title">{teamName(side)}</h2>
         <p className={`text-sm font-medium ${won ? 'text-good' : 'text-muted'}`}>
-          {won ? `Won, ${side.score}` : side.score}
+          {won ? tr('Won, {score}', { score: side.score }) : side.score}
         </p>
       </header>
       <div className="overflow-x-auto">
         <table className="w-full text-right text-sm">
           <thead className="border-b border-line text-xs text-muted">
             <tr>
-              <th className="w-full px-4 py-2 text-left font-medium">Player</th>
+              <th className="w-full px-4 py-2 text-left font-medium">{tr('Player')}</th>
               {COLUMNS.map((column) => (
                 <th key={column.label} className="min-w-16 whitespace-nowrap px-3 py-2 font-medium">
                   <abbr title={column.help} className="no-underline">
@@ -58,7 +59,7 @@ export function Scoreboard({ side, won }: { side: MatchReport['sides'][number]; 
                     {difference}
                   </td>
                   <td className="px-3 py-2">{dash(player.adr, (value) => value.toFixed(0))}</td>
-                  <td className="px-3 py-2">{dash(player.kast, (value) => `${value.toFixed(0)}%`)}</td>
+                  <td className="px-3 py-2">{dash(player.kast, (value) => percent(value))}</td>
                   <td className="whitespace-nowrap px-3 py-2">
                     {player.openingKills} - {player.openingDeaths}
                   </td>
@@ -76,7 +77,7 @@ export function Scoreboard({ side, won }: { side: MatchReport['sides'][number]; 
 export function ScoreboardHelp() {
   return (
     <details className="text-xs text-body">
-      <summary className="text-muted">What these numbers mean</summary>
+      <summary className="text-muted">{tr('What these numbers mean')}</summary>
       <dl className="mt-2 grid gap-x-4 gap-y-1 sm:grid-cols-[auto_1fr]">
         {COLUMNS.map((column) => (
           <div key={column.label} className="contents">

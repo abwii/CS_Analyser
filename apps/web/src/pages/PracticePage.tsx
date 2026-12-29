@@ -11,13 +11,14 @@ import { ANSWERS, practiceName, practicePlace, stratPart } from '../lib/practice
 import { MEASURES } from '../lib/teamwork'
 import { canManage } from '../lib/teamRoles'
 import type { PracticeDetails, PracticeInput, PracticePart, PresenceAnswer, StratBook } from '../types'
+import { getLocale, tr } from '../lib/i18n'
 
 const TONES: Record<PresenceAnswer, string> = {
   yes: 'border-good-line bg-good-soft text-good',
   maybe: 'border-warn-line bg-warn-soft text-warn',
   no: 'border-bad-line bg-bad-soft text-bad',
 }
-const SAID: Record<PresenceAnswer, string> = { yes: 'Comes', maybe: 'Maybe', no: 'Cannot' }
+const SAID: Record<PresenceAnswer, string> = { yes: tr('Comes'), maybe: tr('Maybe'), no: tr('Cannot') }
 
 function Presence({ practice, onAnswer }: { practice: PracticeDetails; onAnswer: (answer: PresenceAnswer, playerId: string) => void }) {
   const steamId = getSteamId()
@@ -28,13 +29,13 @@ function Presence({ practice, onAnswer }: { practice: PracticeDetails; onAnswer:
     <section className="card text-sm text-body print:hidden">
       <header className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
         <div>
-          <h2 className="block-title">Who comes</h2>
+          <h2 className="block-title">{tr('Who comes')}</h2>
           <p className="text-xs text-muted">
-            {count('yes')} coming, {count('maybe')} maybe, {count('no')} cannot
+            {tr('{yes} coming, {maybe} maybe, {no} cannot', { yes: count('yes'), maybe: count('maybe'), no: count('no') })}
           </p>
         </div>
         {isMember && (
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Your answer">
+          <div className="flex flex-wrap gap-2" role="group" aria-label={tr('Your answer')}>
             {ANSWERS.map(({ value, label }) => (
               <button
                 key={value}
@@ -55,13 +56,13 @@ function Presence({ practice, onAnswer }: { practice: PracticeDetails; onAnswer:
             <span className="text-ink">{player.name || player.playerId}</span>
             {manages && player.playerId !== steamId ? (
               <select
-                aria-label={`Answer of ${player.name || player.playerId}`}
+                aria-label={tr('Answer of {name}', { name: player.name || player.playerId })}
                 value={player.answer}
                 onChange={(event) => onAnswer(event.target.value as PresenceAnswer, player.playerId)}
                 className="field field-sm"
               >
                 <option value="" disabled>
-                  No answer yet
+                  {tr('No answer yet')}
                 </option>
                 {ANSWERS.map(({ value }) => (
                   <option key={value} value={value}>
@@ -71,7 +72,7 @@ function Presence({ practice, onAnswer }: { practice: PracticeDetails; onAnswer:
               </select>
             ) : (
               <span className={player.answer ? `rounded border px-2 py-0.5 text-xs ${TONES[player.answer]}` : 'text-xs text-muted'}>
-                {player.answer ? SAID[player.answer] : 'No answer yet'}
+                {player.answer ? SAID[player.answer] : tr('No answer yet')}
               </span>
             )}
           </li>
@@ -91,16 +92,16 @@ function Program({ practice, book, onChange }: { practice: PracticeDetails; book
   return (
     <section className="card text-sm text-body">
       <header className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-        <h2 className="block-title">Program{total > 0 && `, ${total} minutes`}</h2>
+        <h2 className="block-title">{total > 0 ? tr('Program, {total} minutes', { total }) : tr('Program')}</h2>
         <button type="button" onClick={() => window.print()} className="btn print:hidden">
-          Print
+          {tr('Print')}
         </button>
       </header>
-      {program.length === 0 && <p className="border-t border-line px-4 py-3 text-muted">Nothing planned yet.</p>}
+      {program.length === 0 && <p className="border-t border-line px-4 py-3 text-muted">{tr('Nothing planned yet.')}</p>}
       <ol className="divide-y divide-line border-t border-line">
         {program.map((part, index) => (
           <li key={`${index}-${part.title}`} className="flex gap-4 px-4 py-3 print:break-inside-avoid">
-            <span className="w-14 shrink-0 tabular-nums text-muted">{part.minutes > 0 && `${part.minutes} min`}</span>
+            <span className="w-14 shrink-0 tabular-nums text-muted">{part.minutes > 0 && tr('{minutes} min', { minutes: part.minutes })}</span>
             <div className="min-w-0 flex-1 space-y-1">
               <h3 className="font-medium text-ink">
                 {part.stratId && book?.strats.some((strat) => strat.id === part.stratId) ? (
@@ -116,11 +117,11 @@ function Program({ practice, book, onChange }: { practice: PracticeDetails; book
             {onChange && (
               <button
                 type="button"
-                aria-label={`Remove ${part.title}`}
+                aria-label={tr('Remove {title}', { title: part.title })}
                 onClick={() => onChange(program.filter((_, position) => position !== index))}
                 className="self-start text-xs text-bad underline print:hidden"
               >
-                Remove
+                {tr('Remove')}
               </button>
             )}
           </li>
@@ -130,7 +131,7 @@ function Program({ practice, book, onChange }: { practice: PracticeDetails; book
         <div className="flex flex-wrap gap-3 border-t border-line px-4 py-3 print:hidden">
           {strats.length > 0 && (
             <select
-              aria-label="Add a strat of the book"
+              aria-label={tr('Add a strat of the book')}
               value=""
               onChange={(event) => {
                 const strat = strats.find((candidate) => candidate.id === event.target.value)
@@ -140,7 +141,7 @@ function Program({ practice, book, onChange }: { practice: PracticeDetails; book
               }}
               className="field"
             >
-              <option value="">Add a strat of the book</option>
+              <option value="">{tr('Add a strat of the book')}</option>
               {strats.map((strat) => (
                 <option key={strat.id} value={strat.id}>
                   {strat.name}
@@ -157,15 +158,15 @@ function Program({ practice, book, onChange }: { practice: PracticeDetails; book
             }}
           >
             <input
-              aria-label="Something else to work on"
-              placeholder="Something else to work on"
+              aria-label={tr('Something else to work on')}
+              placeholder={tr('Something else to work on')}
               value={title}
               maxLength={100}
               onChange={(event) => setTitle(event.target.value)}
               className="min-w-40 flex-1 field"
             />
             <button type="submit" disabled={!title.trim()} className="btn">
-              Add
+              {tr('Add')}
             </button>
           </form>
         </div>
@@ -193,7 +194,7 @@ function PracticePage() {
           setBook(loaded)
         }
       },
-      (err: unknown) => !cancelled && setError(err instanceof Error ? err.message : 'failed to load the practice'),
+      (err: unknown) => !cancelled && setError(err instanceof Error ? err.message : tr('failed to load the practice')),
     )
     return () => {
       cancelled = true
@@ -201,7 +202,7 @@ function PracticePage() {
   }, [load, teamId])
 
   if (!practice) {
-    return error ? <PageError message={error} /> : <PageLoading label="Loading the practice" />
+    return error ? <PageError message={error} /> : <PageLoading label={tr('Loading the practice')} />
   }
 
   async function change(action: Promise<void>) {
@@ -210,7 +211,7 @@ function PracticePage() {
       setPractice(await load())
       setError(null)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'something went wrong')
+      setError(err instanceof Error ? err.message : tr('something went wrong'))
     }
   }
 
@@ -220,10 +221,10 @@ function PracticePage() {
   const past = new Date(scheduledAt).getTime() < Date.now()
 
   function handleDelete() {
-    if (window.confirm(`${past ? 'Delete' : 'Cancel'} this practice? Its program and the answers are deleted.`)) {
+    if (window.confirm(`${past ? tr('Delete') : tr('Cancel')} this practice? Its program and the answers are deleted.`)) {
       deletePractice(teamId, practiceId).then(
         () => navigate(`/teams/${teamId}/training`),
-        (err: unknown) => setError(err instanceof Error ? err.message : 'failed to delete the practice'),
+        (err: unknown) => setError(err instanceof Error ? err.message : tr('failed to delete the practice')),
       )
     }
   }
@@ -235,15 +236,15 @@ function PracticePage() {
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
             <Link to={`/teams/${teamId}/training`} className="text-sm text-body underline print:hidden">
-              Training
+              {tr('Training')}
             </Link>
             <h1>{practiceName(practice)}</h1>
             <p className="text-sm text-muted">
-              {practicePlace(practice)}, {new Date(scheduledAt).toLocaleString([], { dateStyle: 'full', timeStyle: 'short' })}
+              {practicePlace(practice)}, {new Date(scheduledAt).toLocaleString(getLocale(), { dateStyle: 'full', timeStyle: 'short' })}
             </p>
             {(goal || measure) && (
               <p className="text-sm text-body">
-                <span className="font-medium text-ink">Goal:</span> {goal || MEASURES[measure as keyof typeof MEASURES].label}
+                <span className="font-medium text-ink">{tr('Goal:')}</span> {goal || MEASURES[measure as keyof typeof MEASURES].label}
                 {goal && measure && <span className="text-muted"> ({MEASURES[measure].label})</span>}
               </p>
             )}
@@ -251,10 +252,10 @@ function PracticePage() {
           {manages && !editing && (
             <div className="flex gap-2 print:hidden">
               <button type="button" onClick={() => setEditing(true)} className="btn">
-                Change
+                {tr('Change')}
               </button>
               <button type="button" onClick={handleDelete} className="btn btn-danger">
-                {past ? 'Delete' : 'Cancel it'}
+                {past ? tr('Delete') : tr('Cancel it')}
               </button>
             </div>
           )}
@@ -270,7 +271,7 @@ function PracticePage() {
             <PracticeForm
               maps={[...new Set([...Object.keys(book?.places ?? {}), ...(book?.strats ?? []).map((strat) => strat.mapName), ...(mapName ? [mapName] : [])])].sort()}
               initial={{ scheduledAt, opponent, mapName, goal, measure }}
-              submitLabel="Save"
+              submitLabel={tr('Save')}
               onSubmit={async (values) => {
                 await save(values)
                 setPractice(await load())

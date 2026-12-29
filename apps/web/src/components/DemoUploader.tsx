@@ -9,6 +9,7 @@ import { seasonAt, seasonName } from '../lib/seasons'
 import { describeProgress } from '../lib/sending'
 import type { SendProgress } from '../lib/sending'
 import type { DemoUpload, MatchType, Season, Team } from '../types'
+import { tr, trServer } from '../lib/i18n'
 
 interface OutgoingFile {
   id: number
@@ -22,17 +23,17 @@ interface OutgoingFile {
 }
 
 const OUTGOING_LABELS: Record<OutgoingFile['state'], string> = {
-  waiting: 'Waiting to be sent',
-  sending: 'Sending',
-  failed: 'Not sent',
+  waiting: tr('Waiting to be sent'),
+  sending: tr('Sending'),
+  failed: tr('Not sent'),
 }
 
 const UPLOAD_LABELS: Record<DemoUpload['status'], string> = {
-  queued: 'Waiting for processing',
-  processing: 'Processing',
-  processed: 'Processed',
-  duplicate: 'Already there, not added again',
-  failed: 'Failed',
+  queued: tr('Waiting for processing'),
+  processing: tr('Processing'),
+  processed: tr('Processed'),
+  duplicate: tr('Already there, not added again'),
+  failed: tr('Failed'),
 }
 
 /** Each official goes in the season it was played in. */
@@ -73,7 +74,7 @@ export function DemoUploader({ teams, seasons, refreshKey, onShowDemo }: DemoUpl
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'failed to load uploads')
+          setError(err instanceof Error ? err.message : tr('failed to load uploads'))
         }
       })
     return () => {
@@ -98,7 +99,7 @@ export function DemoUploader({ teams, seasons, refreshKey, onShowDemo }: DemoUpl
         setOutgoing((items) => items.filter((item) => item.id !== next.id))
         setSentCount((count) => count + 1)
       })
-      .catch((err: unknown) => update({ state: 'failed', error: err instanceof Error ? err.message : 'upload failed' }))
+      .catch((err: unknown) => update({ state: 'failed', error: err instanceof Error ? err.message : tr('upload failed') }))
   }, [next])
 
   // Leaving the page would lose the files not sent yet.
@@ -140,7 +141,7 @@ export function DemoUploader({ teams, seasons, refreshKey, onShowDemo }: DemoUpl
     <section className="space-y-3">
       <div className="flex flex-wrap gap-x-4 gap-y-2">
         <label className="text-sm text-body">
-          For
+          {tr('For')}
           <select
             value={teamId}
             onChange={(event) => setChosenTeamId(event.target.value)}
@@ -151,12 +152,12 @@ export function DemoUploader({ teams, seasons, refreshKey, onShowDemo }: DemoUpl
                 {team.name}
               </option>
             ))}
-            {isAdmin() && <option value="">Administrators only</option>}
+            {isAdmin() && <option value="">{tr('Administrators only')}</option>}
           </select>
         </label>
 
         <label className="text-sm text-body">
-          These demos are
+          {tr('These demos are')}
           <select
             value={matchType}
             onChange={(event) => setMatchType(event.target.value as MatchType)}
@@ -172,10 +173,10 @@ export function DemoUploader({ teams, seasons, refreshKey, onShowDemo }: DemoUpl
 
         {ownSeasons.length > 0 && (
           <label className="text-sm text-body">
-            Season
+            {tr('Season')}
             <select value={season} onChange={(event) => setChosenSeason(event.target.value)} className="ml-2 field">
-              <option value={BY_DATE}>By date, for officials</option>
-              <option value="">None</option>
+              <option value={BY_DATE}>{tr('By date, for officials')}</option>
+              <option value="">{tr('None')}</option>
               {ownSeasons.map((item) => (
                 <option key={item.id} value={item.id}>
                   {seasonName(item)}
@@ -201,11 +202,11 @@ export function DemoUploader({ teams, seasons, refreshKey, onShowDemo }: DemoUpl
           dragActive ? 'border-accent bg-accent-soft' : 'border-line-strong bg-surface'
         }`}
       >
-        <p className="font-display text-xl font-semibold text-ink">Drop your demos here</p>
+        <p className="font-display text-xl font-semibold text-ink">{tr('Drop your demos here')}</p>
         <button type="button" onClick={() => fileInputRef.current?.click()} className="btn btn-primary">
-          Choose files
+          {tr('Choose files')}
         </button>
-        <p className="text-xs text-muted">.dem, .zst, .gz, .zip or .7z, several at once. A cut connection is not a problem: the sending goes on by itself.</p>
+        <p className="text-xs text-muted">{tr('.dem, .zst, .gz, .zip or .7z, several at once. A cut connection is not a problem: the sending goes on by itself.')}</p>
         <input
           ref={fileInputRef}
           type="file"
@@ -224,7 +225,7 @@ export function DemoUploader({ teams, seasons, refreshKey, onShowDemo }: DemoUpl
 
       {(outgoing.length > 0 || uploads.length > 0) && (
         <details open={pending || uploads.some((upload) => upload.status !== 'processed')} className="card">
-          <summary className="cursor-pointer px-4 py-3 block-title">Last files sent</summary>
+          <summary className="cursor-pointer px-4 py-3 block-title">{tr('Last files sent')}</summary>
           <ul className="border-t border-line text-sm">
             {outgoing.map((item) => (
               <li key={item.id} className="space-y-1 border-b border-line px-4 py-2 last:border-0">
@@ -232,14 +233,14 @@ export function DemoUploader({ teams, seasons, refreshKey, onShowDemo }: DemoUpl
                   <span className="break-all text-ink">{item.file.name}</span>
                   <span className={`text-right ${item.state === 'failed' ? 'text-bad' : 'text-muted'}`}>
                     {OUTGOING_LABELS[item.state]}
-                    {item.error && `: ${item.error}`}
+                    {item.error && `: ${trServer(item.error)}`}
                   </span>
                 </div>
                 {item.state === 'sending' && item.progress && (
                   <>
                     <div
                       role="progressbar"
-                      aria-label={`Sending ${item.file.name}`}
+                      aria-label={tr('Sending {name}', { name: item.file.name })}
                       aria-valuenow={Math.floor((100 * item.progress.done) / item.file.size)}
                       aria-valuemin={0}
                       aria-valuemax={100}
@@ -253,7 +254,7 @@ export function DemoUploader({ teams, seasons, refreshKey, onShowDemo }: DemoUpl
                     <p className={`text-xs tabular-nums ${item.progress.waiting ? 'text-warn' : 'text-muted'}`}>{describeProgress(item.progress, item.file.size)}</p>
                   </>
                 )}
-                {item.state === 'failed' && <p className="text-xs text-muted">Choose the same file again to go on from where it stopped.</p>}
+                {item.state === 'failed' && <p className="text-xs text-muted">{tr('Choose the same file again to go on from where it stopped.')}</p>}
               </li>
             ))}
             {uploads.map((upload) => (
@@ -261,10 +262,10 @@ export function DemoUploader({ teams, seasons, refreshKey, onShowDemo }: DemoUpl
                 <span className="break-all text-ink">{upload.fileName}</span>
                 <span className={`text-right ${upload.status === 'failed' ? 'text-bad' : 'text-muted'}`}>
                   {UPLOAD_LABELS[upload.status]}
-                  {upload.error && (upload.status === 'queued' ? `, last attempt failed: ${upload.error}` : `: ${upload.error}`)}
+                  {upload.error && (upload.status === 'queued' ? tr(', last attempt failed: {error}', { error: upload.error }) : `: ${upload.error}`)}
                   {upload.status === 'duplicate' && upload.demoId && (
                     <button type="button" onClick={() => onShowDemo(upload.demoId as string)} className="ml-2 underline">
-                      Show the demo
+                      {tr('Show the demo')}
                     </button>
                   )}
                 </span>

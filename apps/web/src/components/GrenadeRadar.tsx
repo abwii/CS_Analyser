@@ -6,6 +6,7 @@ import { GRENADE_COLORS, GRENADE_RADIUS, RADAR_SIZE, drawMap, useImage } from '.
 import type { MapLevel, MapView } from '../lib/radarCanvas'
 import { GRENADE_LABELS, formatCallout } from '../lib/rounds'
 import type { FoundLineup, GrenadeKind, GrenadeTarget, Point3D } from '../types'
+import { tr, trCount } from '../lib/i18n'
 
 const SIZE = { width: RADAR_SIZE, height: RADAR_SIZE }
 const DARK = '#0b1220'
@@ -139,7 +140,7 @@ export function GrenadeRadar({ view, level, targets, chosen, lineup, onTarget, o
         width={RADAR_SIZE}
         height={RADAR_SIZE}
         role="img"
-        aria-label={`${targets.length} places where grenades land${level.name ? `, ${level.name.toLowerCase()}` : ''}. The list has them all.`}
+        aria-label={tr('{count} places where grenades land. The list has them all.', { count: targets.length }) + (level.name && ` (${level.name})`)}
         onPointerMove={(event) => setNear(nearest(event))}
         onPointerLeave={() => setNear(null)}
         onClick={(event) => {
@@ -162,16 +163,16 @@ export function GrenadeRadar({ view, level, targets, chosen, lineup, onTarget, o
           {'target' in near ? (
             <>
               <strong className="font-medium text-ink">
-                {GRENADE_LABELS[near.target.kind]} {near.target.callout ? formatCallout(near.target.callout) : 'on an unnamed place'}
+                {GRENADE_LABELS[near.target.kind]} {near.target.callout ? formatCallout(near.target.callout) : tr('on an unnamed place')}
               </strong>
               <span className="block">
-                {near.target.count} thrown, {near.target.lineups.length} {near.target.lineups.length === 1 ? 'way' : 'ways'} to do it
+                {trCount(near.target.lineups.length, '{thrown} thrown, 1 way to do it', '{thrown} thrown, {count} ways to do it', { thrown: near.target.count })}
               </span>
             </>
           ) : (
             <>
-              <strong className="font-medium text-ink">From {near.lineup.fromCallout ? formatCallout(near.lineup.fromCallout) : 'an unnamed place'}</strong>
-              <span className="block">Thrown {near.lineup.count === 1 ? 'once' : `${near.lineup.count} times`}</span>
+              <strong className="font-medium text-ink">{tr('From {place}', { place: near.lineup.fromCallout ? formatCallout(near.lineup.fromCallout) : tr('an unnamed place') })}</strong>
+              <span className="block">{trCount(near.lineup.count, 'Thrown once', 'Thrown {count} times')}</span>
             </>
           )}
         </p>

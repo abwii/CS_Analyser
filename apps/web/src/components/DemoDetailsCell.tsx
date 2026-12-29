@@ -5,6 +5,7 @@ import { toDateTimeInput } from '../lib/matchDate'
 import { MATCH_TYPE_LABELS, MATCH_TYPES } from '../lib/matchTypes'
 import { seasonName } from '../lib/seasons'
 import type { Demo, MatchType, Season, Team } from '../types'
+import { getLocale, tr } from '../lib/i18n'
 
 interface DemoDetailsCellProps {
   demo: Demo
@@ -43,25 +44,25 @@ export function DemoDetailsCell({ demo, teams, seasons, onSaved }: DemoDetailsCe
         setEditing(false)
         onSaved()
       })
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : 'failed to update demo'))
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : tr('failed to update demo')))
   }
 
   if (!editing) {
     return (
       <div className="flex items-center gap-3">
         <span>
-          {new Date(demo.playedAt).toLocaleDateString()}
+          {new Date(demo.playedAt).toLocaleDateString(getLocale())}
           <span className="block text-xs text-muted">{MATCH_TYPE_LABELS[demo.matchType]}</span>
           {demo.seasons.map((season) => (
             <span key={season.id} className="block text-xs text-muted">
               {season.name}
             </span>
           ))}
-          {isAdmin() && demo.sharedWith.length === 0 && <span className="block text-xs text-warn">No team sees it</span>}
+          {isAdmin() && demo.sharedWith.length === 0 && <span className="block text-xs text-warn">{tr('No team sees it')}</span>}
         </span>
         {demo.canManage && (
           <button type="button" onClick={startEdit} className="btn btn-sm">
-            Edit
+            {tr('Edit')}
           </button>
         )}
       </div>
@@ -72,13 +73,13 @@ export function DemoDetailsCell({ demo, teams, seasons, onSaved }: DemoDetailsCe
     <div className="space-y-2">
       <input
         type="datetime-local"
-        aria-label="Match date"
+        aria-label={tr('Match date')}
         value={playedAt}
         onChange={(event) => setPlayedAt(event.target.value)}
         className="block field"
       />
       <select
-        aria-label="Match type"
+        aria-label={tr('Match type')}
         value={matchType}
         onChange={(event) => setMatchType(event.target.value as MatchType)}
         className="block field"
@@ -95,12 +96,12 @@ export function DemoDetailsCell({ demo, teams, seasons, onSaved }: DemoDetailsCe
           own.length > 0 && (
             <select
               key={team.id}
-              aria-label={`Season of ${team.name}`}
+              aria-label={tr('Season of {name}', { name: team.name })}
               value={own.find((season) => seasonIds.includes(season.id))?.id ?? ''}
               onChange={(event) => setSeasonIds((ids) => [...ids.filter((id) => !own.some((season) => season.id === id)), event.target.value].filter(Boolean))}
               className="block field"
             >
-              <option value="">{teams.length > 1 ? `No season of ${team.name}` : 'No season'}</option>
+              <option value="">{teams.length > 1 ? tr('No season of {name}', { name: team.name }) : tr('No season')}</option>
               {own.map((season) => (
                 <option key={season.id} value={season.id}>
                   {seasonName(season)}
@@ -112,7 +113,7 @@ export function DemoDetailsCell({ demo, teams, seasons, onSaved }: DemoDetailsCe
       })}
       {isAdmin() && teams.length > 0 && (
         <fieldset className="max-h-40 space-y-1 overflow-y-auto text-xs text-body">
-          <legend className="text-muted">Teams that see this demo</legend>
+          <legend className="text-muted">{tr('Teams that see this demo')}</legend>
           {teams.map((team) => (
             <label key={team.id} className="flex items-center gap-2">
               <input
@@ -135,10 +136,10 @@ export function DemoDetailsCell({ demo, teams, seasons, onSaved }: DemoDetailsCe
           disabled={!playedAt}
           className="btn btn-primary btn-sm"
         >
-          Save
+          {tr('Save')}
         </button>
         <button type="button" onClick={() => setEditing(false)} className="btn btn-sm">
-          Cancel
+          {tr('Cancel')}
         </button>
       </div>
     </div>

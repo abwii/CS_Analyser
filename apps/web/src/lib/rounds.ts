@@ -1,19 +1,20 @@
 import type { Buy, GrenadeKind, Side } from '../types'
+import { tr, trCount } from './i18n'
 
 export const SIDE_LABELS: Record<Side, string> = { t: 'T', ct: 'CT' }
 
 export const BUY_LABELS: Record<Buy, string> = {
-  pistol: 'Pistol',
-  eco: 'Eco',
-  force: 'Force buy',
-  full: 'Full buy',
+  pistol: tr('Pistol'),
+  eco: tr('Eco'),
+  force: tr('Force buy'),
+  full: tr('Full buy'),
 }
 
 export const GRENADE_LABELS: Record<GrenadeKind, string> = {
-  smoke: 'Smoke',
-  flash: 'Flash',
+  smoke: tr('Smoke'),
+  flash: tr('Flash'),
   he: 'HE',
-  molotov: 'Molotov',
+  molotov: tr('Molotov'),
 }
 
 /** "TopofMid" and "CTSpawn" are how the game names areas, "Top of Mid" and "CT Spawn" are easier to read. */
@@ -31,7 +32,11 @@ export function formatClock(seconds: number): string {
 }
 
 export function formatRounds(count: number): string {
-  return `${count} ${count === 1 ? 'round' : 'rounds'}`
+  return trCount(count, '{count} round', '{count} rounds')
+}
+
+export function formatMatches(count: number): string {
+  return trCount(count, '{count} match', '{count} matches')
 }
 
 export function formatMapName(mapName: string): string {

@@ -3,10 +3,11 @@ import { formatRounds } from '../lib/rounds'
 import { HABIT_HELP } from '../lib/statHelp'
 import type { HabitVerdict, RoundReference } from '../types'
 import { RoundsDialog } from './RoundsDialog'
+import { percent, tr, trServer } from '../lib/i18n'
 
 function formatValue(value: number, unit: string): string {
   if (unit === '%') {
-    return `${value.toFixed(0)}%`
+    return percent(value)
   }
   if (unit.startsWith('$')) {
     return `$${value.toFixed(0)}${unit.slice(1)}`
@@ -20,7 +21,7 @@ function VerdictBadge({ verdict, onShow }: { verdict: HabitVerdict; onShow: () =
     good ? 'border-good-line bg-good-soft text-good' : 'border-bad-line bg-bad-soft text-bad'
   }`
   const title = HABIT_HELP[verdict.rule]
-  const text = `${good ? '+' : '-'} ${verdict.label} (${formatValue(verdict.value, verdict.unit)})`
+  const text = `${good ? '+' : '-'} ${trServer(verdict.label)} (${formatValue(verdict.value, trServer(verdict.unit))})`
   if (verdict.rounds.length === 0) {
     return (
       <span title={title} className={className}>
@@ -29,7 +30,7 @@ function VerdictBadge({ verdict, onShow }: { verdict: HabitVerdict; onShow: () =
     )
   }
   return (
-    <button type="button" title={`${title} Watch ${formatRounds(verdict.rounds.length)}`} onClick={onShow} className={className}>
+    <button type="button" title={tr('{title} Watch {rounds}', { title, rounds: formatRounds(verdict.rounds.length) })} onClick={onShow} className={className}>
       <span className="underline decoration-dotted underline-offset-2">{text}</span>
     </button>
   )
@@ -44,7 +45,7 @@ interface HabitVerdictListProps {
 export function HabitVerdictList({ verdicts, rounds }: HabitVerdictListProps) {
   const [shown, setShown] = useState<HabitVerdict | null>(null)
   if (verdicts.length === 0) {
-    return <span className="text-xs text-muted">Nothing stands out</span>
+    return <span className="text-xs text-muted">{tr('Nothing stands out')}</span>
   }
   return (
     <div className="flex flex-wrap gap-2">
@@ -53,7 +54,7 @@ export function HabitVerdictList({ verdicts, rounds }: HabitVerdictListProps) {
       ))}
       {shown && (
         <RoundsDialog
-          title={shown.label}
+          title={trServer(shown.label)}
           note={[HABIT_HELP[shown.rule]]}
           rounds={shown.rounds.map((position) => rounds[position])}
           onClose={() => setShown(null)}

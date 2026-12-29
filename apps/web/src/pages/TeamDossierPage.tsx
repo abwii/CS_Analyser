@@ -12,8 +12,9 @@ import type { ShowRounds } from '../components/RoundFigure'
 import { RoundsDialog } from '../components/RoundsDialog'
 import { withAuth } from '../hoc/withAuth'
 import { useMatchFilter } from '../lib/matchFilter'
-import { BUY_LABELS, GRENADE_LABELS, SIDE_LABELS, formatCallout, formatClock, formatMapName, formatRounds } from '../lib/rounds'
+import { BUY_LABELS, GRENADE_LABELS, SIDE_LABELS, formatCallout, formatClock, formatMapName, formatMatches, formatRounds } from '../lib/rounds'
 import type { DossierHabit, TeamDossier, TeamMapRecord } from '../types'
+import { tr } from '../lib/i18n'
 
 const CELL = 'px-3 py-1.5 align-top print:px-1.5 print:py-0.5'
 const HEAD = `${CELL} font-medium`
@@ -57,19 +58,19 @@ function formatDelay(seconds: number): string {
 
 function UtilityTable({ habits, onShow }: { habits: DossierHabit[]; onShow: ShowRounds }) {
   if (habits.length === 0) {
-    return <Empty>No grenade seen three times at the same place and moment</Empty>
+    return <Empty>{tr('No grenade seen three times at the same place and moment')}</Empty>
   }
   return (
-    <Table columns={['Grenade', 'Lands on', 'From', 'Thrown at', 'Rounds']}>
+    <Table columns={[tr('Grenade'), tr('Lands on'), tr('From'), tr('Thrown at'), tr('Rounds')]}>
       {habits.map((habit) => {
-        const title = `${GRENADE_LABELS[habit.kind]} on ${formatCallout(habit.zone)}`
+        const title = tr('{grenade} on {place}', { grenade: GRENADE_LABELS[habit.kind], place: formatCallout(habit.zone) })
         return (
           <tr key={`${habit.kind}-${habit.zone}-${habit.earliestSeconds}`} title={habit.players.join(', ')}>
             <td className={`${CELL} text-ink`}>{GRENADE_LABELS[habit.kind]}</td>
             <td className={`${CELL} text-ink`}>{formatCallout(habit.zone)}</td>
-            <td className={CELL}>{habit.from ? formatCallout(habit.from) : 'Unknown'}</td>
+            <td className={CELL}>{habit.from ? formatCallout(habit.from) : tr('Unknown')}</td>
             <td className={`${CELL} whitespace-nowrap`}>
-              {formatClock(habit.earliestSeconds)} to {formatClock(habit.latestSeconds)}
+              {tr('{time} to {end}', { time: formatClock(habit.earliestSeconds), end: formatClock(habit.latestSeconds) })}
             </td>
             <td className={CELL}>
               <ShareFigure share={habit.share} title={title} seconds={habit.earliestSeconds - 3} onShow={onShow} />
@@ -102,7 +103,7 @@ function TeamDossierPage() {
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'failed to load the dossier')
+          setError(err instanceof Error ? err.message : tr('failed to load the dossier'))
         }
       })
     return () => {
@@ -114,7 +115,7 @@ function TeamDossierPage() {
     return <PageError message={error} />
   }
   if (!dossier) {
-    return <PageLoading label="Loading dossier" />
+    return <PageLoading label={tr('Loading dossier')} />
   }
 
   const show: ShowRounds = (title, rounds, seconds) => setShown({ title, rounds, seconds })
@@ -127,28 +128,27 @@ function TeamDossierPage() {
           <MapPhoto mapName={mapName} className="h-14 w-24 rounded" />
           <div className="min-w-60 flex-1">
             <h1 className="print:text-sm">
-              {dossier.name} on {map}
+              {tr('{name} on {map}', { name: dossier.name, map })}
             </h1>
             <p className="text-sm text-muted print:text-[9px]">
-              {formatRounds(dossier.rounds.length)} over {dossier.matches} {dossier.matches === 1 ? 'match' : 'matches'}. No percentage under{' '}
-              {dossier.minSample} rounds.{' '}
+              {tr('{rounds} over {matches}. No percentage under {minSample} rounds.', { rounds: formatRounds(dossier.rounds.length), matches: formatMatches(dossier.matches), minSample: dossier.minSample })}
               <Link to={`/teams/${teamId}/scouting`} className="underline print:hidden">
-                Back to the preparation
+                {tr('Back to the preparation')}
               </Link>{' '}
               <Link to={`/teams/${teamId}/openings/${mapName}`} className="ml-2 underline print:hidden">
-                Openings step by step
+                {tr('Openings step by step')}
               </Link>
               <Link to={`/teams/${teamId}/duels/${mapName}`} className="ml-2 underline print:hidden">
-                Duels on the radar
+                {tr('Duels on the radar')}
               </Link>
               <Link to={`/teams/${teamId}/grenades/${mapName}`} className="ml-2 underline print:hidden">
-                Grenades
+                {tr('Grenades')}
               </Link>
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3 print:hidden">
             <select
-              aria-label="Map"
+              aria-label={tr('Map')}
               value={dossier.mapName}
               onChange={(event) => navigate(`/teams/${teamId}/dossier/${event.target.value}`)}
               className="field"
@@ -164,7 +164,7 @@ function TeamDossierPage() {
             </select>
             <MatchTypeFilter value={types} onChange={setTypes} />
             <button type="button" onClick={() => window.print()} className="btn btn-primary">
-              Print
+              {tr('Print')}
             </button>
           </div>
         </header>
@@ -173,11 +173,11 @@ function TeamDossierPage() {
 
         {dossier.rounds.length === 0 ? (
           <p className="rounded-lg border border-warn-line bg-warn-soft p-4 text-sm text-warn">
-            No round of {dossier.name} on {map} yet. Upload a demo of theirs from the{' '}
+            {tr('No round of {name} on {map} yet. Upload a demo of theirs from the', { name: dossier.name, map })}
             <Link to="/demos" className="underline">
-              demos page
+              {tr('demos page')}
             </Link>
-            , or reprocess the demos added before rounds were recorded.
+            {tr(', or reprocess the demos added before rounds were recorded.')}
           </p>
         ) : (
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 print:grid-cols-2 print:gap-1.5">
@@ -185,23 +185,23 @@ function TeamDossierPage() {
               <ChangesPanel teamId={teamId} query={anyDateQuery} mapName={mapName} />
             </div>
             <div className="lg:col-span-2 print:col-span-2">
-              <Section title="Attacking (T)" note="Entry: several players on the site. Times count from the end of the freeze time.">
-                <Table columns={['Buy', 'Site', 'Chosen', 'Won', 'Entry', 'Plant']}>
+              <Section title={tr('Attacking (T)')} note={tr('Entry: several players on the site. Times count from the end of the freeze time.')}>
+                <Table columns={[tr('Buy'), tr('Site'), tr('Chosen'), tr('Won'), tr('Entry'), tr('Plant')]}>
                   {dossier.t.map((plan) =>
                     plan.sites.length === 0 ? (
                       <tr key={plan.buy}>
                         <td className={`${CELL} whitespace-nowrap text-ink`}>{BUY_LABELS[plan.buy]}</td>
                         <td className={CELL} colSpan={2}>
-                          No site reached
+                          {tr('No site reached')}
                         </td>
                         <td className={CELL}>
-                          <ShareFigure share={plan.won} title={`T ${BUY_LABELS[plan.buy]}, won`} onShow={show} />
+                          <ShareFigure share={plan.won} title={tr('T {buy}, won', { buy: BUY_LABELS[plan.buy] })} onShow={show} />
                         </td>
                         <td className={CELL} colSpan={2} />
                       </tr>
                     ) : (
                       plan.sites.map((site, index) => {
-                        const title = `T ${BUY_LABELS[plan.buy]} on ${site.site}`
+                        const title = tr('T {buy} on {site}', { buy: BUY_LABELS[plan.buy], site: site.site })
                         return (
                           <tr key={`${plan.buy}-${site.site}`}>
                             <td className={`${CELL} whitespace-nowrap text-ink`}>{index === 0 && BUY_LABELS[plan.buy]}</td>
@@ -210,13 +210,13 @@ function TeamDossierPage() {
                               <ShareFigure share={site.share} title={title} onShow={show} />
                             </td>
                             <td className={CELL}>
-                              <ShareFigure share={site.won} title={`${title}, won`} onShow={show} />
+                              <ShareFigure share={site.won} title={tr('{title}, won', { title })} onShow={show} />
                             </td>
                             <td className={CELL}>
-                              <TimingFigure timing={site.entry} title={`${title}, entry`} onShow={show} />
+                              <TimingFigure timing={site.entry} title={tr('{title}, entry', { title })} onShow={show} />
                             </td>
                             <td className={CELL}>
-                              <TimingFigure timing={site.plant} title={`${title}, plant`} onShow={show} />
+                              <TimingFigure timing={site.plant} title={tr('{title}, plant', { title })} onShow={show} />
                             </td>
                           </tr>
                         )
@@ -227,19 +227,19 @@ function TeamDossierPage() {
               </Section>
             </div>
 
-            <Section title="Defending (CT)" note="Areas held 14 to 24 seconds into the round, by at least one player.">
-              <Table columns={['Buy', 'Won', 'Areas held']}>
+            <Section title={tr('Defending (CT)')} note={tr('Areas held 14 to 24 seconds into the round, by at least one player.')}>
+              <Table columns={[tr('Buy'), tr('Won'), tr('Areas held')]}>
                 {dossier.ct.map((plan) => (
                   <tr key={plan.buy}>
                     <td className={`${CELL} whitespace-nowrap text-ink`}>{BUY_LABELS[plan.buy]}</td>
                     <td className={CELL}>
-                      <ShareFigure share={plan.won} title={`CT ${BUY_LABELS[plan.buy]}, won`} onShow={show} />
+                      <ShareFigure share={plan.won} title={tr('CT {buy}, won', { buy: BUY_LABELS[plan.buy] })} onShow={show} />
                     </td>
                     <td className={`${CELL} space-x-3`}>
                       {plan.zones.map((zone) => (
                         <span key={zone.zone} className="inline-block">
                           {formatCallout(zone.zone)}{' '}
-                          <ShareFigure share={zone.share} title={`CT ${BUY_LABELS[plan.buy]}, ${formatCallout(zone.zone)} held`} onShow={show} />
+                          <ShareFigure share={zone.share} title={tr('CT {buy}, {place} held', { buy: BUY_LABELS[plan.buy], place: formatCallout(zone.zone) })} onShow={show} />
                         </span>
                       ))}
                     </td>
@@ -249,11 +249,11 @@ function TeamDossierPage() {
             </Section>
 
             <div className="space-y-4 print:space-y-1.5">
-              <Section title="Starting positions" note="CT full buys, most predictable players first.">
+              <Section title={tr('Starting positions')} note={tr('CT full buys, most predictable players first.')}>
                 {dossier.setups.length === 0 ? (
-                  <Empty>No CT round with a full buy yet</Empty>
+                  <Empty>{tr('No CT round with a full buy yet')}</Empty>
                 ) : (
-                  <Table columns={['Player', 'Usual areas']}>
+                  <Table columns={[tr('Player'), tr('Usual areas')]}>
                     {dossier.setups.map((setup) => (
                       <tr key={setup.playerId}>
                         <td className={`${CELL} text-ink`}>{setup.name}</td>
@@ -261,7 +261,7 @@ function TeamDossierPage() {
                           {setup.zones.slice(0, SETUP_ZONES).map((zone) => (
                             <span key={zone.zone} className="inline-block">
                               {formatCallout(zone.zone)}{' '}
-                              <ShareFigure share={zone.share} title={`${setup.name} starting at ${formatCallout(zone.zone)}`} onShow={show} />
+                              <ShareFigure share={zone.share} title={tr('{name} starting at {place}', { name: setup.name, place: formatCallout(zone.zone) })} onShow={show} />
                             </span>
                           ))}
                         </td>
@@ -271,19 +271,19 @@ function TeamDossierPage() {
                 )}
               </Section>
 
-              <Section title="Rotations" note="Defenders who started elsewhere and walk onto the attacked site, from 15 seconds before the entry.">
+              <Section title={tr('Rotations')} note={tr('Defenders who started elsewhere and walk onto the attacked site, from 15 seconds before the entry.')}>
                 {dossier.rotations.length === 0 ? (
-                  <Empty>No attack on a site while they defended</Empty>
+                  <Empty>{tr('No attack on a site while they defended')}</Empty>
                 ) : (
-                  <Table columns={['Site attacked', 'Help comes', 'After the entry']}>
+                  <Table columns={[tr('Site attacked'), tr('Help comes'), tr('After the entry')]}>
                     {dossier.rotations.map((rotation) => (
                       <tr key={rotation.site}>
                         <td className={`${CELL} text-ink`}>{rotation.site}</td>
                         <td className={CELL}>
-                          <ShareFigure share={rotation.helped} title={`Help coming to ${rotation.site}`} onShow={show} />
+                          <ShareFigure share={rotation.helped} title={tr('Help coming to {site}', { site: rotation.site })} onShow={show} />
                         </td>
                         <td className={CELL}>
-                          <TimingFigure timing={rotation.delay} title={`Help coming to ${rotation.site}`} onShow={show} format={formatDelay} />
+                          <TimingFigure timing={rotation.delay} title={tr('Help coming to {site}', { site: rotation.site })} onShow={show} format={formatDelay} />
                         </td>
                       </tr>
                     ))}
@@ -293,14 +293,14 @@ function TeamDossierPage() {
             </div>
 
             {(['t', 'ct'] as const).map((side) => (
-              <Section key={side} title={`Repeated utility (${SIDE_LABELS[side]})`} note="Same area, within 8 seconds, in at least 3 rounds.">
+              <Section key={side} title={tr('Repeated utility ({side})', { side: SIDE_LABELS[side] })} note={tr('Same area, within 8 seconds, in at least 3 rounds.')}>
                 <UtilityTable habits={dossier.utility.filter((habit) => habit.side === side)} onShow={show} />
               </Section>
             ))}
 
             <div className="lg:col-span-2 print:col-span-2">
-              <Section title="Players" note="Last alive: left alone against at least one opponent.">
-                <Table columns={['Player', 'AWP as T', 'AWP as CT', 'First kill', 'First death', 'Last alive', 'Won when last alive']}>
+              <Section title={tr('Players')} note={tr('Last alive: left alone against at least one opponent.')}>
+                <Table columns={[tr('Player'), tr('AWP as T'), tr('AWP as CT'), tr('First kill'), tr('First death'), tr('Last alive'), tr('Won when last alive')]}>
                   {dossier.players.map((player) => (
                     <tr key={player.playerId}>
                       <td className={`${CELL} text-ink`}>
@@ -308,12 +308,12 @@ function TeamDossierPage() {
                       </td>
                       {(
                         [
-                          ['AWP as T', player.awpT],
-                          ['AWP as CT', player.awpCt],
-                          ['first kill', player.openingKills],
-                          ['first death', player.openingDeaths],
-                          ['last alive', player.lastAlive],
-                          ['won when last alive', player.clutchesWon],
+                          [tr('AWP as T'), player.awpT],
+                          [tr('AWP as CT'), player.awpCt],
+                          [tr('first kill'), player.openingKills],
+                          [tr('first death'), player.openingDeaths],
+                          [tr('last alive'), player.lastAlive],
+                          [tr('won when last alive'), player.clutchesWon],
                         ] as const
                       ).map(([label, share]) => (
                         <td key={label} className={CELL}>

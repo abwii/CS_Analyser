@@ -1,20 +1,21 @@
 import type { WeaponGroupId, WeaponLine, WeaponReport, WeaponTally } from '../types'
 import { weaponLabel } from './weapons'
+import { percent, tr } from './i18n'
 
 export const GROUP_LABELS: Record<WeaponGroupId, string> = {
-  all: 'All guns',
-  rifle: 'Rifles',
+  all: tr('All guns'),
+  rifle: tr('Rifles'),
   awp: 'AWP',
-  pistol: 'Pistols',
-  smg: 'SMGs',
-  other: 'Other guns',
-  none: 'No gun in hand',
+  pistol: tr('Pistols'),
+  smg: tr('SMGs'),
+  other: tr('Other guns'),
+  none: tr('No gun in hand'),
 }
 
 export const DISTANCE_LABELS: Record<string, string> = {
-  close: 'Under 12 m',
-  medium: '12 to 22 m',
-  long: 'Over 22 m',
+  close: tr('Under 12 m'),
+  medium: tr('12 to 22 m'),
+  long: tr('Over 22 m'),
 }
 
 export function duelsOf(tally: WeaponTally): number {
@@ -28,7 +29,7 @@ export function shareOf(count: number, of: number, minSample: number): number | 
 
 export function formatShare(count: number, of: number, minSample: number): string {
   const share = shareOf(count, of, minSample)
-  return share === null ? `${count} of ${of}` : `${Math.round(share * 100)}%`
+  return share === null ? tr('{count} of {of}', { count, of }) : percent(share * 100)
 }
 
 /** What the figures say, in plain words. */
@@ -38,31 +39,31 @@ export function describeWeapons(report: WeaponReport): string[] {
     return []
   }
   const line = (id: string) => all.weapons.find((weapon) => weapon.id === id) as WeaponLine
-  const share = (tally: WeaponTally) => `${Math.round((tally.won / duelsOf(tally)) * 100)}% of ${duelsOf(tally)}`
+  const share = (tally: WeaponTally) => tr('{won}% of {tally}', { won: Math.round((tally.won / duelsOf(tally)) * 100), tally: duelsOf(tally) })
   const sentences: string[] = []
   if (report.mostLost) {
     const { now } = line(report.mostLost)
-    sentences.push(`Most duels are lost with the ${weaponLabel(report.mostLost)}: ${now.lost} lost and ${now.won} won.`)
+    sentences.push(tr('Most duels are lost with the {mostLost}: {lost} lost and {won} won.', { mostLost: weaponLabel(report.mostLost), lost: now.lost, won: now.won }))
   } else {
-    sentences.push(`No weapon has the ${report.minSample} duels it takes to tell. Add matches or look further back.`)
+    sentences.push(tr('No weapon has the {minSample} duels it takes to tell. Add matches or look further back.', { minSample: report.minSample }))
   }
   if (report.weakest) {
-    sentences.push(`The ${weaponLabel(report.weakest)} is the weak point: ${share(line(report.weakest).now)} duels won, clearly less than with the rest.`)
+    sentences.push(tr('The {weakest} is the weak point: {share} duels won, clearly less than with the rest.', { weakest: weaponLabel(report.weakest), share: share(line(report.weakest).now) }))
   }
   for (const group of report.groups) {
     if (group.id === 'all' || group.id === 'none') {
       continue
     }
     if (group.vsBefore) {
-      sentences.push(`${GROUP_LABELS[group.id]}: ${group.vsBefore} than before (${share(group.now)} duels won, against ${share(group.before)}).`)
+      sentences.push(tr(group.vsBefore === 'better' ? '{weapons}: better than before ({now} duels won, against {before}).' : '{weapons}: worse than before ({now} duels won, against {before}).', { weapons: GROUP_LABELS[group.id], now: share(group.now), before: share(group.before) }))
     }
     if (group.vsMates) {
-      sentences.push(`${GROUP_LABELS[group.id]}: ${group.vsMates} than teammates (${share(group.now)} duels won, against ${share(group.mates)}).`)
+      sentences.push(tr(group.vsMates === 'better' ? '{weapons}: better than teammates ({now} duels won, against {mates}).' : '{weapons}: worse than teammates ({now} duels won, against {mates}).', { weapons: GROUP_LABELS[group.id], now: share(group.now), mates: share(group.mates) }))
     }
   }
   const unarmed = report.groups.find((group) => group.id === 'none')
   if (unarmed && unarmed.now.lost >= 5) {
-    sentences.push(`${unarmed.now.lost} deaths with a knife, a grenade or the bomb in hand.`)
+    sentences.push(tr('{lost} deaths with a knife, a grenade or the bomb in hand.', { lost: unarmed.now.lost }))
   }
   return sentences
 }

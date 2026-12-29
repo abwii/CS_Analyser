@@ -7,6 +7,7 @@ import type { SessionBlock } from '../lib/training'
 import type { PlannedPractice, StratBook, TeamMeasureId, TeamResults } from '../types'
 import { PracticeForm } from './PracticeForm'
 import type { PracticeFormValues } from './PracticeForm'
+import { getLocale, tr } from '../lib/i18n'
 
 const SHOWN = 5
 
@@ -43,7 +44,7 @@ export function PracticePlanner({ teamId, canManage, blocks, weakness, strats }:
           setBook(loaded)
         }
       },
-      (err: unknown) => !cancelled && setError(err instanceof Error ? err.message : 'failed to load the practices'),
+      (err: unknown) => !cancelled && setError(err instanceof Error ? err.message : tr('failed to load the practices')),
     )
     return () => {
       cancelled = true
@@ -66,23 +67,23 @@ export function PracticePlanner({ teamId, canManage, blocks, weakness, strats }:
     <section className="card text-sm text-body print:hidden">
       <header className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
         <div>
-          <h2 className="block-title">Practices</h2>
-          <p className="text-xs text-muted">Who comes, what is planned, and what came out of it.</p>
+          <h2 className="block-title">{tr('Practices')}</h2>
+          <p className="text-xs text-muted">{tr('Who comes, what is planned, and what came out of it.')}</p>
         </div>
         {canManage && !planning && (
           <button type="button" disabled={!book} onClick={() => setPlanning(true)} className="btn btn-primary">
-            Plan a practice
+            {tr('Plan a practice')}
           </button>
         )}
       </header>
       {error && <p className="px-4 pb-3 text-bad">{error}</p>}
       {planning && (
         <div className="space-y-3 border-t border-line p-4">
-          <p className="text-xs text-muted">The program starts from the session below, and from the strats of the map that need work. You can change it next.</p>
+          <p className="text-xs text-muted">{tr('The program starts from the session below, and from the strats of the map that need work. You can change it next.')}</p>
           <PracticeForm
             maps={maps}
             initial={{ scheduledAt: tomorrowEvening(), opponent: '', mapName: '', goal: '', measure: weakness }}
-            submitLabel="Plan it"
+            submitLabel={tr('Plan it')}
             onSubmit={handleCreate}
             onCancel={() => setPlanning(false)}
           />
@@ -98,8 +99,8 @@ export function PracticePlanner({ teamId, canManage, blocks, weakness, strats }:
                   {practiceName(practice)}
                 </Link>
                 <span>
-                  {practicePlace(practice)}, {new Date(practice.scheduledAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
-                  {coming ? `, ${practice.coming} coming` : ', done'}
+                  {practicePlace(practice)}, {new Date(practice.scheduledAt).toLocaleString(getLocale(), { dateStyle: 'medium', timeStyle: 'short' })}
+                  {coming ? tr(', {coming} coming', { coming: practice.coming }) : tr(', done')}
                 </span>
               </li>
             )

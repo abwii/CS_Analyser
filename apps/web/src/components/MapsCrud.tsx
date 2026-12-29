@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createMap, deleteMap, fetchMaps, updateMap, updateMapCalibration, uploadMapImage } from '../api/maps'
 import type { MapLevel } from '../api/maps'
 import type { CompetitiveMap } from '../types'
+import { tr } from '../lib/i18n'
 
 interface EditState {
   id: string
@@ -47,7 +48,7 @@ export function MapsCrud() {
     setError(null)
     fetchMaps()
       .then(setMaps)
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : 'failed to load maps'))
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : tr('failed to load maps')))
       .finally(() => setLoading(false))
   }
 
@@ -66,7 +67,7 @@ export function MapsCrud() {
         setNewActive(true)
         loadMaps()
       })
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : 'failed to create map'))
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : tr('failed to create map')))
   }
 
   function startEdit(map: CompetitiveMap) {
@@ -82,16 +83,16 @@ export function MapsCrud() {
         setEditing(null)
         loadMaps()
       })
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : 'failed to update map'))
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : tr('failed to update map')))
   }
 
   function handleDelete(id: string) {
-    if (!window.confirm('Delete this map')) {
+    if (!window.confirm(tr('Delete this map'))) {
       return
     }
     deleteMap(id)
       .then(loadMaps)
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : 'failed to delete map'))
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : tr('failed to delete map')))
   }
 
   function startCalibrate(map: CompetitiveMap) {
@@ -112,7 +113,7 @@ export function MapsCrud() {
     }
     uploadMapImage(uploadingImage.mapId, uploadingImage.level, file)
       .then(loadMaps)
-      .catch((err: unknown) => setCalibrationError(err instanceof Error ? err.message : 'failed to upload radar image'))
+      .catch((err: unknown) => setCalibrationError(err instanceof Error ? err.message : tr('failed to upload radar image')))
       .finally(() => setUploadingImage(null))
   }
 
@@ -126,11 +127,11 @@ export function MapsCrud() {
     const maxY = Number(calibrating.maxY)
 
     if ([minX, maxX, minY, maxY].some((value) => Number.isNaN(value))) {
-      setCalibrationError('all four bounds must be numbers')
+      setCalibrationError(tr('all four bounds must be numbers'))
       return
     }
     if (minX >= maxX || minY >= maxY) {
-      setCalibrationError('minX must be less than maxX, and minY less than maxY')
+      setCalibrationError(tr('minX must be less than maxX, and minY less than maxY'))
       return
     }
 
@@ -140,7 +141,7 @@ export function MapsCrud() {
         setCalibrationError(null)
         loadMaps()
       })
-      .catch((err: unknown) => setCalibrationError(err instanceof Error ? err.message : 'failed to save calibration'))
+      .catch((err: unknown) => setCalibrationError(err instanceof Error ? err.message : tr('failed to save calibration')))
   }
 
   return (
@@ -150,7 +151,7 @@ export function MapsCrud() {
       <form onSubmit={handleCreate} className="flex flex-wrap items-end gap-3 border-b border-line p-4">
         <div className="flex flex-col">
           <label htmlFor="new-map-name" className="text-xs font-medium text-muted">
-            Map name
+            {tr('Map name')}
           </label>
           <input
             id="new-map-name"
@@ -168,18 +169,18 @@ export function MapsCrud() {
             onChange={(event) => setNewActive(event.target.checked)}
             className="h-4 w-4 rounded border-line-strong"
           />
-          Active
+          {tr('Active')}
         </label>
         <button
           type="submit"
           className="btn btn-primary"
           disabled={!newName.trim()}
         >
-          Add map
+          {tr('Add map')}
         </button>
       </form>
 
-      {loading && <p className="px-4 py-3 text-sm text-muted">Loading</p>}
+      {loading && <p className="px-4 py-3 text-sm text-muted">{tr('Loading')}</p>}
       {error && <p className="px-4 py-3 text-sm text-bad">{error}</p>}
 
       <ul>
@@ -202,7 +203,7 @@ export function MapsCrud() {
                         onChange={(event) => setEditing({ ...editing, active: event.target.checked })}
                         className="h-4 w-4 rounded border-line-strong"
                       />
-                      Active
+                      {tr('Active')}
                     </label>
                   </div>
                   <div className="flex gap-2">
@@ -211,14 +212,14 @@ export function MapsCrud() {
                       onClick={handleSaveEdit}
                       className="btn btn-primary"
                     >
-                      Save
+                      {tr('Save')}
                     </button>
                     <button
                       type="button"
                       onClick={() => setEditing(null)}
                       className="btn"
                     >
-                      Cancel
+                      {tr('Cancel')}
                     </button>
                   </div>
                 </>
@@ -232,7 +233,7 @@ export function MapsCrud() {
                     )}
                     <span className="text-sm text-ink">{map.name}</span>
                     <span className="text-xs text-muted">
-                      {map.imageFromGame ? 'Radar of the game, kept up to date' : map.imageUrl ? 'Uploaded radar' : 'No radar yet'}
+                      {map.imageFromGame ? tr('Radar of the game, kept up to date') : map.imageUrl ? tr('Uploaded radar') : tr('No radar yet')}
                     </span>
                   </div>
                   <div className="flex gap-2">
@@ -241,21 +242,21 @@ export function MapsCrud() {
                       onClick={() => (calibrating?.id === map.id ? setCalibrating(null) : startCalibrate(map))}
                       className="btn"
                     >
-                      Radar
+                      {tr('Radar')}
                     </button>
                     <button
                       type="button"
                       onClick={() => startEdit(map)}
                       className="btn"
                     >
-                      Edit
+                      {tr('Edit')}
                     </button>
                     <button
                       type="button"
                       onClick={() => handleDelete(map.id)}
                       className="btn btn-danger"
                     >
-                      Delete
+                      {tr('Delete')}
                     </button>
                   </div>
                 </>
@@ -272,7 +273,7 @@ export function MapsCrud() {
                     onClick={() => handleImageButtonClick(map.id, 'upper')}
                     className="btn btn-sm"
                   >
-                    {map.imageUrl ? 'Replace radar image' : 'Upload radar image'}
+                    {map.imageUrl ? tr('Replace radar image') : tr('Upload radar image')}
                   </button>
                   {map.hasLowerLevel && (
                     <button
@@ -280,15 +281,14 @@ export function MapsCrud() {
                       onClick={() => handleImageButtonClick(map.id, 'lower')}
                       className="btn btn-sm"
                     >
-                      {map.lowerImageUrl ? 'Replace lower level image' : 'Upload lower level image'}
+                      {map.lowerImageUrl ? tr('Replace lower level image') : tr('Upload lower level image')}
                     </button>
                   )}
-                  <span className="text-xs text-muted">PNG, JPEG or WebP, up to 8 MiB</span>
+                  <span className="text-xs text-muted">{tr('PNG, JPEG or WebP, up to 8 MiB')}</span>
                 </div>
 
                 <p className="text-xs text-muted">
-                  Radars of the game come with their coordinates: nothing to do for them. Upload an image to use yours instead,
-                  and give the game coordinates of its edges if it is not cut like the one of the game.
+                  {tr('Radars of the game come with their coordinates: nothing to do for them. Upload an image to use yours instead, and give the game coordinates of its edges if it is not cut like the one of the game.')}
                 </p>
 
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -314,21 +314,21 @@ export function MapsCrud() {
                     onClick={handleSaveCalibration}
                     className="btn btn-primary"
                   >
-                    Save calibration
+                    {tr('Save calibration')}
                   </button>
                   <button
                     type="button"
                     onClick={() => setCalibrating(null)}
                     className="btn"
                   >
-                    Close
+                    {tr('Close')}
                   </button>
                 </div>
               </div>
             )}
           </li>
         ))}
-        {!loading && maps.length === 0 && <li className="px-4 py-6 text-center text-sm text-muted">No maps configured</li>}
+        {!loading && maps.length === 0 && <li className="px-4 py-6 text-center text-sm text-muted">{tr('No maps configured')}</li>}
       </ul>
     </div>
   )

@@ -7,6 +7,7 @@ import { formatRounds } from '../lib/rounds'
 import type { ExploredRound, RoundGroup, Strat } from '../types'
 import { ShareFigure } from './RoundFigure'
 import type { ShowRounds } from './RoundFigure'
+import { tr } from '../lib/i18n'
 
 interface RoundGroupsProps {
   groups: RoundGroup[]
@@ -33,7 +34,7 @@ function NameGroup({ suggestion, onSave }: { suggestion: string; onSave: (name: 
       }}
     >
       <input
-        aria-label="Name of the strat"
+        aria-label={tr('Name of the strat')}
         required
         maxLength={80}
         value={name}
@@ -41,7 +42,7 @@ function NameGroup({ suggestion, onSave }: { suggestion: string; onSave: (name: 
         className="min-w-0 flex-1 field"
       />
       <button type="submit" disabled={saving} className="btn btn-primary">
-        Add to the book
+        {tr('Add to the book')}
       </button>
     </form>
   )
@@ -50,7 +51,7 @@ function NameGroup({ suggestion, onSave }: { suggestion: string; onSave: (name: 
 /** Rounds that look alike: what the team plays again and again. */
 export function RoundGroups({ groups, rounds, of, minSample, strats, onShow, onName }: RoundGroupsProps) {
   if (groups.length === 0) {
-    return <p className="px-4 pb-3 text-sm text-muted">No start seen three times yet. It takes a few matches on the same map.</p>
+    return <p className="px-4 pb-3 text-sm text-muted">{tr('No start seen three times yet. It takes a few matches on the same map.')}</p>
   }
   return (
     <ul className="grid gap-3 px-4 pb-4 sm:grid-cols-2">
@@ -65,17 +66,17 @@ export function RoundGroups({ groups, rounds, of, minSample, strats, onShow, onN
             <p className="flex flex-wrap gap-x-4">
               <ShareFigure share={shareOf(group.rounds, of, minSample)} title={known?.name ?? name} onShow={onShow} />
               <span>
-                Won <ShareFigure share={shareOf(won, group.rounds.length, minSample)} title={`${known?.name ?? name}, won`} onShow={onShow} />
+                {tr('Won')}{' '}<ShareFigure share={shareOf(won, group.rounds.length, minSample)} title={tr('{name}, won', { name: known?.name ?? name })} onShow={onShow} />
               </span>
               <Link to={replayPath(typical.demoId, typical.round)} className="underline">
-                Watch the typical round
+                {tr('Watch the typical round')}
               </Link>
               <Link to={overlayPath(group.rounds.map((position) => rounds[position]), known?.name ?? name)} className="underline">
-                See them together
+                {tr('See them together')}
               </Link>
             </p>
-            {group.rounds.length < minSample && <p className="text-xs text-warn">Seen {formatRounds(group.rounds.length)} only: check it before counting on it.</p>}
-            {known ? <p className="text-xs text-muted">Already in the book.</p> : onName && <NameGroup suggestion={name} onSave={(chosen) => onName(group, chosen)} />}
+            {group.rounds.length < minSample && <p className="text-xs text-warn">{tr('Seen {rounds} only: check it before counting on it.', { rounds: formatRounds(group.rounds.length) })}</p>}
+            {known ? <p className="text-xs text-muted">{tr('Already in the book.')}</p> : onName && <NameGroup suggestion={name} onSave={(chosen) => onName(group, chosen)} />}
           </li>
         )
       })}

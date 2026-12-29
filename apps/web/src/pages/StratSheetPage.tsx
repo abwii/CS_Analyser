@@ -8,6 +8,7 @@ import { getSteamId } from '../lib/auth'
 import { formatCallout, formatMapName } from '../lib/rounds'
 import { describeStrat, sheetOf } from '../lib/strats'
 import type { StratBook, TeamMember } from '../types'
+import { tr, trCount } from '../lib/i18n'
 
 const EVERYONE = 'all'
 
@@ -28,14 +29,14 @@ function StratSheetPage() {
           setMembers(loadedMembers)
         }
       })
-      .catch((err: unknown) => !cancelled && setError(err instanceof Error ? err.message : 'failed to load the strats'))
+      .catch((err: unknown) => !cancelled && setError(err instanceof Error ? err.message : tr('failed to load the strats')))
     return () => {
       cancelled = true
     }
   }, [teamId])
 
   if (!book) {
-    return <div className={`p-8 text-sm ${error ? 'text-bad' : 'text-muted'}`}>{error ?? 'Loading the strats'}</div>
+    return <div className={`p-8 text-sm ${error ? 'text-bad' : 'text-muted'}`}>{error ?? tr('Loading the strats')}</div>
   }
 
   const maps = [...new Set(book.strats.map((strat) => strat.mapName))]
@@ -51,16 +52,16 @@ function StratSheetPage() {
     <div className="min-h-screen p-4 sm:p-8 print:min-h-0 print:bg-surface print:p-0">
       <div className="mx-auto max-w-4xl space-y-6">
         <header className="flex flex-wrap items-center gap-3 text-sm text-body print:hidden">
-          <h1>What I have to do</h1>
-          <select aria-label="Map" value={mapName} onChange={(event) => change('map', event.target.value)} className={select}>
+          <h1>{tr('What I have to do')}</h1>
+          <select aria-label={tr('Map')} value={mapName} onChange={(event) => change('map', event.target.value)} className={select}>
             {maps.map((map) => (
               <option key={map} value={map}>
                 {formatMapName(map)}
               </option>
             ))}
           </select>
-          <select aria-label="Player" value={playerId} onChange={(event) => change('player', event.target.value)} className={select}>
-            <option value={EVERYONE}>Everyone, one page each</option>
+          <select aria-label={tr('Player')} value={playerId} onChange={(event) => change('player', event.target.value)} className={select}>
+            <option value={EVERYONE}>{tr('Everyone, one page each')}</option>
             {members.map((member) => (
               <option key={member.playerId} value={member.playerId}>
                 {member.name}
@@ -68,10 +69,10 @@ function StratSheetPage() {
             ))}
           </select>
           <button type="button" onClick={() => window.print()} className="btn btn-primary">
-            Print
+            {tr('Print')}
           </button>
           <Link to={`/teams/${teamId}/strats?map=${mapName}`} className="underline">
-            Back to the book
+            {tr('Back to the book')}
           </Link>
         </header>
 
@@ -83,7 +84,7 @@ function StratSheetPage() {
               <h2 className="text-lg font-semibold text-ink print:text-base">
                 {member.name}, {formatMapName(mapName)}
               </h2>
-              {lines.length === 0 && <p className="text-sm text-muted">No role in the strats of this map yet. A captain gives them in the strat book.</p>}
+              {lines.length === 0 && <p className="text-sm text-muted">{tr('No role in the strats of this map yet. A captain gives them in the strat book.')}</p>}
               <ul className="space-y-2 print:columns-2 print:gap-3 print:space-y-0">
                 {lines.map(({ strat, role }) => (
                   <li
@@ -102,7 +103,7 @@ function StratSheetPage() {
               </ul>
               {lines.length > 0 && missing > 0 && (
                 <p className="text-xs text-muted">
-                  {missing} more {missing === 1 ? 'strat has' : 'strats have'} no role for this player.
+                  {trCount(missing, '1 more strat has no role for this player.', '{count} more strats have no role for this player.')}
                 </p>
               )}
             </section>
