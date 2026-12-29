@@ -1238,3 +1238,60 @@ export interface DiscordSettings {
   matches: boolean
   notes: boolean
 }
+
+export type PresenceAnswer = 'yes' | 'maybe' | 'no'
+
+/** A step of a practice. `stratId` is empty unless it is about a strat of the book. */
+export interface PracticePart {
+  title: string
+  detail: string
+  minutes: number
+  stratId: string
+}
+
+export interface PracticeInput {
+  scheduledAt: string
+  opponent: string
+  mapName: string
+  goal: string
+  /** What tells whether the goal was reached, or empty. */
+  measure: TeamMeasureId | ''
+  program: PracticePart[]
+}
+
+export interface PlannedPractice extends Omit<PracticeInput, 'program'> {
+  id: string
+  teamId: string
+  teamName: string
+  coming: number
+  /** Answer of the viewer, empty until they gave it. */
+  answer: PresenceAnswer | ''
+  role: TeamRole
+}
+
+export interface PracticeStrat {
+  id: string
+  name: string
+  side: Side
+  planned: boolean
+  rounds: number[]
+  won: RoundShare
+}
+
+export interface PracticeGoal {
+  now: TeamMeasure
+  /** Over the matches before, without their rounds. */
+  before: TeamMeasure
+  matches: number
+}
+
+export interface PracticeDetails extends PlannedPractice {
+  program: PracticePart[]
+  players: { playerId: string; name: string; answer: PresenceAnswer | '' }[]
+  review: {
+    demos: { id: string; mapName: string; playedAt: string; ownScore: number; opponentScore: number }[]
+    rounds: RoundReference[]
+    strats: PracticeStrat[]
+    goal: PracticeGoal | null
+  }
+}

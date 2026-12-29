@@ -6,6 +6,7 @@ import { fetchOpenings, fetchStratBook } from '../api/strats'
 import { createGoal, deleteGoal, fetchProgress, fetchTeamMembers, fetchTeams, fetchTeamwork } from '../api/teams'
 import { GoalsPanel } from '../components/GoalsPanel'
 import { HabitVerdictList } from '../components/HabitVerdictList'
+import { PracticePlanner } from '../components/PracticePlanner'
 import { ProgressChart, ProgressLegend } from '../components/ProgressChart'
 import { withAuth } from '../hoc/withAuth'
 import { matchQuery, useTeamPage } from '../lib/matchFilter'
@@ -15,12 +16,17 @@ import { MEASURES } from '../lib/teamwork'
 import { canManage } from '../lib/teamRoles'
 import { buildSession, PLAYER_DRILLS } from '../lib/training'
 import type { SessionBlock } from '../lib/training'
-import type { HabitRule, PlayerHabits, Progress, Team, TeamMeasureId, TeamMember } from '../types'
+import type { HabitRule, PlayerHabits, Progress, Team, TeamMeasureId, TeamMember, Teamwork } from '../types'
 
 /** Players whose habits go into the session of the team. */
 const LINEUP = 5
 
-async function loadSession(teamId: string, members: TeamMember[]): Promise<SessionBlock[]> {
+interface ProposedSession {
+  blocks: SessionBlock[]
+  teamwork: Teamwork
+}
+
+async function loadSession(teamId: string, members: TeamMember[]): Promise<ProposedSession> {
   const [teamwork, matches, habits] = await Promise.all([
     fetchTeamwork(teamId, ''),
     fetchMatches(),
@@ -31,7 +37,7 @@ async function loadSession(teamId: string, members: TeamMember[]): Promise<Sessi
   const [openings, book] = match?.maps[0]
     ? await Promise.all([fetchOpenings(match.opponentId, match.maps[0], ''), fetchStratBook(match.opponentId)])
     : [null, null]
-  return buildSession({ teamId, teamwork, habits, match, openings, opponentStrats: book?.strats ?? [] })
+  return { blocks: buildSession({ teamId, teamwork, habits, match, openings, opponentStrats: book?.strats ?? [] }), teamwork }
 }
 
 function Session({ blocks }: { blocks: SessionBlock[] }) {
@@ -39,7 +45,7 @@ function Session({ blocks }: { blocks: SessionBlock[] }) {
     <section className="card">
       <header className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
         <div>
-          <h2 className="text-sm font-semibold text-ink">Next practice, {blocks.reduce((sum, block) => sum + block.minutes, 0)} minutes</h2>
+          <h2 className="text-sm font-semibold text-ink">Proposed session, {blocks.reduce((sum, block) => sum + block.minutes, 0)} minutes</h2>
           <p className="text-xs text-muted">From your latest matches and your next opponent. It changes as demos come in.</p>
         </div>
         <button type="button" onClick={() => window.print()} className="print:hidden btn">
@@ -108,7 +114,7 @@ function TrainingPage() {
   const playerId = searchParams.get('player') ?? ''
   const [team, setTeam] = useState<Team | null>(null)
   const [members, setMembers] = useState<TeamMember[]>([])
-  const [session, setSession] = useState<SessionBlock[] | null>(null)
+  const [session, setSession] = useState<ProposedSession | null>(null)
   const [subject, setSubject] = useState<{ playerId: string; progress: Progress; habits: PlayerHabits | null } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const { season, period } = useTeamPage()
@@ -125,9 +131,9 @@ function TrainingPage() {
         }
         setTeam(teams.find((item) => item.id === teamId) ?? null)
         setMembers(roster)
-        const blocks = await loadSession(teamId, roster)
+        const proposed = await loadSession(teamId, roster)
         if (!cancelled) {
-          setSession(blocks)
+          setSession(proposed)
         }
       })
       .catch((err: unknown) => !cancelled && fail(err))
@@ -205,7 +211,18 @@ function TrainingPage() {
         </header>
 
         {error && <p className="text-sm text-bad">{error}</p>}
-        {!playerId && session && <Session blocks={session} />}
+        {!playerId && session && (
+          <>
+            <PracticePlanner
+              teamId={teamId}
+              canManage={manages}
+              blocks={session.blocks}
+              weakness={session.teamwork.weaknesses[0] ?? ''}
+              strats={session.teamwork.strats}
+            />
+            <Session blocks={session.blocks} />
+          </>
+        )}
         {current?.habits && <PlayerWork name={name} habits={current.habits} />}
         {!current && !error && <p className="text-sm text-muted">Loading the progress</p>}
 

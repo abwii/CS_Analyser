@@ -56,6 +56,9 @@ export interface SessionBlock {
   steps: { text: string; path?: string }[]
 }
 
+/** The part of a session that names no strat. */
+export const OUR_STRATS = 'Our strats'
+
 const MAX_TEAM_DRILLS = 2
 const MAX_STARTS = 3
 
@@ -121,7 +124,7 @@ export function buildSession({ teamId, teamwork, habits, match, openings, oppone
   }
 
   blocks.push({
-    title: 'Our strats',
+    title: OUR_STRATS,
     minutes: 20,
     why: 'A plan only works when each player knows their part.',
     steps: [{ text: 'Run three strats of the book without an opponent, until the grenades land on time.', path: `/teams/${teamId}/strats` }],

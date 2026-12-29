@@ -20,6 +20,7 @@ import DemoPage from './pages/DemoPage'
 import DemosPage from './pages/DemosPage'
 import DuelsPage from './pages/DuelsPage'
 import GrenadesPage from './pages/GrenadesPage'
+import PracticePage from './pages/PracticePage'
 import QuizPage from './pages/QuizPage'
 import OpeningsPage from './pages/OpeningsPage'
 import SeasonsPage from './pages/SeasonsPage'
@@ -53,6 +54,7 @@ function App() {
           <Route path="/teams/:teamId/scouting" element={<TeamScoutingPage />} />
           <Route path="/teams/:teamId/dossier/:mapName" element={<TeamDossierPage />} />
           <Route path="/teams/:teamId/training" element={<TrainingPage />} />
+          <Route path="/teams/:teamId/training/:practiceId" element={<PracticePage />} />
           <Route path="/teams/:teamId/seasons" element={<SeasonsPage />} />
           <Route path="/teams/:teamId/openings/:mapName" element={<OpeningsPage />} />
           <Route path="/teams/:teamId/duels/:mapName" element={<DuelsPage />} />
