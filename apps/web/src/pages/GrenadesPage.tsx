@@ -225,7 +225,7 @@ function GrenadesPage() {
 
         {library && library.outdated > 0 && (
           <p className="rounded-lg border border-warn-line bg-warn-soft p-3 text-sm text-warn">
-            {trCount(library.outdated, '1 of these {matches} matches was processed before throws were recorded. Reprocess it from the', '{count} of these {matches} matches were processed before throws were recorded. Reprocess them from the', { matches: library.matches })}
+            {trCount(library.outdated, '1 of these {matches} matches was processed before throws were recorded. Reprocess it from the', '{count} of these {matches} matches were processed before throws were recorded. Reprocess them from the', { matches: library.matches })}{' '}
             <Link to="/demos" className="underline">
               {tr('demos page')}
             </Link>{' '}

@@ -132,7 +132,7 @@ function StratBookPage() {
           <div className="flex flex-wrap items-center gap-3">
             <MapPhoto mapName={mapName} className="h-14 w-24 rounded" />
             <label className="text-sm text-body">
-              {tr('Map')}
+              {tr('Map')}{' '}
               <select
                 value={mapName}
                 onChange={(event) => setSearchParams({ map: event.target.value }, { replace: true })}
@@ -193,7 +193,7 @@ function StratBookPage() {
             {tr('Nothing on {map} yet.', { map: formatMapName(mapName) })} {!manages && tr('The captain or the coach writes them.')}
             {manages && (
               <>
-                {tr('Watch a round from the')}
+                {tr('Watch a round from the')}{' '}
                 <Link to="/demos" className="underline">
                   {tr('demos page')}
                 </Link>{' '}

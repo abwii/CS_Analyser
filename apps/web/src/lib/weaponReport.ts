@@ -1,6 +1,6 @@
 import type { WeaponGroupId, WeaponLine, WeaponReport, WeaponTally } from '../types'
 import { weaponLabel } from './weapons'
-import { percent, tr } from './i18n'
+import { approximately, percent, tr } from './i18n'
 
 export const GROUP_LABELS: Record<WeaponGroupId, string> = {
   all: tr('All guns'),
@@ -27,9 +27,13 @@ export function shareOf(count: number, of: number, minSample: number): number | 
   return of < minSample || of === 0 ? null : count / of
 }
 
+/** Approximate when it comes from too little. A single case is only counted. */
 export function formatShare(count: number, of: number, minSample: number): string {
   const share = shareOf(count, of, minSample)
-  return share === null ? tr('{count} of {of}', { count, of }) : percent(share * 100)
+  if (share !== null) {
+    return percent(share * 100)
+  }
+  return of > 1 ? approximately((100 * count) / of) : tr('{count} of {of}', { count, of })
 }
 
 /** What the figures say, in plain words. */

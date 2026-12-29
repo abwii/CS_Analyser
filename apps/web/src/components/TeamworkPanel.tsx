@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { FewMatches } from './FewMatches'
 import type { ReactNode } from 'react'
 import { fetchTeamwork } from '../api/teams'
 import { SIDE_LABELS, formatMapName, formatMatches, formatRounds } from '../lib/rounds'
@@ -7,7 +8,7 @@ import type { Side, TeamMeasure, TeamResults, Teamwork } from '../types'
 import { ShareFigure, TimingFigure } from './RoundFigure'
 import type { ShowRounds } from './RoundFigure'
 import { RoundsDialog } from './RoundsDialog'
-import { percent, tr } from '../lib/i18n'
+import { approximately, percent, tr } from '../lib/i18n'
 
 const HEADING = 'block-title'
 const LINK = 'underline decoration-slate-300 underline-offset-2 hover:decoration-slate-900'
@@ -123,6 +124,9 @@ export function TeamworkPanel({ teamId, query }: { teamId: string; query: string
         title={tr('Playing together')}
         note={tr('{matches}, {rounds}. Compared with what teams usually get, measured on real matches.', { matches: formatMatches(report.matches), rounds: formatRounds(report.rounds.length) })}
       >
+        <div className="px-4 pt-4 empty:hidden">
+          <FewMatches matches={report.matches} />
+        </div>
         <div className="grid gap-4 p-4 sm:grid-cols-2">
           {[
             { title: tr('Strengths'), measures: pick(report.strengths), good: true },
@@ -161,7 +165,11 @@ export function TeamworkPanel({ teamId, query }: { teamId: string; query: string
                         <span className="text-ink">{label}</span> <span className="block text-xs text-muted">{help}</span>
                       </td>
                       <td className="px-4 py-2 whitespace-nowrap">
-                        {measure.of >= report.minSample && <span className="font-medium text-ink">{percent(percentOf(measure))} </span>}{tr('({count} of {of})', { count: measure.count, of: measure.of })}
+                        {measure.of >= report.minSample ? (
+                          <span className="font-medium text-ink">{percent(percentOf(measure))} </span>
+                        ) : (
+                          measure.of > 1 && <span className="text-warn">{approximately(percentOf(measure))} </span>
+                        )}{tr('({count} of {of})', { count: measure.count, of: measure.of })}
                       </td>
                       <td className="px-4 py-2">{percent(measure.usual)}</td>
                       <td className="space-x-3 px-4 py-2 whitespace-nowrap">

@@ -57,7 +57,7 @@ export function PlayerProfilePage() {
         <p className="text-sm text-body">
           {own ? (
             <>
-              {tr('No demo you played in has been added yet. Your profile fills in from the first one.')}
+              {tr('No demo you played in has been added yet. Your profile fills in from the first one.')}{' '}
               <Link to="/" className="underline">
                 {tr('See the first steps')}
               </Link>

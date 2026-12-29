@@ -4266,6 +4266,7 @@ components:
         value: { type: number }
         threshold: { type: number }
         unit: { type: string }
+        approximate: { type: boolean, description: It comes from less than what it takes to conclude. }
         rounds: { type: array, items: { type: integer }, description: Rounds that explain it. Empty for demos that do not tell. }
 
     DiscordSettings:

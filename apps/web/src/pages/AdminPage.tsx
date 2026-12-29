@@ -58,7 +58,7 @@ function AdminPage() {
             <Link to="/teams" className="underline">
               {tr('Manage every team')}
             </Link>
-            {tr(', and choose who sees each demo from the')}
+            {tr(', and choose who sees each demo from the')}{' '}
             <Link to="/demos" className="underline">
               {tr('demos page')}
             </Link>

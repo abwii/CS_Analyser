@@ -36,7 +36,8 @@ describe('describeWeapons', () => {
     const groups = [{ ...line('all', tally(3, 4)), id: 'all' as const, weapons: [], distances: [] }]
     expect(describeWeapons(report({ groups }))).toEqual(['No weapon has the 20 duels it takes to tell. Add matches or look further back.'])
     expect(describeWeapons(report({ groups, duelMatches: 0 }))).toEqual([])
-    expect(formatShare(3, 7, 20)).toBe('3 of 7')
+    expect(formatShare(3, 7, 20)).toBe('≈ 43%')
+    expect(formatShare(1, 1, 20)).toBe('1 of 1')
     expect(formatShare(10, 40, 20)).toBe('25%')
   })
 })

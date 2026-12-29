@@ -190,7 +190,7 @@ function TrainingPage() {
           <div>
             <h1>{tr('Training of {name}', { name })}</h1>
             <p className="text-sm text-muted">
-              {tr('What to work on, and whether it changed something.')}
+              {tr('What to work on, and whether it changed something.')}{' '}
               <Link to={`/teams/${teamId}/quiz`} className="underline print:hidden">
                 {tr('Read ten attacks')}
               </Link>
@@ -248,7 +248,7 @@ function TrainingPage() {
               </header>
               {statistics.length === 0 ? (
                 <p className="px-4 pb-4 text-sm text-muted">
-                  {tr('No match yet. Add demos from the')}
+                  {tr('No match yet. Add demos from the')}{' '}
                   <Link to="/demos" className="underline">
                     {tr('demos page')}
                   </Link>

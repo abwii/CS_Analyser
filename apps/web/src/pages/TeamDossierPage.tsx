@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { FewMatches } from '../components/FewMatches'
 import type { ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { PageError, PageLoading } from '../components/PageState'
@@ -131,16 +132,16 @@ function TeamDossierPage() {
               {tr('{name} on {map}', { name: dossier.name, map })}
             </h1>
             <p className="text-sm text-muted print:text-[9px]">
-              {tr('{rounds} over {matches}. No percentage under {minSample} rounds.', { rounds: formatRounds(dossier.rounds.length), matches: formatMatches(dossier.matches), minSample: dossier.minSample })}
+              {tr('{rounds} over {matches}. Under {minSample} rounds, a share is approximate (≈).', { rounds: formatRounds(dossier.rounds.length), matches: formatMatches(dossier.matches), minSample: dossier.minSample })}{' '}
               <Link to={`/teams/${teamId}/scouting`} className="underline print:hidden">
                 {tr('Back to the preparation')}
               </Link>{' '}
               <Link to={`/teams/${teamId}/openings/${mapName}`} className="ml-2 underline print:hidden">
                 {tr('Openings step by step')}
-              </Link>
+              </Link>{' '}
               <Link to={`/teams/${teamId}/duels/${mapName}`} className="ml-2 underline print:hidden">
                 {tr('Duels on the radar')}
-              </Link>
+              </Link>{' '}
               <Link to={`/teams/${teamId}/grenades/${mapName}`} className="ml-2 underline print:hidden">
                 {tr('Grenades')}
               </Link>
@@ -169,11 +170,13 @@ function TeamDossierPage() {
           </div>
         </header>
 
+        <FewMatches matches={dossier.matches} />
+
         <LineupNotice teamId={teamId} query={query} mapName={mapName} />
 
         {dossier.rounds.length === 0 ? (
           <p className="rounded-lg border border-warn-line bg-warn-soft p-4 text-sm text-warn">
-            {tr('No round of {name} on {map} yet. Upload a demo of theirs from the', { name: dossier.name, map })}
+            {tr('No round of {name} on {map} yet. Upload a demo of theirs from the', { name: dossier.name, map })}{' '}
             <Link to="/demos" className="underline">
               {tr('demos page')}
             </Link>

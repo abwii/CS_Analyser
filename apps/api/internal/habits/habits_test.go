@@ -71,6 +71,20 @@ func TestEvaluateSkipsSmallSamples(t *testing.T) {
 	}
 }
 
+func TestEvaluateAllMarksWhatIsApproximate(t *testing.T) {
+	// Enough rounds, three opening duels where it takes four, two deaths.
+	verdicts := EvaluateAll(Sample{Rounds: 12, KAST: 90, ADR: 75, DPR: 0.7, Deaths: 2, OpeningKills: 3})
+	if len(verdicts) != 2 {
+		t.Fatalf("got %+v", verdicts)
+	}
+	if verdicts[0].Rule != RuleKAST || verdicts[0].Approximate {
+		t.Errorf("sure verdicts come first: %+v", verdicts[0])
+	}
+	if verdicts[1].Rule != RuleOpenings || !verdicts[1].Approximate {
+		t.Errorf("a small sample must be marked: %+v", verdicts[1])
+	}
+}
+
 func TestSampleAddWeighsByRounds(t *testing.T) {
 	sum := Sample{Matches: 1, Rounds: 30, KAST: 80}.add(Sample{Matches: 1, Rounds: 10, KAST: 40})
 	if sum.KAST != 70 || sum.Matches != 2 || sum.Rounds != 40 {

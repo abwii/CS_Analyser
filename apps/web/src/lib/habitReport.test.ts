@@ -3,7 +3,7 @@ import type { HabitMatch, HabitVerdict } from '../types'
 import { habitReport } from './habitReport'
 
 function verdict(rule: HabitVerdict['rule'], kind: HabitVerdict['kind'], value: number, label = ''): HabitVerdict {
-  return { rule, kind, value, label, threshold: 0, unit: '%', rounds: [] }
+  return { rule, kind, value, label, threshold: 0, unit: '%', approximate: false, rounds: [] }
 }
 
 function match(verdicts: HabitVerdict[] = []): HabitMatch {
@@ -25,6 +25,13 @@ describe('habitReport', () => {
     expect(habitReport([verdict('survival', 'bad', 0.9), verdict('unused_utility', 'bad', 512.4)], [match()])[0]).toContain(
       'at 0.90 deaths per round. They die with their grenades: $512 left',
     )
+  })
+
+  it('leaves what is only approximate out of the sentences', () => {
+    const openings = { ...verdict('openings', 'bad', 0), approximate: true }
+    const doubt = 'What is marked ≈ comes from too few cases to be sure.'
+    expect(habitReport([openings], [match()])).toEqual([`In the only match on record. ${doubt}`])
+    expect(habitReport([verdict('kast', 'good', 80), openings], [match()])[1]).toBe(doubt)
   })
 
   it('says it when nothing stands out', () => {

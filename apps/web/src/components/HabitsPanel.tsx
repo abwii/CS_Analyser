@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { FewMatches } from './FewMatches'
 import { fetchPlayerHabits } from '../api/players'
 import { habitReport } from '../lib/habitReport'
 import type { PlayerHabits } from '../types'
@@ -41,6 +42,7 @@ export function HabitsPanel({ playerId }: { playerId: string }) {
 
       {!error && habits && (
         <div className="space-y-3 px-4 py-3">
+          <FewMatches matches={habits.matches.length} />
           {habitReport(habits.overall, habits.matches).map((paragraph) => (
             <p key={paragraph} className="text-sm text-body">
               {paragraph}

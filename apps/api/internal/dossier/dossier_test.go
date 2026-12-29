@@ -126,6 +126,15 @@ func TestGrenadesFarApartAreNotAHabit(t *testing.T) {
 	}
 }
 
+func TestTimingOfFewRounds(t *testing.T) {
+	if few := NewTiming([]int{0, 1, 2}, []float64{30, 50, 40}); few.Median == nil || *few.Median != 40 || few.Early != nil || few.Late != nil {
+		t.Errorf("only the median of a small sample is given: %+v", few)
+	}
+	if none := NewTiming(nil, nil); none.Median != nil {
+		t.Errorf("got %+v", none)
+	}
+}
+
 func TestBuildWithoutRounds(t *testing.T) {
 	if d := Build(matchdata.Dataset{}); d.Matches != 0 || d.Rounds == nil || d.Players == nil || d.Utility == nil || d.Setups == nil {
 		t.Fatalf("expected empty lists, got %+v", d)

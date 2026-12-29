@@ -29,7 +29,7 @@ export function Footer() {
           </select>
         </label>
         <label>
-          {tr('Theme')}
+          {tr('Theme')}{' '}
           <select value={theme} onChange={(event) => choose(event.target.value as Theme)} className="field field-sm ml-1">
             {THEMES.map((option) => (
               <option key={option.value} value={option.value}>

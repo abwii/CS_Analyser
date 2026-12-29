@@ -110,7 +110,7 @@ export function RoundTimeline({ demoId, report }: { demoId: string; report: Matc
           </p>
         )}
         <label className="text-xs text-body">
-          {tr('Curve')}
+          {tr('Curve')}{' '}
           <select value={measure} onChange={(event) => setMeasure(event.target.value as MeasureId)} className="ml-1 field field-sm">
             {Object.entries(MEASURES).map(([value, label]) => (
               <option key={value} value={value}>

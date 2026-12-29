@@ -13,7 +13,7 @@ import { quizPath } from '../lib/quiz'
 import { useMatchFilter } from '../lib/matchFilter'
 import { formatMapName } from '../lib/rounds'
 import type { PlayerHabits, MapScouting, Team, TeamScouting } from '../types'
-import { percent, tr } from '../lib/i18n'
+import { approximately, percent, tr } from '../lib/i18n'
 
 const KEY_PLAYERS = 5
 
@@ -135,7 +135,7 @@ function TeamScoutingPage() {
 
         {!scouting.reliable && (
           <p className="rounded-lg border border-warn-line bg-warn-soft p-4 text-sm text-warn">
-            {tr('Too few matches to call tendencies. Upload more demos of this team from the')}
+            {tr('Too few matches to call tendencies. Upload more demos of this team from the')}{' '}
             <Link to="/demos" className="underline">
               {tr('demos page')}
             </Link>
@@ -204,7 +204,7 @@ function TeamScoutingPage() {
                       formatMapName(map.mapName)
                     )}
                   </td>
-                  <td className="px-4 py-2">{percent(map.pickProbability)}</td>
+                  <td className="px-4 py-2">{scouting.reliable ? percent(map.pickProbability) : <span className="text-warn">{approximately(map.pickProbability)}</span>}</td>
                   <td className="px-4 py-2">{formatWins(map)}</td>
                   {ownScouting && (
                     <td className="px-4 py-2">{formatWins(ownScouting.maps.find((own) => own.mapName === map.mapName))}</td>
@@ -226,7 +226,7 @@ function TeamScoutingPage() {
           <h2 className="border-b border-line px-4 py-3 block-title">{tr('Players to watch')}</h2>
           {scouting.players.length === 0 && (
             <p className="px-4 py-3 text-sm text-body">
-              {tr('No demo of this team yet. Send some from the')}
+              {tr('No demo of this team yet. Send some from the')}{' '}
               <Link to="/demos" className="underline">
                 {tr('demos page')}
               </Link>

@@ -149,7 +149,7 @@ function TeamsPage() {
 
         {example && (
           <p className="card p-4 text-sm text-body">
-            {tr('To see what a team gets, look at the example:')}
+            {tr('To see what a team gets, look at the example:')}{' '}
             <Link to={`/teams/${example.id}`} className="underline">
               {example.name}
             </Link>

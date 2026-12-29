@@ -33,7 +33,7 @@ export function OpeningTree({ branches, rounds, minSample, moments, onShow, dept
             <span className="w-28">
               <ShareFigure share={shareOf(branch.rounds, total, minSample)} title={name} seconds={moments[depth]} onShow={onShow} />
             </span>
-            <span className="w-32 text-muted">
+            <span className="w-36 text-muted">
               {tr('Won')}{' '}<ShareFigure share={shareOf(won, branch.rounds.length, minSample)} title={tr('{name}, won', { name })} seconds={moments[depth]} onShow={onShow} />
             </span>
           </span>

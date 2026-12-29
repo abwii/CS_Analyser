@@ -72,7 +72,7 @@ export function StratPanel({ demoId, mapName, round, seconds, end, book }: Strat
       {error && <p className="text-bad">{error}</p>}
       {loaded && choices.length === 0 && (
         <p>
-          {tr('Nothing in')}
+          {tr('Nothing in')}{' '}
           <Link to={`/teams/${teamId}/strats?map=${mapName}`} className="underline">
             {tr('their book')}
           </Link>{' '}
