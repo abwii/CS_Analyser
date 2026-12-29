@@ -4,6 +4,7 @@ import { fetchAccount } from '../api/account'
 import { steamLoginUrl } from '../api/auth'
 import { fetchDemos } from '../api/demos'
 import { fetchMatches } from '../api/matches'
+import { fetchPractices } from '../api/practices'
 import { fetchNotes } from '../api/review'
 import { fetchTeams } from '../api/teams'
 import { getSessionToken, getSteamId } from '../lib/auth'
@@ -130,12 +131,12 @@ export function HomePage() {
       return
     }
     let cancelled = false
-    Promise.all([fetchTeams(), fetchAccount(), fetchDemos(1, 1), fetchMatches(), fetchNotes()]).then(
-      ([allTeams, account, demos, matches, notes]) => {
+    Promise.all([fetchTeams(), fetchAccount(), fetchDemos(1, 1), fetchMatches(), fetchPractices(), fetchNotes()]).then(
+      ([allTeams, account, demos, matches, practices, notes]) => {
         if (!cancelled) {
           setTeams(allTeams)
           setSteps(firstSteps({ teams: allTeams, canCreateTeams: account.canCreateTeams, demoCount: demos.total }))
-          setWaiting(nextUp(matches, notes, new Date()))
+          setWaiting(nextUp(matches, practices, notes, new Date()))
           setError(null)
         }
       },

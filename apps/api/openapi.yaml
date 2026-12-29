@@ -41,6 +41,8 @@ tags:
   - name: teams
     description: Team spaces, their members and the opponents they follow
   - name: seasons
+  - name: practices
+    description: Practices of a team, who comes and what came out of them
   - name: matches
     description: Preparation and debrief of the matches of a team
 
@@ -2546,6 +2548,157 @@ paths:
         "404":
           description: Team not found.
 
+  /practices:
+    get:
+      tags: [practices]
+      operationId: listPractices
+      summary: Practices of the teams of the viewer
+      responses:
+        "200":
+          description: Latest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/PlannedPractice" }
+        "401":
+          description: Missing or invalid bearer token.
+
+  /teams/{id}/practices:
+    post:
+      tags: [practices]
+      operationId: createPractice
+      summary: Plan a practice
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PracticeInput" }
+      responses:
+        "201":
+          description: Practice planned.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: string }
+        "400":
+          description: Invalid practice, or not a team of its own.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Only captains and coaches can do this.
+        "404":
+          description: Practice not found, or not of a team of the viewer.
+
+  /teams/{id}/practices/{practiceId}:
+    get:
+      tags: [practices]
+      operationId: getPractice
+      summary: A practice, its program, who comes and what came out of it
+      description: >
+        The review counts the scrims of the team on the map of the practice, from
+        12 hours before its date to 24 hours after.
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+        - name: practiceId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: The practice.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PracticeDetails" }
+        "401":
+          description: Missing or invalid bearer token.
+        "404":
+          description: Practice not found, or not of a team of the viewer.
+    put:
+      tags: [practices]
+      operationId: updatePractice
+      summary: Change a practice and its program
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+        - name: practiceId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PracticeInput" }
+      responses:
+        "204":
+          description: Saved.
+        "400":
+          description: Invalid practice.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Only captains and coaches can do this.
+        "404":
+          description: Practice not found, or not of a team of the viewer.
+    delete:
+      tags: [practices]
+      operationId: deletePractice
+      summary: Cancel a practice
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+        - name: practiceId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "204":
+          description: Deleted.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Only captains and coaches can do this.
+        "404":
+          description: Practice not found, or not of a team of the viewer.
+
+  /teams/{id}/practices/{practiceId}/presence:
+    put:
+      tags: [practices]
+      operationId: answerPractice
+      summary: Tell whether a player comes
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+        - name: practiceId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [answer]
+              properties:
+                playerId:
+                  type: string
+                  description: Empty for the viewer. Captains and coaches can answer for others.
+                answer: { $ref: "#/components/schemas/PresenceAnswer" }
+      responses:
+        "204":
+          description: Saved.
+        "400":
+          description: Unknown answer.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Only captains and coaches answer for others.
+        "404":
+          description: Practice not found, or not of a team of the viewer.
+
   /matches:
     get:
       tags: [matches]
@@ -3729,6 +3882,107 @@ components:
         demos: { type: boolean }
         matches: { type: boolean }
         notes: { type: boolean }
+    PresenceAnswer: { type: string, enum: ["yes", maybe, "no"] }
+    PracticePart:
+      type: object
+      required: [title]
+      properties:
+        title: { type: string, maxLength: 100 }
+        detail: { type: string, maxLength: 1000 }
+        minutes: { type: integer, minimum: 0, maximum: 240 }
+        stratId:
+          type: string
+          description: Strat of the book the part is about, empty otherwise.
+    PracticeInput:
+      type: object
+      required: [scheduledAt]
+      properties:
+        scheduledAt: { type: string, format: date-time }
+        opponent: { type: string, maxLength: 100 }
+        mapName: { type: string, example: de_dust2 }
+        goal: { type: string, maxLength: 200 }
+        measure:
+          type: string
+          description: Measure of the team that tells whether the goal was reached, or empty.
+        program:
+          type: array
+          maxItems: 20
+          items: { $ref: "#/components/schemas/PracticePart" }
+    PlannedPractice:
+      type: object
+      properties:
+        id: { type: string }
+        teamId: { type: string }
+        teamName: { type: string }
+        scheduledAt: { type: string, format: date-time }
+        opponent: { type: string }
+        mapName: { type: string }
+        goal: { type: string }
+        measure: { type: string }
+        coming:
+          type: integer
+          description: Players who said yes.
+        answer:
+          type: string
+          description: Answer of the viewer, empty until they gave it.
+        role: { type: string, enum: [captain, coach, player] }
+    PracticeDetails:
+      allOf:
+        - $ref: "#/components/schemas/PlannedPractice"
+        - type: object
+          properties:
+            program:
+              type: array
+              items: { $ref: "#/components/schemas/PracticePart" }
+            players:
+              type: array
+              items:
+                type: object
+                properties:
+                  playerId: { type: string }
+                  name: { type: string }
+                  answer: { type: string }
+            review: { $ref: "#/components/schemas/PracticeReview" }
+    PracticeReview:
+      type: object
+      description: Empty until a scrim of the day of the practice is in.
+      properties:
+        demos:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              mapName: { type: string }
+              playedAt: { type: string, format: date-time }
+              ownScore: { type: integer }
+              opponentScore: { type: integer }
+        rounds:
+          type: array
+          description: The figures refer to these rounds by position.
+          items: { $ref: "#/components/schemas/RoundReference" }
+        strats:
+          type: array
+          description: Those planned, played or not, then the others that were played.
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              name: { type: string }
+              side: { type: string, enum: [t, ct] }
+              planned: { type: boolean }
+              rounds:
+                type: array
+                items: { type: integer }
+              won: { $ref: "#/components/schemas/RoundShare" }
+        goal:
+          nullable: true
+          type: object
+          description: The measure of the goal in the practice, and over the matches before.
+          properties:
+            now: { $ref: "#/components/schemas/TeamMeasure" }
+            before: { $ref: "#/components/schemas/TeamMeasure" }
+            matches: { type: integer }
     QuizSeries:
       type: object
       properties:
