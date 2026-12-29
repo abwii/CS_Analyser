@@ -65,16 +65,26 @@ type VetoEntry struct {
 }
 
 type State struct {
-	SessionID     uuid.UUID   `json:"sessionId"`
-	Format        Format      `json:"format"`
-	TeamA         string      `json:"teamA"`
-	TeamB         string      `json:"teamB"`
-	AvailableMaps []string    `json:"availableMaps"`
-	CurrentTurn   string      `json:"currentTurn"`
-	NextAction    ActionType  `json:"nextAction,omitempty"`
-	History       []VetoEntry `json:"history"`
-	DeciderMap    string      `json:"deciderMap,omitempty"`
-	Completed     bool        `json:"completed"`
+	SessionID uuid.UUID `json:"sessionId"`
+	Format    Format    `json:"format"`
+	TeamA     string    `json:"teamA"`
+	TeamB     string    `json:"teamB"`
+	// Maps is the whole pool, in an order that never changes.
+	Maps          []string `json:"maps"`
+	AvailableMaps []string `json:"availableMaps"`
+	// Moves is every move of the veto, those already made included.
+	Moves       []Move      `json:"moves"`
+	CurrentTurn string      `json:"currentTurn"`
+	NextAction  ActionType  `json:"nextAction,omitempty"`
+	History     []VetoEntry `json:"history"`
+	DeciderMap  string      `json:"deciderMap,omitempty"`
+	Completed   bool        `json:"completed"`
+}
+
+// Move tells who does what at one point of a session.
+type Move struct {
+	Team   string     `json:"team"`
+	Action ActionType `json:"action"`
 }
 
 // Step is one move of a veto.

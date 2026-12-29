@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { fetchPlayerPositions } from '../api/players'
 import { MapCanvas } from './MapCanvas'
 import { HEATMAP_COLOR_STEPS } from '../lib/heatmap'
+import { formatMapName } from '../lib/rounds'
 import type { PlayerPositions, RoundPeriod, Side } from '../types'
 
 const SIDES: { value: Side | ''; label: string }[] = [
@@ -48,24 +49,26 @@ export function PositionsPanel({ playerId }: { playerId: string }) {
   return (
     <section className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Position samples</h2>
+        <h2 className="block-title">Position samples</h2>
         {positions && positions.maps.length > 0 && (
-          <div className="flex flex-wrap gap-2 text-xs text-slate-700">
+          <div className="flex flex-wrap gap-2 text-xs text-body">
             <select
               aria-label="Map"
               value={positions.map.name}
               onChange={(event) => setMapName(event.target.value)}
-              className="rounded border border-slate-300 bg-white px-2 py-1"
+              className="field"
             >
               {positions.maps.map((name) => (
-                <option key={name}>{name}</option>
+                <option key={name} value={name}>
+                  {formatMapName(name)}
+                </option>
               ))}
             </select>
             <select
               aria-label="Side"
               value={side}
               onChange={(event) => setSide(event.target.value as Side | '')}
-              className="rounded border border-slate-300 bg-white px-2 py-1"
+              className="field"
             >
               {SIDES.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -77,7 +80,7 @@ export function PositionsPanel({ playerId }: { playerId: string }) {
               aria-label="Time in the round"
               value={periodIndex}
               onChange={(event) => setPeriodIndex(Number(event.target.value))}
-              className="rounded border border-slate-300 bg-white px-2 py-1"
+              className="field"
             >
               {PERIODS.map((option, index) => (
                 <option key={option.label} value={index}>
@@ -88,7 +91,7 @@ export function PositionsPanel({ playerId }: { playerId: string }) {
             <button
               type="button"
               onClick={() => setHeatmap((current) => !current)}
-              className="rounded border border-slate-300 px-3 py-1 hover:bg-slate-50"
+              className="btn"
             >
               {heatmap ? 'Show points' : 'Show heatmap'}
             </button>
@@ -96,9 +99,9 @@ export function PositionsPanel({ playerId }: { playerId: string }) {
         )}
       </div>
 
-      {error && <p className="text-sm text-red-600">{error}</p>}
-      {!error && !positions && <p className="text-sm text-slate-400">Loading positions</p>}
-      {positions && positions.maps.length === 0 && <p className="text-sm text-slate-400">No position recorded for this player</p>}
+      {error && <p className="text-sm text-bad">{error}</p>}
+      {!error && !positions && <p className="text-sm text-muted">Loading positions</p>}
+      {positions && positions.maps.length === 0 && <p className="text-sm text-muted">No position recorded for this player</p>}
 
       {positions && positions.maps.length > 0 && (
         <MapCanvas
@@ -110,11 +113,11 @@ export function PositionsPanel({ playerId }: { playerId: string }) {
       )}
 
       {positions && positions.maps.length > 0 && positions.points.length === 0 && (
-        <p className="text-sm text-slate-400">No sample for these filters. Older demos need to be reprocessed to be filtered by time.</p>
+        <p className="text-sm text-muted">No sample for these filters. Older demos need to be reprocessed to be filtered by time.</p>
       )}
 
       {heatmap && (
-        <div className="flex items-center gap-2 text-xs text-slate-500">
+        <div className="flex items-center gap-2 text-xs text-muted">
           <span>Less</span>
           <span
             className="h-2 w-32 rounded-full"

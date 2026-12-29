@@ -2,6 +2,7 @@ package veto
 
 import (
 	"encoding/json"
+	"slices"
 	"sync"
 	"time"
 	"unicode/utf8"
@@ -14,7 +15,6 @@ const maxTeamNameLength = 40
 type Session struct {
 	mu        sync.Mutex
 	state     State
-	steps     []Step
 	stepIndex int
 	clients   map[*Client]struct{}
 	createdAt time.Time
@@ -49,8 +49,14 @@ func newSession(format Format, order Order, teamA, teamB string, maps []string) 
 		return nil, err
 	}
 
-	availableMaps := make([]string, len(maps))
-	copy(availableMaps, maps)
+	moves := make([]Move, 0, len(steps))
+	for _, step := range steps {
+		team := teamB
+		if step.First {
+			team = teamA
+		}
+		moves = append(moves, Move{Team: team, Action: step.Action})
+	}
 
 	session := &Session{
 		state: State{
@@ -58,10 +64,11 @@ func newSession(format Format, order Order, teamA, teamB string, maps []string) 
 			Format:        format,
 			TeamA:         teamA,
 			TeamB:         teamB,
-			AvailableMaps: availableMaps,
+			Maps:          slices.Clone(maps),
+			AvailableMaps: slices.Clone(maps),
+			Moves:         moves,
 			History:       []VetoEntry{},
 		},
-		steps:     steps,
 		clients:   make(map[*Client]struct{}),
 		createdAt: time.Now(),
 	}
@@ -72,13 +79,10 @@ func newSession(format Format, order Order, teamA, teamB string, maps []string) 
 
 // prepareNextStep names who acts next, or closes the veto.
 func (s *Session) prepareNextStep() {
-	if s.stepIndex < len(s.steps) {
-		step := s.steps[s.stepIndex]
-		s.state.NextAction = step.Action
-		s.state.CurrentTurn = s.state.TeamB
-		if step.First {
-			s.state.CurrentTurn = s.state.TeamA
-		}
+	if s.stepIndex < len(s.state.Moves) {
+		move := s.state.Moves[s.stepIndex]
+		s.state.NextAction = move.Action
+		s.state.CurrentTurn = move.Team
 		return
 	}
 	if len(s.state.AvailableMaps) == 1 {
@@ -107,6 +111,7 @@ func (s *Session) Snapshot() State {
 	return copyState(s.state)
 }
 
+// copyState copies what changes during a veto. Maps and Moves never do.
 func copyState(state State) State {
 	clone := state
 	clone.AvailableMaps = append([]string{}, state.AvailableMaps...)
@@ -142,7 +147,7 @@ func (s *Session) ApplyAction(team string, action ActionType, mapName string) er
 		s.mu.Unlock()
 		return ErrNotYourTurn
 	}
-	if s.steps[s.stepIndex].Action != action {
+	if s.state.Moves[s.stepIndex].Action != action {
 		s.mu.Unlock()
 		return ErrWrongActionType
 	}

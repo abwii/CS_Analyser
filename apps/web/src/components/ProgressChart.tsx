@@ -13,13 +13,13 @@ const TOP = 10
 const BOTTOM = 10
 
 const SERIES = [
-  { name: 'Officials', color: '#257de0', keep: (point: StatisticPoint) => point.matchType === 'official' },
-  { name: 'Practice', color: '#e0601f', keep: (point: StatisticPoint) => point.matchType !== 'official' },
+  { name: 'Officials', color: 'var(--color-side-ct)', keep: (point: StatisticPoint) => point.matchType === 'official' },
+  { name: 'Practice', color: 'var(--color-side-t)', keep: (point: StatisticPoint) => point.matchType !== 'official' },
 ]
 
 export function ProgressLegend() {
   return (
-    <p className="flex gap-4 text-xs text-slate-600">
+    <p className="flex gap-4 text-xs text-body">
       {SERIES.map(({ name, color }) => (
         <span key={name} className="flex items-center gap-1.5">
           <span aria-hidden className="h-0.5 w-4 rounded" style={{ backgroundColor: color }} />
@@ -70,21 +70,21 @@ export function ProgressChart({ statistic, label, goal }: { statistic: Statistic
       >
         {[0, max / 2, max].map((tick) => (
           <g key={tick}>
-            <line x1={LEFT} x2={WIDTH - RIGHT} y1={y(tick)} y2={y(tick)} stroke="#e2e8f0" />
-            <text x={LEFT - 6} y={y(tick) + 3} textAnchor="end" fontSize={10} fill="#64748b">
+            <line x1={LEFT} x2={WIDTH - RIGHT} y1={y(tick)} y2={y(tick)} stroke="var(--color-line)" />
+            <text x={LEFT - 6} y={y(tick) + 3} textAnchor="end" fontSize={10} fill="var(--color-muted)">
               {formatStatistic(tick, unit)}
             </text>
           </g>
         ))}
         {goal && (
           <g>
-            <line x1={LEFT} x2={WIDTH - RIGHT} y1={y(goal.target)} y2={y(goal.target)} stroke="#475569" strokeWidth={1.5} strokeDasharray="6 4" />
-            <text x={WIDTH - RIGHT} y={y(goal.target) + (y(goal.target) < TOP + 12 ? 12 : -4)} textAnchor="end" fontSize={10} fill="#475569">
+            <line x1={LEFT} x2={WIDTH - RIGHT} y1={y(goal.target)} y2={y(goal.target)} stroke="var(--color-body)" strokeWidth={1.5} strokeDasharray="6 4" />
+            <text x={WIDTH - RIGHT} y={y(goal.target) + (y(goal.target) < TOP + 12 ? 12 : -4)} textAnchor="end" fontSize={10} fill="var(--color-body)">
               Goal {formatStatistic(goal.target, unit)}
             </text>
           </g>
         )}
-        {shown && active !== null && <line x1={x(active)} x2={x(active)} y1={TOP} y2={HEIGHT - BOTTOM} stroke="#94a3b8" />}
+        {shown && active !== null && <line x1={x(active)} x2={x(active)} y1={TOP} y2={HEIGHT - BOTTOM} stroke="var(--color-muted)" />}
         {SERIES.map(({ name, color, keep }) => {
           const own = points.flatMap((point, index) => (keep(point) ? [{ index, point }] : []))
           return (
@@ -98,7 +98,7 @@ export function ProgressChart({ statistic, label, goal }: { statistic: Statistic
                 strokeLinecap="round"
               />
               {own.map(({ index, point }) => (
-                <circle key={index} cx={x(index)} cy={y(point.value)} r={4} fill={color} stroke="#ffffff" strokeWidth={2} />
+                <circle key={index} cx={x(index)} cy={y(point.value)} r={4} fill={color} stroke="var(--color-surface)" strokeWidth={2} />
               ))}
             </g>
           )
@@ -106,10 +106,10 @@ export function ProgressChart({ statistic, label, goal }: { statistic: Statistic
       </svg>
       {shown && active !== null && (
         <div
-          className="pointer-events-none absolute top-0 z-10 w-max rounded border border-slate-200 bg-white px-2 py-1 text-xs text-slate-600 shadow"
+          className="pointer-events-none absolute top-0 z-10 w-max rounded border border-line bg-surface px-2 py-1 text-xs text-body shadow"
           style={x(active) > WIDTH / 2 ? { right: `${100 - (x(active) / WIDTH) * 100 + 3}%` } : { left: `${(x(active) / WIDTH) * 100 + 3}%` }}
         >
-          <p className="font-medium text-slate-900">{formatStatistic(shown.value, unit)}</p>
+          <p className="font-medium text-ink">{formatStatistic(shown.value, unit)}</p>
           <p>
             {formatMapName(shown.mapName)}, {new Date(shown.playedAt).toLocaleDateString()}
           </p>
@@ -118,8 +118,8 @@ export function ProgressChart({ statistic, label, goal }: { statistic: Statistic
           </p>
         </div>
       )}
-      <details className="text-xs text-slate-600">
-        <summary className="cursor-pointer text-slate-500">Matches</summary>
+      <details className="text-xs text-body">
+        <summary className="cursor-pointer text-muted">Matches</summary>
         <table className="mt-1 w-full tabular-nums">
           <tbody>
             {[...points].reverse().map((point) => (
@@ -131,7 +131,7 @@ export function ProgressChart({ statistic, label, goal }: { statistic: Statistic
                   </Link>
                 </td>
                 <td>{point.matchType === 'official' ? 'Official' : 'Practice'}</td>
-                <td className="text-right text-slate-900">{formatStatistic(point.value, unit)}</td>
+                <td className="text-right text-ink">{formatStatistic(point.value, unit)}</td>
               </tr>
             ))}
           </tbody>

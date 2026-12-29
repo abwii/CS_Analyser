@@ -8,7 +8,7 @@ export function StratSteps({ steps }: { steps: StratStep[] }) {
     <ul className="space-y-0.5">
       {steps.map((step, index) => (
         <li key={index} className="flex gap-2">
-          <span className="w-8 shrink-0 tabular-nums text-slate-400">{formatClock(step.seconds)}</span>
+          <span className="w-8 shrink-0 tabular-nums text-muted">{formatClock(step.seconds)}</span>
           <span>
             {STEP_LABELS[step.kind]} {formatCallout(step.place)}
           </span>

@@ -250,7 +250,7 @@ export function ReplayRadar({ state, bounds, imageUrl, ground, isOnLevel, names,
       onPointerCancel={() => {
         drawingFrom.current = null
       }}
-      className={`block aspect-square w-full rounded-lg bg-slate-900 ${onDraw ? 'cursor-crosshair touch-none' : ''}`}
+      className={`block aspect-square w-full rounded-lg bg-radar ${onDraw ? 'cursor-crosshair touch-none' : ''}`}
     />
   )
 }

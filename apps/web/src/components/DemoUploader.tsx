@@ -115,12 +115,12 @@ export function DemoUploader({ teams, refreshKey, onShowDemo }: DemoUploaderProp
 
   return (
     <section className="space-y-3">
-      <label className="mr-4 text-sm text-slate-600">
+      <label className="mr-4 text-sm text-body">
         For
         <select
           value={teamId}
           onChange={(event) => setChosenTeamId(event.target.value)}
-          className="ml-2 rounded border border-slate-300 bg-white px-2 py-1 text-sm"
+          className="ml-2 field"
         >
           {teams.map((team) => (
             <option key={team.id} value={team.id}>
@@ -131,12 +131,12 @@ export function DemoUploader({ teams, refreshKey, onShowDemo }: DemoUploaderProp
         </select>
       </label>
 
-      <label className="text-sm text-slate-600">
+      <label className="text-sm text-body">
         These demos are
         <select
           value={matchType}
           onChange={(event) => setMatchType(event.target.value as MatchType)}
-          className="ml-2 rounded border border-slate-300 bg-white px-2 py-1 text-sm"
+          className="ml-2 field"
         >
           {MATCH_TYPES.map((type) => (
             <option key={type} value={type}>
@@ -157,13 +157,15 @@ export function DemoUploader({ teams, refreshKey, onShowDemo }: DemoUploaderProp
           setDragActive(true)
         }}
         onDragLeave={() => setDragActive(false)}
-        onClick={() => fileInputRef.current?.click()}
-        className={`flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed px-4 py-10 text-center transition-colors ${
-          dragActive ? 'border-slate-500 bg-slate-100' : 'border-slate-300 bg-white'
+        className={`flex flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed px-4 py-8 text-center ${
+          dragActive ? 'border-accent bg-accent-soft' : 'border-line-strong bg-surface'
         }`}
       >
-        <p className="text-sm font-medium text-slate-700">Drag and drop one or more demos here</p>
-        <p className="mt-1 text-xs text-slate-400">or click to browse (.dem, .zst, .zip, .7z)</p>
+        <p className="font-display text-xl font-semibold text-ink">Drop your demos here</p>
+        <button type="button" onClick={() => fileInputRef.current?.click()} className="btn btn-primary">
+          Choose files
+        </button>
+        <p className="text-xs text-muted">.dem, .zst, .zip or .7z, several at once</p>
         <input
           ref={fileInputRef}
           type="file"
@@ -178,25 +180,25 @@ export function DemoUploader({ teams, refreshKey, onShowDemo }: DemoUploaderProp
         />
       </div>
 
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-bad">{error}</p>}
 
       {(outgoing.length > 0 || uploads.length > 0) && (
-        <details open={pending || uploads.some((upload) => upload.status !== 'processed')} className="rounded-lg border border-slate-200 bg-white">
-          <summary className="cursor-pointer px-4 py-3 text-sm font-semibold uppercase tracking-wide text-slate-500">Last files sent</summary>
-          <ul className="border-t border-slate-200 text-sm">
+        <details open={pending || uploads.some((upload) => upload.status !== 'processed')} className="card">
+          <summary className="cursor-pointer px-4 py-3 block-title">Last files sent</summary>
+          <ul className="border-t border-line text-sm">
             {outgoing.map((item) => (
-              <li key={item.id} className="flex justify-between gap-4 border-b border-slate-100 px-4 py-2 last:border-0">
-                <span className="break-all text-slate-800">{item.file.name}</span>
-                <span className={`text-right ${item.state === 'failed' ? 'text-red-600' : 'text-slate-500'}`}>
+              <li key={item.id} className="flex justify-between gap-4 border-b border-line px-4 py-2 last:border-0">
+                <span className="break-all text-ink">{item.file.name}</span>
+                <span className={`text-right ${item.state === 'failed' ? 'text-bad' : 'text-muted'}`}>
                   {OUTGOING_LABELS[item.state]}
                   {item.error && `: ${item.error}`}
                 </span>
               </li>
             ))}
             {uploads.map((upload) => (
-              <li key={upload.id} className="flex justify-between gap-4 border-b border-slate-100 px-4 py-2 last:border-0">
-                <span className="break-all text-slate-800">{upload.fileName}</span>
-                <span className={`text-right ${upload.status === 'failed' ? 'text-red-600' : 'text-slate-500'}`}>
+              <li key={upload.id} className="flex justify-between gap-4 border-b border-line px-4 py-2 last:border-0">
+                <span className="break-all text-ink">{upload.fileName}</span>
+                <span className={`text-right ${upload.status === 'failed' ? 'text-bad' : 'text-muted'}`}>
                   {UPLOAD_LABELS[upload.status]}
                   {upload.error && (upload.status === 'queued' ? `, last attempt failed: ${upload.error}` : `: ${upload.error}`)}
                   {upload.status === 'duplicate' && upload.demoId && (

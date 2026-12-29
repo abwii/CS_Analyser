@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { PageError, PageLoading } from '../components/PageState'
 import { fetchPlayerProfile } from '../api/players'
 import { FaceitRecentMatchesPanel } from '../components/FaceitRecentMatchesPanel'
 import { FaceitStatsPanel } from '../components/FaceitStatsPanel'
@@ -44,13 +45,13 @@ export function PlayerProfilePage() {
   }, [playerId])
 
   if (!playerId) {
-    return <div className="p-8 text-sm text-red-600">Missing player id</div>
+    return <PageError message="Missing player id" />
   }
 
   if (error) {
     return (
-      <div className="mx-auto max-w-4xl space-y-6 p-8">
-        <p className="text-sm text-slate-600">
+      <div className="mx-auto max-w-5xl space-y-6 p-8">
+        <p className="text-sm text-body">
           {own ? (
             <>
               No demo you played in has been added yet. Your profile fills in from the first one.{' '}
@@ -69,14 +70,14 @@ export function PlayerProfilePage() {
   }
 
   if (!profile) {
-    return <div className="p-8 text-sm text-slate-400">Loading player profile</div>
+    return <PageLoading label="Loading player profile" />
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 p-8">
-      <div className="mx-auto max-w-4xl space-y-6">
+    <div className="min-h-screen p-8">
+      <div className="mx-auto max-w-5xl space-y-6">
         <header className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-xl font-semibold text-slate-900">{profile.playerName}</h1>
+          <h1>{profile.playerName}</h1>
           {getSessionToken() && (
             <PlayerSearch
               placeholder="Compare with a player"

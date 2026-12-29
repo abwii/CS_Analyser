@@ -139,12 +139,21 @@ export interface VetoChallenge {
   teamBToken: string
 }
 
+export interface VetoMove {
+  team: string
+  action: VetoActionType
+}
+
 export interface VetoState {
   sessionId: string
   format: VetoFormat
   teamA: string
   teamB: string
+  /** The whole pool, in an order that never changes. */
+  maps: string[]
   availableMaps: string[]
+  /** Every move of the veto, those already made included. */
+  moves: VetoMove[]
   currentTurn: string
   nextAction?: VetoActionType
   history: VetoEntry[]

@@ -17,7 +17,7 @@ function formatValue(value: number, unit: string): string {
 function VerdictBadge({ verdict, onShow }: { verdict: HabitVerdict; onShow: () => void }) {
   const good = verdict.kind === 'good'
   const className = `inline-block rounded border px-2 py-1 text-left text-xs ${
-    good ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-red-200 bg-red-50 text-red-800'
+    good ? 'border-good-line bg-good-soft text-good' : 'border-bad-line bg-bad-soft text-bad'
   }`
   const title = HABIT_HELP[verdict.rule]
   const text = `${good ? '+' : '-'} ${verdict.label} (${formatValue(verdict.value, verdict.unit)})`
@@ -44,7 +44,7 @@ interface HabitVerdictListProps {
 export function HabitVerdictList({ verdicts, rounds }: HabitVerdictListProps) {
   const [shown, setShown] = useState<HabitVerdict | null>(null)
   if (verdicts.length === 0) {
-    return <span className="text-xs text-slate-400">Nothing stands out</span>
+    return <span className="text-xs text-muted">Nothing stands out</span>
   }
   return (
     <div className="flex flex-wrap gap-2">

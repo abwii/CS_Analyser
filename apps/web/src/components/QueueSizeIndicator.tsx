@@ -16,9 +16,9 @@ function levelForSize(size: number): 'ok' | 'warning' | 'critical' {
 }
 
 const LEVEL_STYLES: Record<'ok' | 'warning' | 'critical', string> = {
-  ok: 'bg-emerald-500',
-  warning: 'bg-amber-500',
-  critical: 'bg-red-500',
+  ok: 'bg-good',
+  warning: 'bg-warn',
+  critical: 'bg-bad',
 }
 
 export function QueueSizeIndicator() {
@@ -53,20 +53,20 @@ export function QueueSizeIndicator() {
   }, [])
 
   if (error) {
-    return <span className="text-sm text-red-600">{error}</span>
+    return <span className="text-sm text-bad">{error}</span>
   }
 
   if (size === null) {
-    return <span className="text-sm text-slate-400">Loading queue size</span>
+    return <span className="text-sm text-muted">Loading queue size</span>
   }
 
   const level = levelForSize(size)
 
   return (
-    <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5">
+    <div className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1.5">
       <span className={`h-2.5 w-2.5 rounded-full ${LEVEL_STYLES[level]}`} />
-      <span className="text-sm text-slate-700">SQS queue</span>
-      <span className="text-sm font-semibold text-slate-900">{size}</span>
+      <span className="text-sm text-body">SQS queue</span>
+      <span className="text-sm font-semibold text-ink">{size}</span>
     </div>
   )
 }

@@ -35,7 +35,7 @@ function StratSheetPage() {
   }, [teamId])
 
   if (!book) {
-    return <div className={`p-8 text-sm ${error ? 'text-red-600' : 'text-slate-400'}`}>{error ?? 'Loading the strats'}</div>
+    return <div className={`p-8 text-sm ${error ? 'text-bad' : 'text-muted'}`}>{error ?? 'Loading the strats'}</div>
   }
 
   const maps = [...new Set(book.strats.map((strat) => strat.mapName))]
@@ -45,13 +45,13 @@ function StratSheetPage() {
   const strats = book.strats.filter((strat) => strat.mapName === mapName)
   const shown = members.filter((member) => playerId === EVERYONE || member.playerId === playerId)
   const change = (key: string, value: string) => setSearchParams({ map: mapName, player: playerId, [key]: value }, { replace: true })
-  const select = 'rounded border border-slate-300 bg-white px-2 py-1 text-slate-900'
+  const select = 'field'
 
   return (
-    <div className="min-h-screen bg-slate-50 p-4 sm:p-8 print:min-h-0 print:bg-white print:p-0">
+    <div className="min-h-screen p-4 sm:p-8 print:min-h-0 print:bg-surface print:p-0">
       <div className="mx-auto max-w-4xl space-y-6">
-        <header className="flex flex-wrap items-center gap-3 text-sm text-slate-600 print:hidden">
-          <h1 className="mr-auto text-xl font-semibold text-slate-900">What I have to do</h1>
+        <header className="flex flex-wrap items-center gap-3 text-sm text-body print:hidden">
+          <h1>What I have to do</h1>
           <select aria-label="Map" value={mapName} onChange={(event) => change('map', event.target.value)} className={select}>
             {maps.map((map) => (
               <option key={map} value={map}>
@@ -67,7 +67,7 @@ function StratSheetPage() {
               </option>
             ))}
           </select>
-          <button type="button" onClick={() => window.print()} className="rounded bg-slate-900 px-3 py-1 text-white">
+          <button type="button" onClick={() => window.print()} className="btn btn-primary">
             Print
           </button>
           <Link to={`/teams/${teamId}/strats?map=${mapName}`} className="underline">
@@ -80,28 +80,28 @@ function StratSheetPage() {
           const missing = strats.length - lines.length
           return (
             <section key={member.playerId} className="space-y-2 print:break-after-page print:last:break-after-auto">
-              <h2 className="text-lg font-semibold text-slate-900 print:text-base">
+              <h2 className="text-lg font-semibold text-ink print:text-base">
                 {member.name}, {formatMapName(mapName)}
               </h2>
-              {lines.length === 0 && <p className="text-sm text-slate-500">No role in the strats of this map yet. A captain gives them in the strat book.</p>}
+              {lines.length === 0 && <p className="text-sm text-muted">No role in the strats of this map yet. A captain gives them in the strat book.</p>}
               <ul className="space-y-2 print:columns-2 print:gap-3 print:space-y-0">
                 {lines.map(({ strat, role }) => (
                   <li
                     key={strat.id}
-                    className="rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-700 print:mb-2 print:break-inside-avoid print:p-2 print:text-[10px]"
+                    className="card p-3 text-sm text-body print:mb-2 print:break-inside-avoid print:p-2 print:text-[10px]"
                   >
                     <p>
-                      <span className="font-medium text-slate-900">{strat.name}</span>
-                      <span className="ml-2 text-xs text-slate-500 print:text-[9px]">{describeStrat(strat)}</span>
+                      <span className="font-medium text-ink">{strat.name}</span>
+                      <span className="ml-2 text-xs text-muted print:text-[9px]">{describeStrat(strat)}</span>
                     </p>
-                    <p className="text-slate-900">{[role.name, formatCallout(role.zone)].filter(Boolean).join(', ')}</p>
+                    <p className="text-ink">{[role.name, formatCallout(role.zone)].filter(Boolean).join(', ')}</p>
                     {role.task && <p className="mb-1">{role.task}</p>}
                     <StratSteps steps={role.steps} />
                   </li>
                 ))}
               </ul>
               {lines.length > 0 && missing > 0 && (
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-muted">
                   {missing} more {missing === 1 ? 'strat has' : 'strats have'} no role for this player.
                 </p>
               )}

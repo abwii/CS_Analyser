@@ -33,57 +33,57 @@ export function NewVetoPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 p-8">
+    <div className="min-h-screen p-8">
       <div className="mx-auto max-w-xl space-y-6">
         <header>
-          <h1 className="text-xl font-semibold text-slate-900">Map veto</h1>
-          <p className="text-sm text-slate-500">Create a veto and send the other captain their link. No account needed.</p>
+          <h1>Map veto</h1>
+          <p className="text-sm text-muted">Create a veto and send the other captain their link. No account needed.</p>
         </header>
 
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {error && <p className="text-sm text-bad">{error}</p>}
 
         {challenge ? (
-          <div className="space-y-4 rounded-lg border border-slate-200 bg-white p-4">
-            <label className="block text-sm text-slate-600">
+          <div className="space-y-4 card p-4">
+            <label className="block text-sm text-body">
               Link for {teamB.trim()}
               <input
                 readOnly
                 value={inviteUrl}
                 onFocus={(event) => event.target.select()}
-                className="mt-1 w-full rounded border border-slate-300 px-3 py-1.5 text-sm"
+                className="mt-1 w-full field"
               />
             </label>
-            <p className="text-xs text-slate-400">Whoever opens this link plays for {teamB.trim()}. It works for 4 hours.</p>
+            <p className="text-xs text-muted">Whoever opens this link plays for {teamB.trim()}. It works for 4 hours.</p>
             <div className="flex gap-2">
-              <button type="button" onClick={handleCopy} className="rounded border border-slate-300 px-4 py-1.5 text-sm text-slate-700">
+              <button type="button" onClick={handleCopy} className="btn">
                 {copied ? 'Copied' : 'Copy link'}
               </button>
               <Link
                 to={vetoPath(challenge.sessionId, challenge.teamAToken)}
-                className="rounded bg-slate-900 px-4 py-1.5 text-sm font-medium text-white"
+                className="btn btn-primary"
               >
                 Enter as {teamA.trim()}
               </Link>
             </div>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-4 rounded-lg border border-slate-200 bg-white p-4">
+          <form onSubmit={handleSubmit} className="space-y-4 card p-4">
             {[
               { id: 'team-a', label: 'Your team (starts)', value: teamA, onChange: setTeamA },
               { id: 'team-b', label: 'Opponent', value: teamB, onChange: setTeamB },
             ].map((field) => (
-              <label key={field.id} htmlFor={field.id} className="block text-sm text-slate-600">
+              <label key={field.id} htmlFor={field.id} className="block text-sm text-body">
                 {field.label}
                 <input
                   id={field.id}
                   value={field.value}
                   maxLength={MAX_TEAM_NAME_LENGTH}
                   onChange={(event) => field.onChange(event.target.value)}
-                  className="mt-1 w-full rounded border border-slate-300 px-3 py-1.5 text-sm"
+                  className="mt-1 w-full field"
                 />
               </label>
             ))}
-            <fieldset className="flex gap-4 text-sm text-slate-600">
+            <fieldset className="flex gap-4 text-sm text-body">
               <legend className="mb-1">Format</legend>
               {VETO_FORMATS.map((option) => (
                 <label key={option} className="flex items-center gap-2">
@@ -93,12 +93,12 @@ export function NewVetoPage() {
               ))}
             </fieldset>
             {format === 'BO1' && (
-              <label className="block text-sm text-slate-600">
+              <label className="block text-sm text-body">
                 Order of bans
                 <select
                   value={order}
                   onChange={(event) => setOrder(event.target.value as VetoOrder)}
-                  className="mt-1 block w-full rounded border border-slate-300 bg-white px-3 py-1.5"
+                  className="mt-1 block w-full field"
                 >
                   {VETO_ORDERS.map((option) => (
                     <option key={option.value} value={option.value}>
@@ -111,7 +111,7 @@ export function NewVetoPage() {
             <button
               type="submit"
               disabled={!teamA.trim() || !teamB.trim()}
-              className="rounded bg-slate-900 px-4 py-1.5 text-sm font-medium text-white disabled:opacity-40"
+              className="btn btn-primary"
             >
               Create veto
             </button>

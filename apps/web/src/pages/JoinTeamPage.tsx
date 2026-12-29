@@ -22,20 +22,20 @@ export function JoinTeamPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 p-8">
-      <div className="mx-auto max-w-xl space-y-4 rounded-lg border border-slate-200 bg-white p-6 text-sm text-slate-600">
-        <h1 className="text-xl font-semibold text-slate-900">Join a team</h1>
+    <div className="min-h-screen p-8">
+      <div className="mx-auto max-w-xl space-y-4 card p-6 text-sm text-body">
+        <h1>Join a team</h1>
         <p>
           You were invited to a team space. Its members will see your nickname and your stats from the demos of the team, and you
           will see its demos and opponents.
         </p>
-        {error && <p className="text-red-600">{error}</p>}
+        {error && <p className="text-bad">{error}</p>}
         {getSteamId() ? (
           <button
             type="button"
             onClick={handleJoin}
             disabled={joining}
-            className="rounded bg-slate-900 px-4 py-2 font-medium text-white disabled:opacity-40"
+            className="btn btn-primary"
           >
             Join the team
           </button>
@@ -43,7 +43,7 @@ export function JoinTeamPage() {
           <a
             href={steamLoginUrl()}
             onClick={() => rememberReturnPath(`/join/${token}`)}
-            className="inline-block rounded bg-slate-900 px-4 py-2 font-medium text-white"
+            className="inline-block btn btn-primary"
           >
             Sign in with Steam to join
           </a>

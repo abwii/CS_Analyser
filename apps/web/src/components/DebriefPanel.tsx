@@ -34,27 +34,27 @@ export function DebriefPanel({ match, onReview }: DebriefPanelProps) {
   function renderComparisons({ report }: PlayedMap) {
     if (report.comparisons.length === 0) {
       return (
-        <p className="text-slate-400">
+        <p className="text-muted">
           Too few earlier rounds of {match.opponentName} on this map to compare. The next match against them will have this one.
         </p>
       )
     }
     return (
       <table className="w-full text-left">
-        <thead className="border-b border-slate-200 text-slate-500">
+        <thead className="border-b border-line text-muted">
           <tr>
             <th className="py-1.5 font-medium">{match.opponentName}</th>
             <th className="py-1.5 font-medium">Before</th>
             <th className="py-1.5 font-medium">In this match</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100">
+        <tbody className="divide-y divide-line">
           {report.comparisons.map((comparison) => {
             const title = describe(comparison)
             const seconds = comparison.topic === 'utility' ? comparison.earliestSeconds - 3 : undefined
             return (
               <tr key={title}>
-                <td className="py-1.5 text-slate-900">{title}</td>
+                <td className="py-1.5 text-ink">{title}</td>
                 <td className="py-1.5">
                   <ShareFigure
                     share={comparison.expected}
@@ -82,18 +82,18 @@ export function DebriefPanel({ match, onReview }: DebriefPanelProps) {
   return (
     <div className="space-y-4">
       {surprise && (
-        <p className="text-amber-800">
+        <p className="text-warn">
           Planned {match.maps.map(formatMapName).join(', ')}, played {playedMaps.map(formatMapName).join(', ')}.
         </p>
       )}
 
       {match.instructions.length > 0 && match.played.length > 0 && (
         <div className="space-y-2">
-          <h3 className="font-medium text-slate-800">Were the instructions followed?</h3>
+          <h3 className="font-medium text-ink">Were the instructions followed?</h3>
           {match.instructions.map((instruction, index) => (
             <div key={`${instruction.side}-${instruction.text}`} className="flex flex-wrap items-center justify-between gap-3">
               <span>
-                <span className="mr-2 text-xs text-slate-400">{SIDE_LABELS[instruction.side]}</span>
+                <span className="mr-2 text-xs text-muted">{SIDE_LABELS[instruction.side]}</span>
                 {instruction.text}
               </span>
               <span className="flex gap-2">
@@ -105,7 +105,7 @@ export function DebriefPanel({ match, onReview }: DebriefPanelProps) {
                     aria-pressed={instruction.followed === followed}
                     onClick={() => review(index, followed)}
                     className={`rounded border px-3 py-1 text-xs ${
-                      instruction.followed === followed ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-300 text-slate-700 disabled:opacity-40'
+                      instruction.followed === followed ? 'border-accent bg-accent text-on-accent' : 'border-line-strong text-body disabled:opacity-40'
                     }`}
                   >
                     {followed ? 'Yes' : 'No'}
@@ -119,7 +119,7 @@ export function DebriefPanel({ match, onReview }: DebriefPanelProps) {
 
       {match.played.map((played) => (
         <div key={played.demoId} className="space-y-2">
-          <h3 className="font-medium text-slate-800">
+          <h3 className="font-medium text-ink">
             {formatMapName(played.mapName)}: {played.ownScore} to {played.opponentScore}
           </h3>
           {renderComparisons(played)}

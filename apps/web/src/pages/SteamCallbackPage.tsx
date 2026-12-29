@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { PageError, PageLoading } from '../components/PageState'
 import { getSteamId, setSteamToken } from '../lib/auth'
 import { takeReturnPath } from '../lib/returnPath'
 
@@ -25,8 +26,8 @@ export function SteamCallbackPage() {
   }, [searchParams, navigate])
 
   if (error) {
-    return <div className="p-8 text-sm text-red-600">{error}</div>
+    return <PageError message={error} />
   }
 
-  return <div className="p-8 text-sm text-slate-400">Signing in with Steam</div>
+  return <PageLoading label="Signing in with Steam" />
 }

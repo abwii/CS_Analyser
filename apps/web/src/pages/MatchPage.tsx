@@ -17,26 +17,26 @@ import { canManage } from '../lib/teamRoles'
 import type { MatchPreparation, PlannedMatchInput, Team } from '../types'
 
 const STATUS: Record<PreparationStep['status'], { label: string; style: string }> = {
-  done: { label: 'Done', style: 'bg-emerald-50 text-emerald-800' },
-  todo: { label: 'To do', style: 'bg-amber-50 text-amber-900' },
-  later: { label: 'Later', style: 'bg-slate-100 text-slate-500' },
+  done: { label: 'Done', style: 'bg-good-soft text-good' },
+  todo: { label: 'To do', style: 'bg-warn-soft text-warn' },
+  later: { label: 'Later', style: 'bg-sunken text-muted' },
 }
 
-const LINK = 'inline-block rounded border border-slate-300 px-3 py-1 text-slate-700 hover:bg-slate-50'
+const LINK = 'inline-block btn'
 
 function Step({ step, number, isNext, children }: { step: PreparationStep; number: number; isNext: boolean; children: ReactNode }) {
   return (
-    <section id={step.key} className={`rounded-lg border bg-white text-sm text-slate-600 ${isNext ? 'border-slate-900' : 'border-slate-200'}`}>
+    <section id={step.key} className={`rounded-lg border bg-surface text-sm text-body ${isNext ? 'border-accent' : 'border-line'}`}>
       <div className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
         <div>
-          <h2 className="font-medium text-slate-900">
+          <h2 className="font-medium text-ink">
             {number}. {step.title}
           </h2>
           <p>{step.detail}</p>
         </div>
         <span className={`rounded px-2 py-1 text-xs ${STATUS[step.status].style}`}>{isNext ? 'Next step' : STATUS[step.status].label}</span>
       </div>
-      {children && <div className="border-t border-slate-100 px-4 py-3">{children}</div>}
+      {children && <div className="border-t border-line px-4 py-3">{children}</div>}
     </section>
   )
 }
@@ -66,7 +66,7 @@ function MatchPage() {
   }, [load])
 
   if (!match) {
-    return <div className={`p-8 text-sm ${error ? 'text-red-600' : 'text-slate-400'}`}>{error ?? 'Loading the match'}</div>
+    return <div className={`p-8 text-sm ${error ? 'text-bad' : 'text-muted'}`}>{error ?? 'Loading the match'}</div>
   }
 
   const manage = canManage(match.role)
@@ -164,8 +164,8 @@ function MatchPage() {
       match.instructions.length > 0 && (
         <ul className="space-y-1">
           {match.instructions.map((instruction) => (
-            <li key={`${instruction.side}-${instruction.text}`} className="text-slate-900">
-              <span className="mr-2 text-xs text-slate-400">{SIDE_LABELS[instruction.side]}</span>
+            <li key={`${instruction.side}-${instruction.text}`} className="text-ink">
+              <span className="mr-2 text-xs text-muted">{SIDE_LABELS[instruction.side]}</span>
               {instruction.text}
             </li>
           ))}
@@ -186,14 +186,14 @@ function MatchPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 p-8">
-      <div className="mx-auto max-w-4xl space-y-4">
+    <div className="min-h-screen p-8">
+      <div className="mx-auto max-w-5xl space-y-4">
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-xl font-semibold text-slate-900">
+            <h1>
               {match.teamName} vs {match.opponentName}
             </h1>
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-muted">
               {match.format}, {new Date(match.scheduledAt).toLocaleString()}.{' '}
               <Link to="/matches" className="underline">
                 All matches
@@ -202,20 +202,20 @@ function MatchPage() {
           </div>
           {manage && (
             <span className="space-x-3 text-xs">
-              <button type="button" onClick={() => setEditing('details')} className="text-slate-600 underline">
+              <button type="button" onClick={() => setEditing('details')} className="text-body underline">
                 Edit
               </button>
-              <button type="button" onClick={handleDelete} className="text-red-600 underline">
+              <button type="button" onClick={handleDelete} className="text-bad underline">
                 Delete
               </button>
             </span>
           )}
         </header>
 
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {error && <p className="text-sm text-bad">{error}</p>}
 
         {editing === 'details' && (
-          <div className="rounded-lg border border-slate-200 bg-white p-4">
+          <div className="card p-4">
             <MatchForm
               opponents={teams.filter((team) => team.ownerTeamId === teamId || team.id === match.opponentId)}
               initial={match}

@@ -41,11 +41,11 @@ export function DemoDetailsCell({ demo, teams, onSaved }: DemoDetailsCellProps) 
       <div className="flex items-center gap-3">
         <span>
           {new Date(demo.playedAt).toLocaleDateString()}
-          <span className="block text-xs text-slate-400">{MATCH_TYPE_LABELS[demo.matchType]}</span>
-          {isAdmin() && demo.sharedWith.length === 0 && <span className="block text-xs text-amber-700">No team sees it</span>}
+          <span className="block text-xs text-muted">{MATCH_TYPE_LABELS[demo.matchType]}</span>
+          {isAdmin() && demo.sharedWith.length === 0 && <span className="block text-xs text-warn">No team sees it</span>}
         </span>
         {demo.canManage && (
-          <button type="button" onClick={startEdit} className="rounded border border-slate-300 px-2 py-0.5 text-xs text-slate-700">
+          <button type="button" onClick={startEdit} className="btn btn-sm">
             Edit
           </button>
         )}
@@ -60,13 +60,13 @@ export function DemoDetailsCell({ demo, teams, onSaved }: DemoDetailsCellProps) 
         aria-label="Match date"
         value={playedAt}
         onChange={(event) => setPlayedAt(event.target.value)}
-        className="block rounded border border-slate-300 px-2 py-1 text-sm text-slate-800"
+        className="block field"
       />
       <select
         aria-label="Match type"
         value={matchType}
         onChange={(event) => setMatchType(event.target.value as MatchType)}
-        className="block rounded border border-slate-300 px-2 py-1 text-sm text-slate-800"
+        className="block field"
       >
         {MATCH_TYPES.map((type) => (
           <option key={type} value={type}>
@@ -75,8 +75,8 @@ export function DemoDetailsCell({ demo, teams, onSaved }: DemoDetailsCellProps) 
         ))}
       </select>
       {isAdmin() && teams.length > 0 && (
-        <fieldset className="max-h-40 space-y-1 overflow-y-auto text-xs text-slate-600">
-          <legend className="text-slate-500">Teams that see this demo</legend>
+        <fieldset className="max-h-40 space-y-1 overflow-y-auto text-xs text-body">
+          <legend className="text-muted">Teams that see this demo</legend>
           {teams.map((team) => (
             <label key={team.id} className="flex items-center gap-2">
               <input
@@ -91,17 +91,17 @@ export function DemoDetailsCell({ demo, teams, onSaved }: DemoDetailsCellProps) 
           ))}
         </fieldset>
       )}
-      {error && <p className="text-xs text-red-600">{error}</p>}
+      {error && <p className="text-xs text-bad">{error}</p>}
       <div className="flex gap-2">
         <button
           type="button"
           onClick={handleSave}
           disabled={!playedAt}
-          className="rounded bg-slate-900 px-2 py-1 text-xs font-medium text-white disabled:opacity-40"
+          className="btn btn-primary btn-sm"
         >
           Save
         </button>
-        <button type="button" onClick={() => setEditing(false)} className="rounded border border-slate-300 px-2 py-1 text-xs text-slate-700">
+        <button type="button" onClick={() => setEditing(false)} className="btn btn-sm">
           Cancel
         </button>
       </div>

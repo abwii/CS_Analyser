@@ -18,7 +18,7 @@ export function MapPhoto({ mapName, className }: MapPhotoProps) {
       alt=""
       loading="lazy"
       onError={() => setMissing(mapName)}
-      className={`bg-slate-200 object-cover print:hidden ${className}`}
+      className={`bg-line object-cover print:hidden ${className}`}
     />
   )
 }

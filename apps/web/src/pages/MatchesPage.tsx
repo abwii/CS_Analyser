@@ -14,12 +14,12 @@ function MatchList({ title, matches }: { title: string; matches: PlannedMatch[] 
     return null
   }
   return (
-    <section className="rounded-lg border border-slate-200 bg-white text-sm">
-      <h2 className="border-b border-slate-200 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500">{title}</h2>
-      <ul className="divide-y divide-slate-100">
+    <section className="card text-sm">
+      <h2 className="border-b border-line px-4 py-3 block-title">{title}</h2>
+      <ul className="divide-y divide-line">
         {matches.map((match) => (
-          <li key={match.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-slate-600">
-            <Link to={`/teams/${match.teamId}/matches/${match.id}`} className="text-slate-900 underline">
+          <li key={match.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-body">
+            <Link to={`/teams/${match.teamId}/matches/${match.id}`} className="text-ink underline">
               {match.teamName} vs {match.opponentName}
             </Link>
             <span>
@@ -72,26 +72,26 @@ function MatchesPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 p-8">
-      <div className="mx-auto max-w-4xl space-y-6">
+    <div className="min-h-screen p-8">
+      <div className="mx-auto max-w-5xl space-y-6">
         <header>
-          <h1 className="text-xl font-semibold text-slate-900">Matches</h1>
-          <p className="text-sm text-slate-500">Prepare each match step by step, from the opponent roster to the debrief.</p>
+          <h1>Matches</h1>
+          <p className="text-sm text-muted">Prepare each match step by step, from the opponent roster to the debrief.</p>
         </header>
 
-        {error && <p className="text-sm text-red-600">{error}</p>}
-        {!error && !matches && <p className="text-sm text-slate-400">Loading matches</p>}
+        {error && <p className="text-sm text-bad">{error}</p>}
+        {!error && !matches && <p className="text-sm text-muted">Loading matches</p>}
 
         {managed.length > 0 && (
-          <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
-            <h2 className="text-sm font-medium text-slate-800">Prepare a match</h2>
+          <section className="space-y-3 card p-4">
+            <h2 className="text-sm font-medium text-ink">Prepare a match</h2>
             {managed.length > 1 && (
-              <label className="block text-sm text-slate-600">
+              <label className="block text-sm text-body">
                 Your team
                 <select
                   value={teamId}
                   onChange={(event) => setTeamId(event.target.value)}
-                  className="mt-1 block w-full rounded border border-slate-300 bg-white px-3 py-1.5"
+                  className="mt-1 block w-full field"
                 >
                   {managed.map((team) => (
                     <option key={team.id} value={team.id}>
@@ -111,7 +111,7 @@ function MatchesPage() {
         )}
 
         {matches && managed.length === 0 && (
-          <p className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
+          <p className="card p-4 text-sm text-body">
             Matches are created by the captain or the coach of a team.{' '}
             <Link to="/teams" className="underline">
               See your teams

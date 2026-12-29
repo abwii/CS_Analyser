@@ -43,7 +43,7 @@ function StratEditorPage() {
   }, [teamId, stratId, demoId, round, side, map])
 
   if (!loaded) {
-    return <div className={`p-8 text-sm ${error ? 'text-red-600' : 'text-slate-400'}`}>{error ?? 'Loading the strat'}</div>
+    return <div className={`p-8 text-sm ${error ? 'text-bad' : 'text-muted'}`}>{error ?? 'Loading the strat'}</div>
   }
 
   const { strat, book, players } = loaded
@@ -54,12 +54,12 @@ function StratEditorPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 p-4 sm:p-8">
-      <div className="mx-auto max-w-4xl space-y-4">
+    <div className="min-h-screen p-4 sm:p-8">
+      <div className="mx-auto max-w-5xl space-y-4">
         <header>
-          <h1 className="text-xl font-semibold text-slate-900">{stratId ? 'Change a strat' : 'New strat'}</h1>
+          <h1>{stratId ? 'Change a strat' : 'New strat'}</h1>
           {strat.source && (
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-muted">
               Written from{' '}
               <Link to={replayPath(strat.source.demoId, strat.source.round)} className="underline">
                 round {strat.source.round} of a demo

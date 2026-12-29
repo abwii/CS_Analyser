@@ -37,9 +37,9 @@ function NameGroup({ suggestion, onSave }: { suggestion: string; onSave: (name: 
         maxLength={80}
         value={name}
         onChange={(event) => setName(event.target.value)}
-        className="min-w-0 flex-1 rounded border border-slate-300 px-2 py-1 text-sm text-slate-900"
+        className="min-w-0 flex-1 field"
       />
-      <button type="submit" disabled={saving} className="rounded bg-slate-900 px-3 py-1 text-sm text-white disabled:opacity-50">
+      <button type="submit" disabled={saving} className="btn btn-primary">
         Add to the book
       </button>
     </form>
@@ -49,7 +49,7 @@ function NameGroup({ suggestion, onSave }: { suggestion: string; onSave: (name: 
 /** Rounds that look alike: what the team plays again and again. */
 export function RoundGroups({ groups, rounds, of, minSample, strats, onShow, onName }: RoundGroupsProps) {
   if (groups.length === 0) {
-    return <p className="px-4 pb-3 text-sm text-slate-500">No start seen three times yet. It takes a few matches on the same map.</p>
+    return <p className="px-4 pb-3 text-sm text-muted">No start seen three times yet. It takes a few matches on the same map.</p>
   }
   return (
     <ul className="grid gap-3 px-4 pb-4 sm:grid-cols-2">
@@ -59,8 +59,8 @@ export function RoundGroups({ groups, rounds, of, minSample, strats, onShow, onN
         const known = strats.find((strat) => strat.id === group.stratId)
         const won = group.rounds.filter((position) => rounds[position].won)
         return (
-          <li key={group.typical} className="space-y-2 rounded border border-slate-200 p-3 text-sm text-slate-600">
-            <h3 className="font-medium text-slate-900">{known?.name ?? name}</h3>
+          <li key={group.typical} className="space-y-2 rounded border border-line p-3 text-sm text-body">
+            <h3 className="font-medium text-ink">{known?.name ?? name}</h3>
             <p className="flex flex-wrap gap-x-4">
               <ShareFigure share={shareOf(group.rounds, of, minSample)} title={known?.name ?? name} onShow={onShow} />
               <span>
@@ -70,8 +70,8 @@ export function RoundGroups({ groups, rounds, of, minSample, strats, onShow, onN
                 Watch the typical round
               </Link>
             </p>
-            {group.rounds.length < minSample && <p className="text-xs text-amber-700">Seen {formatRounds(group.rounds.length)} only: check it before counting on it.</p>}
-            {known ? <p className="text-xs text-slate-500">Already in the book.</p> : onName && <NameGroup suggestion={name} onSave={(chosen) => onName(group, chosen)} />}
+            {group.rounds.length < minSample && <p className="text-xs text-warn">Seen {formatRounds(group.rounds.length)} only: check it before counting on it.</p>}
+            {known ? <p className="text-xs text-muted">Already in the book.</p> : onName && <NameGroup suggestion={name} onSave={(chosen) => onName(group, chosen)} />}
           </li>
         )
       })}

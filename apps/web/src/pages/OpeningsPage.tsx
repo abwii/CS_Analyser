@@ -17,7 +17,7 @@ import { BUY_LABELS, SIDE_LABELS, formatMapName, formatRounds } from '../lib/rou
 import { canManage } from '../lib/teamRoles'
 import type { OpeningExplorer, RoundGroup, Side, StratBook, TeamMapRecord } from '../types'
 
-const SELECT = 'rounded border border-slate-300 bg-white px-2 py-1 text-sm text-slate-900'
+const SELECT = 'field'
 const LATEST = [3, 5, 10]
 
 /** Each step of the tree, and when to watch it. */
@@ -28,10 +28,10 @@ const STEPS: Record<Side, { note: string; moments: number[] }> = {
 
 function Section({ title, note, children }: { title: string; note: string; children: ReactNode }) {
   return (
-    <section className="rounded-lg border border-slate-200 bg-white">
+    <section className="card">
       <header className="px-4 py-3">
-        <h2 className="text-sm font-semibold text-slate-900">{title}</h2>
-        <p className="text-xs text-slate-500">{note}</p>
+        <h2 className="text-sm font-semibold text-ink">{title}</h2>
+        <p className="text-xs text-muted">{note}</p>
       </header>
       {children}
     </section>
@@ -88,7 +88,7 @@ function OpeningsPage() {
   }, [teamId])
 
   if (!loaded) {
-    return <div className={`p-8 text-sm ${error ? 'text-red-600' : 'text-slate-400'}`}>{error ?? 'Loading the openings'}</div>
+    return <div className={`p-8 text-sm ${error ? 'text-bad' : 'text-muted'}`}>{error ?? 'Loading the openings'}</div>
   }
 
   const { explorer, book } = loaded
@@ -122,15 +122,15 @@ function OpeningsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 p-4 sm:p-8">
+    <div className="min-h-screen p-4 sm:p-8">
       <div className="mx-auto max-w-5xl space-y-4">
         <header className="flex flex-wrap items-start justify-between gap-3">
           <MapPhoto mapName={mapName} className="h-14 w-24 rounded" />
           <div className="min-w-60 flex-1">
-            <h1 className="text-xl font-semibold text-slate-900">
+            <h1>
               Openings of {explorer.name} on {map}
             </h1>
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-muted">
               {formatRounds(explorer.rounds.length)} over {explorer.matches} {explorer.matches === 1 ? 'match' : 'matches'}. No percentage under{' '}
               {explorer.minSample} rounds.{' '}
               <Link to={`/teams/${teamId}/dossier/${mapName}`} className="underline">
@@ -154,10 +154,10 @@ function OpeningsPage() {
           </div>
         </header>
 
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {error && <p className="text-sm text-bad">{error}</p>}
 
         {explorer.rounds.length === 0 ? (
-          <p className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          <p className="rounded-lg border border-warn-line bg-warn-soft p-4 text-sm text-warn">
             No round of {explorer.name} on {map} yet. Upload a demo of theirs from the{' '}
             <Link to="/demos" className="underline">
               demos page
@@ -166,15 +166,15 @@ function OpeningsPage() {
           </p>
         ) : (
           <>
-            <div className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3">
-              <div className="flex overflow-hidden rounded border border-slate-300" role="group" aria-label="Side">
+            <div className="flex flex-wrap items-center gap-3 card px-4 py-3">
+              <div className="flex overflow-hidden rounded border border-line-strong" role="group" aria-label="Side">
                 {(['t', 'ct'] as Side[]).map((side) => (
                   <button
                     key={side}
                     type="button"
                     aria-pressed={filters.side === side}
                     onClick={() => change({ side })}
-                    className={`px-3 py-1 text-sm ${filters.side === side ? 'bg-slate-900 text-white' : 'bg-white text-slate-600'}`}
+                    className={`px-3 py-1 text-sm ${filters.side === side ? 'bg-accent text-on-accent' : 'bg-surface text-body'}`}
                   >
                     {SIDE_LABELS[side]}
                   </button>
@@ -221,14 +221,14 @@ function OpeningsPage() {
 
             <Section title={`What they do in ${formatRounds(positions.length)}`} note={`${STEPS[filters.side].note} Click a figure to watch its rounds.`}>
               {positions.length === 0 ? (
-                <p className="px-4 pb-3 text-sm text-slate-500">No round with these filters. Widen them to see more.</p>
+                <p className="px-4 pb-3 text-sm text-muted">No round with these filters. Widen them to see more.</p>
               ) : (
                 <div className="px-4 pb-3">
-                  <p className="flex flex-wrap gap-x-6 gap-y-1 border-b border-slate-100 pb-3 text-sm text-slate-600">
+                  <p className="flex flex-wrap gap-x-6 gap-y-1 border-b border-line pb-3 text-sm text-body">
                     <span>{filters.side === 't' ? 'Site they get to:' : 'Site attacked:'}</span>
                     {endings(explorer.rounds, positions).map((ending) => (
                       <span key={ending.key}>
-                        <span className="font-medium text-slate-900">{ending.label}</span>{' '}
+                        <span className="font-medium text-ink">{ending.label}</span>{' '}
                         <ShareFigure
                           share={shareOf(ending.rounds, positions.length, explorer.minSample)}
                           title={`${SIDE_LABELS[filters.side]}, ${ending.label}`}
@@ -258,10 +258,10 @@ function OpeningsPage() {
 
             {strats.length > 0 && (
               <Section title="How to beat them" note="Strats of the book recognised in these rounds.">
-                <ul className="space-y-2 px-4 pb-4 text-sm text-slate-600">
+                <ul className="space-y-2 px-4 pb-4 text-sm text-body">
                   {strats.map(({ strat, rounds }) => (
                     <li key={strat.id}>
-                      <span className="font-medium text-slate-900">{strat.name}</span> ({formatRounds(rounds)}): {strat.counter || 'nothing written yet. '}
+                      <span className="font-medium text-ink">{strat.name}</span> ({formatRounds(rounds)}): {strat.counter || 'nothing written yet. '}
                       {!strat.counter && manages && (
                         <Link to={`/teams/${teamId}/strats/${strat.id}`} className="underline">
                           Write the answer

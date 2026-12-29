@@ -19,20 +19,20 @@ interface OpeningTreeProps {
 export function OpeningTree({ branches, rounds, minSample, moments, onShow, depth = 0, title = '' }: OpeningTreeProps) {
   const total = branches.reduce((sum, branch) => sum + branch.rounds.length, 0)
   return (
-    <ul className={depth === 0 ? 'divide-y divide-slate-100' : 'ml-3 border-l border-slate-200 pl-3 sm:ml-4 sm:pl-4'}>
+    <ul className={depth === 0 ? 'divide-y divide-line' : 'ml-3 border-l border-line pl-3 sm:ml-4 sm:pl-4'}>
       {branches.map((branch) => {
         const name = title ? `${title}, ${branch.label.charAt(0).toLowerCase()}${branch.label.slice(1)}` : branch.label
         const won = branch.rounds.filter((position) => rounds[position].won)
         const row = (
           <span className="inline-flex w-[calc(100%-1.25rem)] flex-wrap items-center gap-x-4 gap-y-1 py-1.5 align-middle text-sm">
-            <span className={`min-w-40 flex-1 ${depth === 0 ? 'font-medium text-slate-900' : 'text-slate-700'}`}>{branch.label}</span>
-            <span className="h-1.5 w-20 rounded bg-slate-100" aria-hidden>
-              <span className="block h-1.5 rounded bg-slate-700" style={{ width: `${(100 * branch.rounds.length) / total}%` }} />
+            <span className={`min-w-40 flex-1 ${depth === 0 ? 'font-medium text-ink' : 'text-body'}`}>{branch.label}</span>
+            <span className="h-1.5 w-20 rounded bg-sunken" aria-hidden>
+              <span className="block h-1.5 rounded bg-ink" style={{ width: `${(100 * branch.rounds.length) / total}%` }} />
             </span>
             <span className="w-28">
               <ShareFigure share={shareOf(branch.rounds, total, minSample)} title={name} seconds={moments[depth]} onShow={onShow} />
             </span>
-            <span className="w-32 text-slate-500">
+            <span className="w-32 text-muted">
               Won <ShareFigure share={shareOf(won, branch.rounds.length, minSample)} title={`${name}, won`} seconds={moments[depth]} onShow={onShow} />
             </span>
           </span>

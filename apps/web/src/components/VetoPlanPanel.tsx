@@ -20,39 +20,39 @@ export function VetoPlanPanel({ match, onChooseMaps }: VetoPlanPanelProps) {
   return (
     <div className="space-y-4">
       {match.ownMatches < match.wantedMatches && (
-        <p className="text-xs text-amber-800">
+        <p className="text-xs text-warn">
           Only {match.ownMatches} of your own matches are in. Add yours too: the plan compares both teams.
         </p>
       )}
       {match.veto ? (
-        <ol className="divide-y divide-slate-100 rounded border border-slate-200">
+        <ol className="divide-y divide-line rounded border border-line">
           {match.veto.steps.map((step, index) => (
-            <li key={step.mapName} className={`flex flex-wrap items-baseline gap-x-3 px-3 py-1.5 ${step.ours ? 'bg-sky-50' : ''}`}>
-              <span className="w-4 text-slate-400">{index + 1}</span>
-              <span className="w-52 text-slate-900">
+            <li key={step.mapName} className={`flex flex-wrap items-baseline gap-x-3 px-3 py-1.5 ${step.ours ? 'bg-side-ct-soft' : ''}`}>
+              <span className="w-4 text-muted">{index + 1}</span>
+              <span className="w-52 text-ink">
                 {step.ours ? `You ${step.action}` : `${match.opponentName} should ${step.action}`}{' '}
                 <span className="font-medium">{formatMapName(step.mapName)}</span>
               </span>
-              <span className="text-xs text-slate-500">{describeMap(match, step.mapName)}</span>
+              <span className="text-xs text-muted">{describeMap(match, step.mapName)}</span>
             </li>
           ))}
           <li className="flex flex-wrap items-baseline gap-x-3 px-3 py-1.5">
-            <span className="w-4 text-slate-400">{match.veto.steps.length + 1}</span>
-            <span className="w-52 text-slate-900">
+            <span className="w-4 text-muted">{match.veto.steps.length + 1}</span>
+            <span className="w-52 text-ink">
               {match.format === 'BO1' ? 'Left to play' : 'Third map'} <span className="font-medium">{formatMapName(match.veto.remaining)}</span>
             </span>
-            <span className="text-xs text-slate-500">{describeMap(match, match.veto.remaining)}</span>
+            <span className="text-xs text-muted">{describeMap(match, match.veto.remaining)}</span>
           </li>
         </ol>
       ) : (
-        <p className="text-sm text-amber-800">This order of bans needs exactly 7 maps in the pool. Change the order in the match details.</p>
+        <p className="text-sm text-warn">This order of bans needs exactly 7 maps in the pool. Change the order in the match details.</p>
       )}
-      <p className="text-xs text-slate-400">
+      <p className="text-xs text-muted">
         If they ban something else, keep to the same idea: ban the lowest map of the list below, pick the highest.
       </p>
 
       <table className="w-full text-left text-sm">
-        <thead className="border-b border-slate-200 text-slate-500">
+        <thead className="border-b border-line text-muted">
           <tr>
             <th className="py-1.5 font-medium">Map</th>
             <th className="py-1.5 font-medium">{match.teamName}</th>
@@ -60,19 +60,19 @@ export function VetoPlanPanel({ match, onChooseMaps }: VetoPlanPanelProps) {
             <th className="py-1.5 font-medium">In your favour</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100">
+        <tbody className="divide-y divide-line">
           {match.mapPlans.map((plan) => (
             <tr key={plan.mapName}>
-              <td className="py-1.5 text-slate-900">
+              <td className="py-1.5 text-ink">
                 <MapPhoto mapName={plan.mapName} className="mr-3 inline-block h-8 w-14 rounded align-middle" />
                 {formatMapName(plan.mapName)}
               </td>
               {[plan.own, plan.opponent].map((record, index) => (
                 <td key={index} className="py-1.5">
-                  {record.matches === 0 ? <span className="text-slate-400">Never played</span> : `${record.wins} of ${record.matches} won`}
+                  {record.matches === 0 ? <span className="text-muted">Never played</span> : `${record.wins} of ${record.matches} won`}
                 </td>
               ))}
-              <td className={`py-1.5 ${plan.edge > 0 ? 'text-emerald-700' : plan.edge < 0 ? 'text-red-700' : 'text-slate-500'}`}>
+              <td className={`py-1.5 ${plan.edge > 0 ? 'text-good' : plan.edge < 0 ? 'text-bad' : 'text-muted'}`}>
                 {plan.edge > 0 ? `+${plan.edge}` : plan.edge}
               </td>
             </tr>
@@ -90,7 +90,7 @@ export function VetoPlanPanel({ match, onChooseMaps }: VetoPlanPanelProps) {
                 // Maps are kept in order, without a gap.
                 disabled={slot > match.maps.length}
                 onChange={(event) => choose(slot, event.target.value)}
-                className="ml-2 rounded border border-slate-300 bg-white px-2 py-1 disabled:opacity-40"
+                className="ml-2 field"
               >
                 <option value="">Not known yet</option>
                 {match.maps[slot] && !match.mapPlans.some((plan) => plan.mapName === match.maps[slot]) && (

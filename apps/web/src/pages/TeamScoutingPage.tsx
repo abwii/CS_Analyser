@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { PageError, PageLoading } from '../components/PageState'
 import { fetchPlayerHabits } from '../api/players'
 import { fetchTeams, fetchTeamScouting } from '../api/teams'
 import { HabitVerdictList } from '../components/HabitVerdictList'
 import { MapPhoto } from '../components/MapPhoto'
 import { MatchTypeFilter } from '../components/MatchTypeFilter'
 import { withAuth } from '../hoc/withAuth'
+import { formatMapName } from '../lib/rounds'
 import type { PlayerHabits, MapScouting, Team, TeamScouting } from '../types'
 
 const KEY_PLAYERS = 5
@@ -18,8 +20,8 @@ const TENDENCY_LABELS: Record<MapScouting['tendency'], string> = {
 }
 
 const TENDENCY_STYLES: Record<MapScouting['tendency'], string> = {
-  preferred: 'bg-red-50 text-red-800',
-  avoided: 'bg-emerald-50 text-emerald-800',
+  preferred: 'bg-bad-soft text-bad',
+  avoided: 'bg-good-soft text-good',
   neutral: '',
   unknown: '',
 }
@@ -105,34 +107,27 @@ function TeamScoutingPage() {
   }, [ownTeamId, types])
 
   if (error) {
-    return <div className="p-8 text-sm text-red-600">{error}</div>
+    return <PageError message={error} />
   }
   if (!scouting) {
-    return <div className="p-8 text-sm text-slate-400">Loading scouting</div>
+    return <PageLoading label="Loading scouting" />
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 p-8">
-      <div className="mx-auto max-w-4xl space-y-6">
+    <div className="min-h-screen p-8">
+      <div className="mx-auto max-w-5xl space-y-6">
         <header>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h1 className="text-xl font-semibold text-slate-900">Preparing for {scouting.name}</h1>
+            <h1>Preparing for {scouting.name}</h1>
             <MatchTypeFilter value={types} onChange={setTypes} />
           </div>
-          <p className="text-sm text-slate-500">
-            Based on {scouting.matches} matches on the active map pool.{' '}
-            <Link to={`/teams/${scouting.id}`} className="underline">
-              Team stats
-            </Link>
-            ,{' '}
-            <Link to={`/teams/${scouting.id}/strats`} className="underline">
-              strats seen
-            </Link>
+          <p className="text-sm text-muted">
+            Based on {scouting.matches} matches on the active map pool.
           </p>
         </header>
 
         {!scouting.reliable && (
-          <p className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          <p className="rounded-lg border border-warn-line bg-warn-soft p-4 text-sm text-warn">
             Too few matches to call tendencies. Upload more demos of this team from the{' '}
             <Link to="/demos" className="underline">
               demos page
@@ -141,20 +136,20 @@ function TeamScoutingPage() {
           </p>
         )}
 
-        <section className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 px-4 py-3">
+        <section className="overflow-x-auto card">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-4 py-3">
             <div>
-              <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Maps</h2>
-              <p className="text-xs text-slate-400">
+              <h2 className="block-title">Maps</h2>
+              <p className="text-xs text-muted">
                 Demos do not record vetoes: picks are estimated from how often each map was played and won. Open a map for its dossier, or its openings to see what they do step by step.
               </p>
             </div>
-            <label className="text-sm text-slate-600">
+            <label className="text-sm text-body">
               Your team
               <select
                 value={ownTeamId}
                 onChange={(event) => setOwnTeamId(event.target.value)}
-                className="ml-2 rounded border border-slate-300 bg-white px-2 py-1 text-sm"
+                className="ml-2 field"
               >
                 <option value="">None</option>
                 {teams.map((team) => (
@@ -166,7 +161,7 @@ function TeamScoutingPage() {
             </label>
           </div>
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 text-slate-500">
+            <thead className="border-b border-line text-muted">
               <tr>
                 <th className="px-4 py-2 font-medium">Map</th>
                 <th className="px-4 py-2 font-medium">Pick estimate</th>
@@ -175,22 +170,22 @@ function TeamScoutingPage() {
                 <th className="px-4 py-2 font-medium">Tendency</th>
               </tr>
             </thead>
-            <tbody className="text-slate-600">
+            <tbody className="text-body">
               {scouting.maps.map((map) => (
-                <tr key={map.mapName} className="border-b border-slate-100 last:border-0">
-                  <td className="px-4 py-2 text-slate-800">
+                <tr key={map.mapName} className="border-b border-line last:border-0">
+                  <td className="px-4 py-2 text-ink">
                     <MapPhoto mapName={map.mapName} className="mr-3 inline-block h-8 w-14 rounded align-middle" />
                     {map.matches > 0 ? (
                       <>
                         <Link to={`/teams/${scouting.id}/dossier/${map.mapName}`} className="underline">
-                          {map.mapName}
+                          {formatMapName(map.mapName)}
                         </Link>
-                        <Link to={`/teams/${scouting.id}/openings/${map.mapName}`} className="ml-3 text-xs text-slate-500 underline">
+                        <Link to={`/teams/${scouting.id}/openings/${map.mapName}`} className="ml-3 text-xs text-muted underline">
                           Openings
                         </Link>
                       </>
                     ) : (
-                      map.mapName
+                      formatMapName(map.mapName)
                     )}
                   </td>
                   <td className="px-4 py-2">{map.pickProbability.toFixed(0)}%</td>
@@ -209,10 +204,10 @@ function TeamScoutingPage() {
           </table>
         </section>
 
-        <section className="rounded-lg border border-slate-200 bg-white">
-          <h2 className="border-b border-slate-200 px-4 py-3 text-sm font-semibold uppercase tracking-wide text-slate-500">Players to watch</h2>
+        <section className="card">
+          <h2 className="border-b border-line px-4 py-3 block-title">Players to watch</h2>
           {scouting.players.length === 0 && (
-            <p className="px-4 py-3 text-sm text-slate-600">
+            <p className="px-4 py-3 text-sm text-body">
               No demo of this team yet. Send some from the{' '}
               <Link to="/demos" className="underline">
                 demos page
@@ -222,9 +217,9 @@ function TeamScoutingPage() {
           )}
           <ul>
             {scouting.players.slice(0, KEY_PLAYERS).map((player) => (
-              <li key={player.playerId} className="space-y-1 border-b border-slate-100 px-4 py-3 text-sm last:border-0">
-                <div className="flex justify-between gap-4 text-slate-600">
-                  <Link to={`/players/${player.playerId}`} className="text-slate-800 underline">
+              <li key={player.playerId} className="space-y-1 border-b border-line px-4 py-3 text-sm last:border-0">
+                <div className="flex justify-between gap-4 text-body">
+                  <Link to={`/players/${player.playerId}`} className="text-ink underline">
                     {player.playerName}
                   </Link>
                   <span>

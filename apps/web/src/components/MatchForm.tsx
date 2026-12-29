@@ -3,7 +3,7 @@ import { toDateTimeInput } from '../lib/matchDate'
 import { VETO_FORMATS, VETO_ORDERS } from '../lib/vetoOrders'
 import type { PlannedMatch, Team, VetoFormat, VetoOrder } from '../types'
 
-const FIELD = 'mt-1 block w-full rounded border border-slate-300 bg-white px-3 py-1.5'
+const FIELD = 'mt-1 block w-full field'
 
 export interface MatchFormValues {
   opponentId: string
@@ -56,7 +56,7 @@ export function MatchForm({ opponents, initial, submitLabel, onSubmit, onCancel 
   }
 
   return (
-    <form onSubmit={handleSubmit} className="grid gap-3 text-sm text-slate-600 sm:grid-cols-2">
+    <form onSubmit={handleSubmit} className="grid gap-3 text-sm text-body sm:grid-cols-2">
       <label>
         Opponent
         <select value={opponentId} onChange={(event) => setOpponentId(event.target.value)} className={FIELD}>
@@ -96,7 +96,7 @@ export function MatchForm({ opponents, initial, submitLabel, onSubmit, onCancel 
               </option>
             ))}
           </select>
-          <span className="text-xs text-slate-400">Check the rules of your competition</span>
+          <span className="text-xs text-muted">Check the rules of your competition</span>
         </label>
       )}
       <label>
@@ -106,17 +106,17 @@ export function MatchForm({ opponents, initial, submitLabel, onSubmit, onCancel 
           <option value="them">The opponent</option>
         </select>
       </label>
-      {error && <p className="text-red-600 sm:col-span-2">{error}</p>}
+      {error && <p className="text-bad sm:col-span-2">{error}</p>}
       <div className="flex gap-2 sm:col-span-2">
         <button
           type="submit"
           disabled={isNew && !newOpponent.trim()}
-          className="rounded bg-slate-900 px-4 py-1.5 font-medium text-white disabled:opacity-40"
+          className="btn btn-primary"
         >
           {submitLabel}
         </button>
         {onCancel && (
-          <button type="button" onClick={onCancel} className="rounded border border-slate-300 px-4 py-1.5 text-slate-700">
+          <button type="button" onClick={onCancel} className="btn">
             Cancel
           </button>
         )}

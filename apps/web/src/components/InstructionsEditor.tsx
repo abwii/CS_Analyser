@@ -55,7 +55,7 @@ export function InstructionsEditor({ instructions, onSave }: InstructionsEditorP
       <div className="grid gap-4 sm:grid-cols-2">
         {SIDES.map((side) => (
           <fieldset key={side} className="space-y-2">
-            <legend className="font-medium text-slate-800">{SIDE_LABELS[side]} side</legend>
+            <legend className="font-medium text-ink">{SIDE_LABELS[side]} side</legend>
             {draft[side].map((text, index) => (
               <input
                 key={index}
@@ -67,14 +67,14 @@ export function InstructionsEditor({ instructions, onSave }: InstructionsEditorP
                   setSaved(false)
                   setDraft({ ...draft, [side]: draft[side].map((other, position) => (position === index ? event.target.value : other)) })
                 }}
-                className="block w-full rounded border border-slate-300 px-3 py-1.5 placeholder:text-slate-300"
+                className="block w-full field"
               />
             ))}
           </fieldset>
         ))}
       </div>
-      {error && <p className="text-red-600">{error}</p>}
-      <button type="submit" className="rounded bg-slate-900 px-4 py-1.5 font-medium text-white">
+      {error && <p className="text-bad">{error}</p>}
+      <button type="submit" className="btn btn-primary">
         {saved ? 'Saved' : 'Share with the team'}
       </button>
     </form>

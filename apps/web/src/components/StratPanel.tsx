@@ -53,7 +53,7 @@ export function StratPanel({ demoId, mapName, round, seconds, end, book }: Strat
       aria-label="Say which strat it is"
       value={recognised?.confirmed ?? ''}
       onChange={(event) => confirm(event.target.value)}
-      className="w-full rounded border border-slate-300 bg-white px-1 py-1"
+      className="w-full field"
     >
       <option value="">{recognised?.confirmed ? 'Take it back' : 'It is...'}</option>
       {choices.map((strat) => (
@@ -66,9 +66,9 @@ export function StratPanel({ demoId, mapName, round, seconds, end, book }: Strat
   )
 
   return (
-    <section className="space-y-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600">
-      <h2 className="font-semibold text-slate-500">Strat of {book.teamName}</h2>
-      {error && <p className="text-red-600">{error}</p>}
+    <section className="space-y-2 card px-3 py-2 text-xs text-body">
+      <h2 className="font-semibold text-muted">Strat of {book.teamName}</h2>
+      {error && <p className="text-bad">{error}</p>}
       {loaded && choices.length === 0 && (
         <p>
           Nothing in{' '}
@@ -82,7 +82,7 @@ export function StratPanel({ demoId, mapName, round, seconds, end, book }: Strat
         <>
           {recognised.confirmed ? (
             <p>
-              <span className="text-sm font-medium text-slate-900">
+              <span className="text-sm font-medium text-ink">
                 {recognised.confirmed === NONE ? 'None of the book' : names[recognised.confirmed]}
               </span>
               , said your team
@@ -92,15 +92,15 @@ export function StratPanel({ demoId, mapName, round, seconds, end, book }: Strat
           ) : (
             <>
               <p>
-                <span className="text-sm font-medium text-slate-900">{checkpoint.stratId ? names[checkpoint.stratId] : 'Unknown strat'}</span>, after{' '}
+                <span className="text-sm font-medium text-ink">{checkpoint.stratId ? names[checkpoint.stratId] : 'Unknown strat'}</span>, after{' '}
                 {formatClock(Math.min(checkpoint.seconds, end))}
               </p>
               <ol className="space-y-1">
                 {checkpoint.guesses.map((guess) => (
                   <li key={guess.stratId} className="flex items-center gap-2">
                     <span className="min-w-0 flex-1 truncate">{names[guess.stratId]}</span>
-                    <span className="h-1.5 w-12 rounded bg-slate-200" aria-hidden>
-                      <span className="block h-1.5 rounded bg-slate-700" style={{ width: `${guess.confidence * 100}%` }} />
+                    <span className="h-1.5 w-12 rounded bg-line" aria-hidden>
+                      <span className="block h-1.5 rounded bg-ink" style={{ width: `${guess.confidence * 100}%` }} />
                     </span>
                     <span className="w-8 text-right tabular-nums">{Math.round(guess.confidence * 100)}%</span>
                     {book.canManage && (
@@ -113,7 +113,7 @@ export function StratPanel({ demoId, mapName, round, seconds, end, book }: Strat
               </ol>
               {checkpoint.guesses[0]?.confidence > 0 && checkpoint.guesses[0].reasons.length > 0 && (
                 <details>
-                  <summary className="cursor-pointer text-slate-500">Why {names[checkpoint.guesses[0].stratId]}</summary>
+                  <summary className="cursor-pointer text-muted">Why {names[checkpoint.guesses[0].stratId]}</summary>
                   <ul className="list-inside list-disc">
                     {checkpoint.guesses[0].reasons.map((reason, index) => (
                       <li key={index}>{describeReason(reason)}</li>

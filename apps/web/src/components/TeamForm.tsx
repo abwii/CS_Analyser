@@ -32,14 +32,14 @@ export function TeamForm({ title, initialName = '', initialMembers = [], submitL
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3 rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
-      <h3 className="font-medium text-slate-800">{title}</h3>
+    <form onSubmit={handleSubmit} className="space-y-3 card p-4 text-sm text-body">
+      <h3 className="font-medium text-ink">{title}</h3>
       <label className="block">
         Name
         <input
           value={name}
           onChange={(event) => setName(event.target.value)}
-          className="mt-1 block w-full rounded border border-slate-300 px-3 py-1.5"
+          className="mt-1 block w-full field"
         />
       </label>
       <label className="block">
@@ -48,18 +48,18 @@ export function TeamForm({ title, initialName = '', initialMembers = [], submitL
           rows={5}
           value={membersText}
           onChange={(event) => setMembersText(event.target.value)}
-          className="mt-1 block w-full rounded border border-slate-300 px-3 py-1.5 font-mono text-xs"
+          className="mt-1 block w-full font-mono field field-sm"
           placeholder="76561198000000001"
         />
       </label>
-      <p className="text-xs text-slate-400">With at least 3 of them on a side, the team is recognised in a demo by itself.</p>
-      {error && <p className="text-red-600">{error}</p>}
+      <p className="text-xs text-muted">With at least 3 of them on a side, the team is recognised in a demo by itself.</p>
+      {error && <p className="text-bad">{error}</p>}
       <div className="flex gap-2">
-        <button type="submit" disabled={!name.trim()} className="rounded bg-slate-900 px-4 py-1.5 font-medium text-white disabled:opacity-40">
+        <button type="submit" disabled={!name.trim()} className="btn btn-primary">
           {submitLabel}
         </button>
         {onCancel && (
-          <button type="button" onClick={onCancel} className="rounded border border-slate-300 px-4 py-1.5 text-slate-700">
+          <button type="button" onClick={onCancel} className="btn">
             Cancel
           </button>
         )}

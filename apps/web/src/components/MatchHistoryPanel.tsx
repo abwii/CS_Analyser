@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { fetchPlayerMatches } from '../api/players'
 import type { MatchPerformance } from '../types'
+import { formatMapName } from '../lib/rounds'
 import { MetricsGuide } from './MetricsGuide'
 
 const PAGE_SIZE = 10
@@ -48,24 +49,24 @@ export function MatchHistoryPanel({ playerId }: MatchHistoryPanelProps) {
   }, [playerId, page])
 
   return (
-    <div className="rounded-lg border border-slate-200 bg-white">
-      <div className="border-b border-slate-200 px-4 py-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Match history</h2>
-        <p className="text-xs text-slate-400">Per-match performance, most recent first - career averages above can hide recent form swings</p>
+    <div className="card">
+      <div className="border-b border-line px-4 py-3">
+        <h2 className="block-title">Match history</h2>
+        <p className="text-xs text-muted">Per-match performance, most recent first - career averages above can hide recent form swings</p>
       </div>
 
-      {error && <p className="px-4 py-3 text-sm text-red-600">{error}</p>}
+      {error && <p className="px-4 py-3 text-sm text-bad">{error}</p>}
 
-      {!error && !matches && <p className="px-4 py-3 text-sm text-slate-400">Loading match history</p>}
+      {!error && !matches && <p className="px-4 py-3 text-sm text-muted">Loading match history</p>}
 
       {!error && matches && matches.length === 0 && (
-        <p className="px-4 py-3 text-sm text-slate-500">No match yet. They come from the demos this player is in.</p>
+        <p className="px-4 py-3 text-sm text-muted">No match yet. They come from the demos this player is in.</p>
       )}
 
       {!error && matches && matches.length > 0 && (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 text-slate-500">
+            <thead className="border-b border-line text-muted">
               <tr>
                 <th className="px-4 py-2 font-medium">Date</th>
                 <th className="px-4 py-2 font-medium">Map</th>
@@ -79,30 +80,30 @@ export function MatchHistoryPanel({ playerId }: MatchHistoryPanelProps) {
             </thead>
             <tbody>
               {matches.map((match) => (
-                <tr key={match.demoId} className="border-b border-slate-100 last:border-0">
-                  <td className="px-4 py-2 text-slate-600">{formatDate(match.playedAt)}</td>
-                  <td className="px-4 py-2 text-slate-800">{match.mapName || 'Unknown map'}</td>
-                  <td className="px-4 py-2 text-slate-600">
+                <tr key={match.demoId} className="border-b border-line last:border-0">
+                  <td className="px-4 py-2 text-body">{formatDate(match.playedAt)}</td>
+                  <td className="px-4 py-2 text-ink">{formatMapName(match.mapName) || 'Unknown map'}</td>
+                  <td className="px-4 py-2 text-body">
                     {match.teamTScore} - {match.teamCtScore}
                   </td>
-                  <td className="px-4 py-2 text-slate-600">{match.metrics.kpr.toFixed(2)}</td>
-                  <td className="px-4 py-2 text-slate-600">{match.metrics.dpr.toFixed(2)}</td>
-                  <td className="px-4 py-2 text-slate-600">{match.metrics.kast.toFixed(0)}%</td>
-                  <td className="px-4 py-2 text-slate-600">{match.metrics.impact.toFixed(2)}</td>
-                  <td className="px-4 py-2 text-slate-600">{match.metrics.adr.toFixed(0)}</td>
+                  <td className="px-4 py-2 text-body">{match.metrics.kpr.toFixed(2)}</td>
+                  <td className="px-4 py-2 text-body">{match.metrics.dpr.toFixed(2)}</td>
+                  <td className="px-4 py-2 text-body">{match.metrics.kast.toFixed(0)}%</td>
+                  <td className="px-4 py-2 text-body">{match.metrics.impact.toFixed(2)}</td>
+                  <td className="px-4 py-2 text-body">{match.metrics.adr.toFixed(0)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
 
-          <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3">
-            <span className="text-sm text-slate-500">
+          <div className="flex items-center justify-between border-t border-line px-4 py-3">
+            <span className="text-sm text-muted">
               Page {page} of {totalPages} ({total} matches)
             </span>
             <div className="flex gap-2">
               <button
                 type="button"
-                className="rounded border border-slate-300 px-3 py-1 text-sm text-slate-700 disabled:opacity-40"
+                className="btn"
                 disabled={page <= 1}
                 onClick={() => setPage((current) => current - 1)}
               >
@@ -110,7 +111,7 @@ export function MatchHistoryPanel({ playerId }: MatchHistoryPanelProps) {
               </button>
               <button
                 type="button"
-                className="rounded border border-slate-300 px-3 py-1 text-sm text-slate-700 disabled:opacity-40"
+                className="btn"
                 disabled={page >= totalPages}
                 onClick={() => setPage((current) => current + 1)}
               >

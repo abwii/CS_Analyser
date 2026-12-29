@@ -3138,9 +3138,21 @@ components:
         format: { type: string, enum: [BO1, BO3] }
         teamA: { type: string }
         teamB: { type: string }
+        maps:
+          type: array
+          description: The whole pool, in an order that never changes.
+          items: { type: string }
         availableMaps:
           type: array
           items: { type: string }
+        moves:
+          type: array
+          description: Every move of the veto, those already made included.
+          items:
+            type: object
+            properties:
+              team: { type: string }
+              action: { type: string, enum: [ban, pick] }
         currentTurn: { type: string }
         nextAction: { type: string, enum: [ban, pick] }
         history:

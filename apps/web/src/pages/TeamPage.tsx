@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { PageError, PageLoading } from '../components/PageState'
 import { fetchTeamDashboard, fetchTeams } from '../api/teams'
 import { MatchTypeFilter } from '../components/MatchTypeFilter'
 import { MetricsDashboard } from '../components/MetricsDashboard'
@@ -8,6 +9,7 @@ import { RadarChart } from '../components/RadarChart'
 import { TeamworkPanel } from '../components/TeamworkPanel'
 import { TeamMembersPanel } from '../components/TeamMembersPanel'
 import { withAuth } from '../hoc/withAuth'
+import { formatMapName } from '../lib/rounds'
 import type { Team, TeamDashboard, TeamPlayerLine, TeamRecord } from '../types'
 
 function formatRecord(record: TeamRecord): string {
@@ -22,12 +24,12 @@ function PlayerSelect({ label, value, players, onChange }: {
   onChange: (id: string) => void
 }) {
   return (
-    <label className="text-sm text-slate-600">
+    <label className="text-sm text-body">
       {label}
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="ml-2 rounded border border-slate-300 bg-white px-2 py-1 text-sm"
+        className="ml-2 field"
       >
         {players.map((player) => (
           <option key={player.playerId} value={player.playerId}>
@@ -88,46 +90,31 @@ function TeamPage() {
   }, [teamId])
 
   if (error) {
-    return <div className="p-8 text-sm text-red-600">{error}</div>
+    return <PageError message={error} />
   }
   if (!dashboard) {
-    return <div className="p-8 text-sm text-slate-400">Loading team</div>
+    return <PageLoading label="Loading team" />
   }
 
   const playerA = dashboard.players.find((player) => player.playerId === playerAId)
   const playerB = dashboard.players.find((player) => player.playerId === playerBId)
 
   return (
-    <div className="min-h-screen bg-slate-50 p-8">
-      <div className="mx-auto max-w-4xl space-y-6">
+    <div className="min-h-screen p-8">
+      <div className="mx-auto max-w-5xl space-y-6">
         <header>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h1 className="text-xl font-semibold text-slate-900">{dashboard.name}</h1>
+            <h1>{dashboard.name}</h1>
             <MatchTypeFilter value={types} onChange={setTypes} />
           </div>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-muted">
             {dashboard.record.matches} matches: {formatRecord(dashboard.record)}
           </p>
-          {team?.role === 'visitor' && <p className="text-sm text-slate-600">This is an example. You can look at everything, and change nothing.</p>}
-          <p className="flex flex-wrap gap-4 text-sm text-slate-600">
-            <Link to={`/teams/${dashboard.id}/strats`} className="underline">
-              Strat book
-            </Link>
-            {team && !team.ownerTeamId && (
-              <Link to={`/teams/${dashboard.id}/training`} className="underline">
-                Training and goals
-              </Link>
-            )}
-            {team?.ownerTeamId && (
-              <Link to={`/teams/${dashboard.id}/scouting`} className="underline">
-                Prepare a match against this team
-              </Link>
-            )}
-          </p>
+          {team?.role === 'visitor' && <p className="text-sm text-body">This is an example. You can look at everything, and change nothing.</p>}
         </header>
 
         {!dashboard.averages && (
-          <p className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-500">
+          <p className="card p-4 text-sm text-muted">
             {types ? 'No demo of this type is linked to this team.' : 'No demo is linked to this team yet.'} Demos with at least 3 roster members are linked automatically, others can be tagged
             from the <Link to="/demos" className="underline">demos page</Link>.
           </p>
@@ -139,13 +126,13 @@ function TeamPage() {
 
             <MetricsDashboard metrics={dashboard.averages} />
 
-            <section className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-              <div className="border-b border-slate-200 px-4 py-3">
-                <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Players</h2>
-                <p className="text-xs text-slate-400">Averages over the matches played with this team only</p>
+            <section className="overflow-x-auto card">
+              <div className="border-b border-line px-4 py-3">
+                <h2 className="block-title">Players</h2>
+                <p className="text-xs text-muted">Averages over the matches played with this team only</p>
               </div>
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-slate-200 text-slate-500">
+                <thead className="border-b border-line text-muted">
                   <tr>
                     {['Player', 'Matches', 'KPR', 'DPR', 'KAST', 'Impact', 'ADR'].map((heading) => (
                       <th key={heading} className="px-4 py-2 font-medium">
@@ -154,14 +141,14 @@ function TeamPage() {
                     ))}
                   </tr>
                 </thead>
-                <tbody className="text-slate-600">
+                <tbody className="text-body">
                   {dashboard.players.map((player) => (
-                    <tr key={player.playerId} className="border-b border-slate-100 last:border-0">
+                    <tr key={player.playerId} className="border-b border-line last:border-0">
                       <td className="px-4 py-2">
-                        <Link to={`/players/${player.playerId}`} className="text-slate-800 underline">
+                        <Link to={`/players/${player.playerId}`} className="text-ink underline">
                           {player.playerName}
                         </Link>
-                        {!player.member && <span className="ml-2 text-xs text-slate-400">not in roster</span>}
+                        {!player.member && <span className="ml-2 text-xs text-muted">not in roster</span>}
                       </td>
                       <td className="px-4 py-2">{player.matches}</td>
                       <td className="px-4 py-2">{player.metrics.kpr.toFixed(2)}</td>
@@ -178,7 +165,7 @@ function TeamPage() {
 
             {playerA && playerB && (
               <section className="space-y-3">
-                <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Compare players</h2>
+                <h2 className="block-title">Compare players</h2>
                 <div className="flex flex-wrap gap-4">
                   <PlayerSelect label="Player" value={playerAId} players={dashboard.players} onChange={setPlayerAId} />
                   <PlayerSelect label="Against" value={playerBId} players={dashboard.players} onChange={setPlayerBId} />
@@ -187,12 +174,12 @@ function TeamPage() {
               </section>
             )}
 
-            <section className="rounded-lg border border-slate-200 bg-white">
-              <h2 className="border-b border-slate-200 px-4 py-3 text-sm font-semibold uppercase tracking-wide text-slate-500">Matches by map</h2>
+            <section className="card">
+              <h2 className="border-b border-line px-4 py-3 block-title">Matches by map</h2>
               <ul>
                 {dashboard.maps.map((map) => (
-                  <li key={map.mapName} className="flex justify-between border-b border-slate-100 px-4 py-2 text-sm text-slate-600 last:border-0">
-                    <span className="text-slate-800">{map.mapName || 'Unknown map'}</span>
+                  <li key={map.mapName} className="flex justify-between border-b border-line px-4 py-2 text-sm text-body last:border-0">
+                    <span className="text-ink">{formatMapName(map.mapName) || 'Unknown map'}</span>
                     <span>{formatRecord(map)}</span>
                   </li>
                 ))}
