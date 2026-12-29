@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/wbach/cs-analyser/apps/api/internal/demofilter"
 	"github.com/wbach/cs-analyser/apps/api/internal/testdb"
 )
 
@@ -36,7 +37,7 @@ func TestLoad(t *testing.T) {
 	if _, err := pool.Exec(ctx, seed); err != nil {
 		t.Fatal(err)
 	}
-	filter := Filter{TeamID: 1, MapName: "de_nuke", Types: []string{"official"}}
+	filter := Filter{TeamID: 1, MapName: "de_nuke", Filter: demofilter.Filter{Types: []string{"official"}}}
 
 	data, err := Load(ctx, pool, filter)
 	if err != nil {

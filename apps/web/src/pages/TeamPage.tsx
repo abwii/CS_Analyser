@@ -9,6 +9,7 @@ import { RadarChart } from '../components/RadarChart'
 import { TeamworkPanel } from '../components/TeamworkPanel'
 import { TeamMembersPanel } from '../components/TeamMembersPanel'
 import { withAuth } from '../hoc/withAuth'
+import { useMatchFilter } from '../lib/matchFilter'
 import { formatMapName } from '../lib/rounds'
 import type { Team, TeamDashboard, TeamPlayerLine, TeamRecord } from '../types'
 
@@ -45,7 +46,7 @@ function TeamPage() {
   const { teamId } = useParams<{ teamId: string }>()
   const [dashboard, setDashboard] = useState<TeamDashboard | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [types, setTypes] = useState('')
+  const { types, setTypes, query, filtered } = useMatchFilter()
   const [team, setTeam] = useState<Team | null>(null)
   const [playerAId, setPlayerAId] = useState('')
   const [playerBId, setPlayerBId] = useState('')
@@ -55,7 +56,7 @@ function TeamPage() {
       return
     }
     let cancelled = false
-    fetchTeamDashboard(teamId, types)
+    fetchTeamDashboard(teamId, query)
       .then((data) => {
         if (!cancelled) {
           setDashboard(data)
@@ -72,7 +73,7 @@ function TeamPage() {
     return () => {
       cancelled = true
     }
-  }, [teamId, types])
+  }, [teamId, query])
 
   useEffect(() => {
     let cancelled = false
@@ -115,14 +116,14 @@ function TeamPage() {
 
         {!dashboard.averages && (
           <p className="card p-4 text-sm text-muted">
-            {types ? 'No demo of this type is linked to this team.' : 'No demo is linked to this team yet.'} Demos with at least 3 roster members are linked automatically, others can be tagged
+            {filtered ? 'No match fits what you chose above.' : 'No demo is linked to this team yet.'} Demos with at least 3 roster members are linked automatically, others can be tagged
             from the <Link to="/demos" className="underline">demos page</Link>.
           </p>
         )}
 
         {dashboard.averages && (
           <>
-            <TeamworkPanel teamId={dashboard.id} types={types} />
+            <TeamworkPanel teamId={dashboard.id} query={query} />
 
             <MetricsDashboard metrics={dashboard.averages} />
 

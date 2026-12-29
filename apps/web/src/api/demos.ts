@@ -30,8 +30,8 @@ export function updateDemoDetails(demoId: string, input: DemoDetailsInput): Prom
   return apiSend<void>(`/demos/${demoId}`, 'PUT', input)
 }
 
-export function uploadDemo(file: File, playedAt: Date, matchType: MatchType, teamId: string): Promise<UploadResult> {
-  return apiUpload<UploadResult>('/upload', file, { playedAt: playedAt.toISOString(), matchType, teamId })
+export function uploadDemo(file: File, playedAt: Date, matchType: MatchType, teamId: string, seasonId: string): Promise<UploadResult> {
+  return apiUpload<UploadResult>('/upload', file, { playedAt: playedAt.toISOString(), matchType, teamId, seasonId })
 }
 
 export function fetchDemoUploads(): Promise<DemoUpload[]> {

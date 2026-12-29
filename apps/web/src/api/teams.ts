@@ -25,20 +25,21 @@ export function fetchTeams(): Promise<Team[]> {
   return apiGet<Team[]>('/teams')
 }
 
-export function fetchTeamDashboard(id: string, types: string): Promise<TeamDashboard> {
-  return apiGet<TeamDashboard>(`/teams/${id}/dashboard?types=${types}`)
+// `matches` is what matchQuery returns: which matches to keep.
+export function fetchTeamDashboard(id: string, matches: string): Promise<TeamDashboard> {
+  return apiGet<TeamDashboard>(`/teams/${id}/dashboard?${matches}`)
 }
 
-export function fetchTeamScouting(id: string, types: string): Promise<TeamScouting> {
-  return apiGet<TeamScouting>(`/teams/${id}/scouting?types=${types}`)
+export function fetchTeamScouting(id: string, matches: string): Promise<TeamScouting> {
+  return apiGet<TeamScouting>(`/teams/${id}/scouting?${matches}`)
 }
 
-export function fetchTeamDossier(id: string, mapName: string, types: string): Promise<TeamDossier> {
-  return apiGet<TeamDossier>(`/teams/${id}/dossier?map=${encodeURIComponent(mapName)}&types=${types}`)
+export function fetchTeamDossier(id: string, mapName: string, matches: string): Promise<TeamDossier> {
+  return apiGet<TeamDossier>(`/teams/${id}/dossier?map=${encodeURIComponent(mapName)}&${matches}`)
 }
 
-export function fetchTeamwork(id: string, types: string): Promise<Teamwork> {
-  return apiGet<Teamwork>(`/teams/${id}/teamwork?types=${types}`)
+export function fetchTeamwork(id: string, matches: string): Promise<Teamwork> {
+  return apiGet<Teamwork>(`/teams/${id}/teamwork?${matches}`)
 }
 
 export function createTeam(input: TeamInput): Promise<Team> {
@@ -75,8 +76,8 @@ export function joinTeam(token: string): Promise<JoinedTeam> {
 }
 
 /** Curves and goals of a team, or of one of its players. */
-export function fetchProgress(id: string, playerId: string): Promise<Progress> {
-  return apiGet<Progress>(`/teams/${id}/progress${playerId ? `?player=${playerId}` : ''}`)
+export function fetchProgress(id: string, playerId: string, matches: string): Promise<Progress> {
+  return apiGet<Progress>(`/teams/${id}/progress?${playerId ? `player=${playerId}&` : ''}${matches}`)
 }
 
 export function createGoal(id: string, goal: GoalInput & { playerId: string }): Promise<{ id: string }> {

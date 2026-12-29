@@ -8,6 +8,7 @@ import { GoalsPanel } from '../components/GoalsPanel'
 import { HabitVerdictList } from '../components/HabitVerdictList'
 import { ProgressChart, ProgressLegend } from '../components/ProgressChart'
 import { withAuth } from '../hoc/withAuth'
+import { matchQuery, useTeamPage } from '../lib/matchFilter'
 import { describeTrend, sortStatistics, statisticLabel } from '../lib/progress'
 import { HABIT_HELP } from '../lib/statHelp'
 import { MEASURES } from '../lib/teamwork'
@@ -110,6 +111,8 @@ function TrainingPage() {
   const [session, setSession] = useState<SessionBlock[] | null>(null)
   const [subject, setSubject] = useState<{ playerId: string; progress: Progress; habits: PlayerHabits | null } | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const { season } = useTeamPage()
+  const query = matchQuery('', season)
 
   const fail = (err: unknown) => setError(err instanceof Error ? err.message : 'failed to load the training')
 
@@ -134,8 +137,8 @@ function TrainingPage() {
   }, [teamId])
 
   const load = useCallback(
-    async () => ({ playerId, progress: await fetchProgress(teamId, playerId), habits: playerId ? await fetchPlayerHabits(playerId) : null }),
-    [teamId, playerId],
+    async () => ({ playerId, progress: await fetchProgress(teamId, playerId, query), habits: playerId ? await fetchPlayerHabits(playerId) : null }),
+    [teamId, playerId, query],
   )
 
   useEffect(() => {
@@ -218,7 +221,7 @@ function TrainingPage() {
               <header className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
                 <div>
                   <h2 className="text-sm font-semibold text-ink">Match after match</h2>
-                  <p className="text-xs text-muted">Last 20 matches. A change is only called better or worse when luck would rarely explain it.</p>
+                  <p className="text-xs text-muted">Last 20 matches{season && ' of the season'}. A change is only called better or worse when luck would rarely explain it.</p>
                 </div>
                 <ProgressLegend />
               </header>

@@ -102,7 +102,7 @@ func TestLoadHabits(t *testing.T) {
 			CASE WHEN seconds = 20 THEN 'BombsiteA' ELSE 'Area' || round END
 		FROM generate_series(1, 10) round, generate_series(0, 40, 2) seconds`)
 
-	result, err := Load(ctx, pool, 7, nil)
+	result, err := Load(ctx, pool, 7, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

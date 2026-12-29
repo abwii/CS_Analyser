@@ -11,8 +11,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/wbach/cs-analyser/apps/api/internal/access"
+	"github.com/wbach/cs-analyser/apps/api/internal/demofilter"
 	"github.com/wbach/cs-analyser/apps/api/internal/matchdata"
-	"github.com/wbach/cs-analyser/apps/api/internal/matchtype"
 	"github.com/wbach/cs-analyser/apps/api/internal/strats"
 )
 
@@ -27,10 +27,15 @@ func NewHandler(pool *pgxpool.Pool) http.HandlerFunc {
 			http.Error(w, "invalid team id", http.StatusBadRequest)
 			return
 		}
-		types, err := matchtype.ParseFilter(r.URL.Query().Get("types"))
+		filter, err := demofilter.Parse(r.URL.Query())
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
+		}
+
+		// A whole season is worth reading at once.
+		if filter.Latest == 0 && filter.SeasonID == nil {
+			filter.Latest = latestMatches
 		}
 
 		ctx := r.Context()
@@ -43,7 +48,7 @@ func NewHandler(pool *pgxpool.Pool) http.HandlerFunc {
 		var data matchdata.Dataset
 		if err == nil {
 			data, err = matchdata.Load(ctx, pool, matchdata.Filter{
-				TeamID: teamID, Types: types, Viewer: access.FromContext(ctx).DemoFilter(), Latest: latestMatches,
+				TeamID: teamID, Filter: filter, Viewer: access.FromContext(ctx).DemoFilter(),
 			})
 		}
 		var played []string

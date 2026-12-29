@@ -105,7 +105,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			part.Close()
 			return
 		}
-		upload := Upload{FileName: part.FileName(), PlayedAt: fields.playedAt, MatchType: fields.matchType, TeamID: teamID}
+		upload := Upload{FileName: part.FileName(), PlayedAt: fields.playedAt, MatchType: fields.matchType, TeamID: teamID, SeasonID: fields.seasonID}
 		upload.Key, err = GenerateKey(part.FileName())
 		if err != nil {
 			part.Close()
@@ -177,6 +177,7 @@ type uploadFields struct {
 	playedAt  time.Time
 	matchType string
 	teamID    string
+	seasonID  string
 }
 
 func (f *uploadFields) read(part *multipart.Part) error {
@@ -188,6 +189,8 @@ func (f *uploadFields) read(part *multipart.Part) error {
 	switch part.FormName() {
 	case "teamId":
 		f.teamID = value
+	case "seasonId":
+		f.seasonID = value
 	case "matchType":
 		if !matchtype.Valid(value) {
 			return matchtype.ErrInvalid

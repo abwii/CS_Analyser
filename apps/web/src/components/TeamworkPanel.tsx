@@ -77,14 +77,14 @@ function Card({ title, note, children }: { title: string; note: string; children
 }
 
 /** Whether the team plays well together, with the rounds that show it. */
-export function TeamworkPanel({ teamId, types }: { teamId: string; types: string }) {
+export function TeamworkPanel({ teamId, query }: { teamId: string; query: string }) {
   const [report, setReport] = useState<Teamwork | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [shown, setShown] = useState<{ title: string; rounds: number[] } | null>(null)
 
   useEffect(() => {
     let cancelled = false
-    fetchTeamwork(teamId, types).then(
+    fetchTeamwork(teamId, query).then(
       (data) => {
         if (!cancelled) {
           setReport(data)
@@ -96,7 +96,7 @@ export function TeamworkPanel({ teamId, types }: { teamId: string; types: string
     return () => {
       cancelled = true
     }
-  }, [teamId, types])
+  }, [teamId, query])
 
   if (error) {
     return <p className="text-sm text-bad">{error}</p>

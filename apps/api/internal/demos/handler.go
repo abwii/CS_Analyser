@@ -45,7 +45,15 @@ type Demo struct {
 	CT          DemoSide  `json:"ct"`
 	// SharedWith holds the ids of the viewer's teams that can see the demo.
 	SharedWith []string `json:"sharedWith"`
-	CanManage  bool     `json:"canManage"`
+	// Seasons holds those of the viewer's teams the demo is filed in.
+	Seasons   []DemoSeason `json:"seasons"`
+	CanManage bool         `json:"canManage"`
+}
+
+type DemoSeason struct {
+	ID     string `json:"id"`
+	TeamID string `json:"teamId"`
+	Name   string `json:"name"`
 }
 
 type PaginatedDemos struct {
@@ -144,7 +152,7 @@ func loadDemos(ctx context.Context, pool *pgxpool.Pool, viewer access.Viewer, pa
 		demo.T = DemoSide{Players: playerNames(players, teamNumberT), Teams: []DemoTeam{}}
 		demo.CT = DemoSide{Players: playerNames(players, teamNumberCT), Teams: []DemoTeam{}}
 		demo.ID = strconv.FormatInt(id, 10)
-		demo.SharedWith = []string{}
+		demo.SharedWith, demo.Seasons = []string{}, []DemoSeason{}
 		demo.CanManage = viewer.Admin
 		list = append(list, demo)
 	}
@@ -244,5 +252,30 @@ func attachTeams(ctx context.Context, pool *pgxpool.Pool, viewer access.Viewer, 
 		demo.SharedWith = append(demo.SharedWith, teamID)
 		demo.CanManage = demo.CanManage || manages
 	}
-	return shares.Err()
+	if err := shares.Err(); err != nil {
+		return err
+	}
+
+	seasons, err := pool.Query(
+		ctx,
+		`SELECT ds.demo_id, s.id::text, s.team_id::text, trim(s.competition || ' ' || s.name)
+		FROM demo_seasons ds
+		JOIN seasons s ON s.id = ds.season_id
+		LEFT JOIN team_members own ON own.team_id = s.team_id AND own.steamid = $3
+		WHERE ds.demo_id = ANY($1) AND ($2 OR own.role IS NOT NULL)
+		ORDER BY s.starts_on DESC, s.id`,
+		ids, viewer.Admin, viewer.SteamID,
+	)
+	if err != nil {
+		return err
+	}
+	var (
+		demoID int64
+		season DemoSeason
+	)
+	_, err = pgx.ForEachRow(seasons, []any{&demoID, &season.ID, &season.TeamID, &season.Name}, func() error {
+		byID[demoID].Seasons = append(byID[demoID].Seasons, season)
+		return nil
+	})
+	return err
 }

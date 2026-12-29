@@ -19,6 +19,7 @@ export function teamTabs(team: Pick<Team, 'id' | 'ownerTeamId'>, pathname: strin
         { label: 'Our game', page: '' },
         { label: 'Strat book', page: 'strats' },
         { label: 'Training', page: 'training' },
+        { label: 'Seasons', page: 'seasons' },
         { label: 'What opponents see', page: 'scouting' },
       ]
   // A dossier and the openings are details of the scouting page.

@@ -14,9 +14,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/wbach/cs-analyser/apps/api/internal/access"
+	"github.com/wbach/cs-analyser/apps/api/internal/demofilter"
 	"github.com/wbach/cs-analyser/apps/api/internal/dossier"
 	"github.com/wbach/cs-analyser/apps/api/internal/matchdata"
-	"github.com/wbach/cs-analyser/apps/api/internal/matchtype"
 	"github.com/wbach/cs-analyser/apps/api/internal/opening"
 	"github.com/wbach/cs-analyser/apps/api/internal/signature"
 )
@@ -73,7 +73,7 @@ func NewExplorerHandler(pool *pgxpool.Pool) http.HandlerFunc {
 			http.Error(w, "map is required", http.StatusBadRequest)
 			return
 		}
-		matchTypes, err := matchtype.ParseFilter(r.URL.Query().Get("types"))
+		filter, err := demofilter.Parse(r.URL.Query())
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
@@ -92,7 +92,7 @@ func NewExplorerHandler(pool *pgxpool.Pool) http.HandlerFunc {
 		)
 		if err == nil {
 			data, err = matchdata.Load(ctx, pool, matchdata.Filter{
-				TeamID: teamID, MapName: mapName, Types: matchTypes, Viewer: access.FromContext(ctx).DemoFilter(),
+				TeamID: teamID, MapName: mapName, Filter: filter, Viewer: access.FromContext(ctx).DemoFilter(),
 			})
 		}
 		if err == nil {

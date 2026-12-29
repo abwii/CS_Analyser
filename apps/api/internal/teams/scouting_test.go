@@ -6,6 +6,7 @@ import (
 	"math"
 	"testing"
 
+	"github.com/wbach/cs-analyser/apps/api/internal/demofilter"
 	"github.com/wbach/cs-analyser/apps/api/internal/testdb"
 )
 
@@ -61,7 +62,7 @@ func TestLoadScouting(t *testing.T) {
 		insertDemo(t, pool, "de_nuke", 13, 7, 80, []int64{1, 2, 3}, []int64{6, 7, 8})
 	}
 
-	scouting, err := loadScouting(context.Background(), pool, fixedMaps, team, demoFilter{types: allTypes})
+	scouting, err := loadScouting(context.Background(), pool, fixedMaps, team, demoFilter{Filter: demofilter.Filter{Types: allTypes}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,7 +73,7 @@ func TestLoadScouting(t *testing.T) {
 		t.Fatalf("expected de_nuke to be preferred, got %+v", top)
 	}
 
-	if _, err := loadScouting(context.Background(), pool, fixedMaps, team+1, demoFilter{types: allTypes}); !errors.Is(err, errTeamNotFound) {
+	if _, err := loadScouting(context.Background(), pool, fixedMaps, team+1, demoFilter{Filter: demofilter.Filter{Types: allTypes}}); !errors.Is(err, errTeamNotFound) {
 		t.Fatalf("expected errTeamNotFound, got %v", err)
 	}
 }

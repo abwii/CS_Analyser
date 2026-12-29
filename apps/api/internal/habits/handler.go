@@ -65,7 +65,7 @@ func NewHandler(pool *pgxpool.Pool, redisClient *redis.Client) http.HandlerFunc 
 			log.Printf("failed to read player habits cache: %v", err)
 		}
 		if !hit {
-			result, err = Load(ctx, pool, steamID, filter)
+			result, err = Load(ctx, pool, steamID, filter, nil)
 			if err != nil {
 				log.Printf("failed to load player habits: %v", err)
 				http.Error(w, "failed to load player habits", http.StatusInternalServerError)
@@ -84,8 +84,8 @@ func NewHandler(pool *pgxpool.Pool, redisClient *redis.Client) http.HandlerFunc 
 }
 
 // Load reads the habits of a player over their latest matches, among the demos
-// the viewer can see.
-func Load(ctx context.Context, pool *pgxpool.Pool, steamID int64, filter *int64) (Habits, error) {
+// the viewer can see. A season keeps its matches only.
+func Load(ctx context.Context, pool *pgxpool.Pool, steamID int64, filter, seasonID *int64) (Habits, error) {
 	rows, err := pool.Query(
 		ctx,
 		`WITH recent AS (
@@ -93,6 +93,7 @@ func Load(ctx context.Context, pool *pgxpool.Pool, steamID int64, filter *int64)
 			FROM player_stats ps
 			JOIN demos d ON d.id = ps.demo_id
 			WHERE ps.steamid = $1 AND can_see_demo(d.id, $4)
+				AND ($5::bigint IS NULL OR d.id IN (SELECT demo_id FROM demo_seasons WHERE season_id = $5))
 			ORDER BY d.played_at DESC, d.id DESC
 			LIMIT $2
 		), areas AS (
@@ -114,13 +115,13 @@ func Load(ctx context.Context, pool *pgxpool.Pool, steamID int64, filter *int64)
 		FROM recent r
 		LEFT JOIN setups s ON s.demo_id = r.demo_id
 		ORDER BY r.played_at DESC, r.demo_id DESC`,
-		steamID, maxMatches, setupSeconds, filter,
+		steamID, maxMatches, setupSeconds, filter, seasonID,
 	)
 	if err != nil {
 		return Habits{}, err
 	}
 	defer rows.Close()
-	data, err := matchdata.LoadPlayer(ctx, pool, steamID, maxMatches, filter)
+	data, err := matchdata.LoadPlayer(ctx, pool, steamID, maxMatches, filter, seasonID)
 	if err != nil {
 		return Habits{}, err
 	}

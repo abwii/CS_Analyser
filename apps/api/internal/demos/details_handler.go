@@ -1,6 +1,7 @@
 package demos
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"log"
@@ -21,6 +22,9 @@ type demoDetailsInput struct {
 	// SharedWith replaces the teams that can see the demo. Administrators only,
 	// left alone when missing.
 	SharedWith *[]string `json:"sharedWith"`
+	// SeasonIDs replaces the seasons of the demo, for the teams the viewer
+	// manages. Left alone when missing.
+	SeasonIDs *[]string `json:"seasonIds"`
 }
 
 // NewUpdateDetailsHandler corrects what the demo file does not say.
@@ -58,6 +62,11 @@ func NewUpdateDetailsHandler(pool *pgxpool.Pool) http.HandlerFunc {
 			if tag.RowsAffected() == 0 {
 				return errDemoNotFound
 			}
+			if input.SeasonIDs != nil {
+				if err := fileInSeasons(r.Context(), tx, access.FromContext(r.Context()), demoID, *input.SeasonIDs); err != nil {
+					return err
+				}
+			}
 			if input.SharedWith == nil {
 				return nil
 			}
@@ -84,4 +93,20 @@ func NewUpdateDetailsHandler(pool *pgxpool.Pool) http.HandlerFunc {
 		}
 		w.WriteHeader(http.StatusNoContent)
 	}
+}
+
+func fileInSeasons(ctx context.Context, tx pgx.Tx, viewer access.Viewer, demoID int64, seasonIDs []string) error {
+	const managed = `SELECT s.id FROM seasons s
+		WHERE $2 OR EXISTS (SELECT 1 FROM team_members m WHERE m.team_id = s.team_id AND m.steamid = $3 AND m.role IN ('captain', 'coach'))`
+	if _, err := tx.Exec(
+		ctx, "DELETE FROM demo_seasons WHERE demo_id = $1 AND season_id IN ("+managed+") AND season_id::text <> ALL($4)",
+		demoID, viewer.Admin, viewer.SteamID, seasonIDs,
+	); err != nil {
+		return err
+	}
+	_, err := tx.Exec(
+		ctx, "INSERT INTO demo_seasons (demo_id, season_id) SELECT $1::bigint, id FROM ("+managed+") own WHERE id::text = ANY($4) ON CONFLICT DO NOTHING",
+		demoID, viewer.Admin, viewer.SteamID, seasonIDs,
+	)
+	return err
 }

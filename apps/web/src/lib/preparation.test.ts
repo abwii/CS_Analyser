@@ -16,6 +16,7 @@ function match(changes: Partial<MatchPreparation> = {}): MatchPreparation {
     vetoOrder: 'esl',
     startsVeto: true,
     maps: [],
+    seasonId: '',
     role: 'captain',
     opponentRoster: 0,
     opponentMatches: 0,

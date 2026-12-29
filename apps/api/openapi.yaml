@@ -40,6 +40,7 @@ tags:
     description: Admin-only management of users and maps
   - name: teams
     description: Team spaces, their members and the opponents they follow
+  - name: seasons
   - name: matches
     description: Preparation and debrief of the matches of a team
 
@@ -97,6 +98,9 @@ paths:
                 matchType:
                   allOf: [{ $ref: "#/components/schemas/MatchType" }]
                   description: Must come before the file. Official by default.
+                seasonId:
+                  type: string
+                  description: Season of the team to file the demo in. Must come before the file.
                 file:
                   type: string
                   format: binary
@@ -446,10 +450,13 @@ paths:
     get:
       tags: [teams]
       operationId: getTeamwork
-      summary: How a team plays together over its last 20 matches
+      summary: How a team plays together over its last 20 matches, or over a season
       parameters:
         - $ref: "#/components/parameters/NumericId"
         - $ref: "#/components/parameters/MatchTypes"
+        - $ref: "#/components/parameters/Season"
+        - $ref: "#/components/parameters/Days"
+        - $ref: "#/components/parameters/Latest"
       responses:
         "200":
           description: Measures with their rounds, three strengths and three weaknesses, results by map and by strat.
@@ -474,6 +481,10 @@ paths:
           in: query
           description: SteamID of a player of the team. The whole team when absent.
           schema: { type: string }
+        - $ref: "#/components/parameters/MatchTypes"
+        - $ref: "#/components/parameters/Season"
+        - $ref: "#/components/parameters/Days"
+        - $ref: "#/components/parameters/Latest"
       responses:
         "200":
           description: Curves over the last 20 matches, officials and practice compared apart, and the goals.
@@ -565,6 +576,9 @@ paths:
           required: true
           schema: { type: string, example: de_dust2 }
         - $ref: "#/components/parameters/MatchTypes"
+        - $ref: "#/components/parameters/Season"
+        - $ref: "#/components/parameters/Days"
+        - $ref: "#/components/parameters/Latest"
       responses:
         "200":
           description: Every round with its opening, and the rounds that look alike.
@@ -1954,6 +1968,9 @@ paths:
       parameters:
         - $ref: "#/components/parameters/NumericId"
         - $ref: "#/components/parameters/MatchTypes"
+        - $ref: "#/components/parameters/Season"
+        - $ref: "#/components/parameters/Days"
+        - $ref: "#/components/parameters/Latest"
       responses:
         "200":
           description: Team dashboard.
@@ -1980,6 +1997,9 @@ paths:
       parameters:
         - $ref: "#/components/parameters/NumericId"
         - $ref: "#/components/parameters/MatchTypes"
+        - $ref: "#/components/parameters/Season"
+        - $ref: "#/components/parameters/Days"
+        - $ref: "#/components/parameters/Latest"
       responses:
         "200":
           description: Team scouting.
@@ -2011,6 +2031,9 @@ paths:
           required: true
           schema: { type: string, example: de_dust2 }
         - $ref: "#/components/parameters/MatchTypes"
+        - $ref: "#/components/parameters/Season"
+        - $ref: "#/components/parameters/Days"
+        - $ref: "#/components/parameters/Latest"
       responses:
         "200":
           description: Dossier, empty when the team never played the map.
@@ -2022,6 +2045,110 @@ paths:
           description: Invalid team id, or no map.
         "401":
           description: Missing or invalid bearer token.
+        "404":
+          description: Team not found.
+
+  /teams/{id}/seasons:
+    parameters:
+      - $ref: "#/components/parameters/NumericId"
+    get:
+      tags: [seasons]
+      operationId: listSeasons
+      summary: Seasons of a team
+      description: An opponent has those of the team that follows it.
+      responses:
+        "200":
+          description: Latest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Season" }
+        "401":
+          description: Missing or invalid bearer token.
+        "404":
+          description: Team not found.
+    post:
+      tags: [seasons]
+      operationId: createSeason
+      summary: Add a season
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SeasonInput" }
+      responses:
+        "201":
+          description: Season created.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: string }
+        "400":
+          description: No competition, or dates that make no sense.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Only captains and coaches can do this.
+        "404":
+          description: Team or season not found.
+        "409":
+          description: The team already has this season.
+
+  /teams/{id}/seasons/{seasonId}:
+    parameters:
+      - $ref: "#/components/parameters/NumericId"
+      - $ref: "#/components/parameters/SeasonId"
+    get:
+      tags: [seasons]
+      operationId: getSeason
+      summary: A season and the results of the team
+      responses:
+        "200":
+          description: Season with its matches.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SeasonReport" }
+        "401":
+          description: Missing or invalid bearer token.
+        "404":
+          description: Team or season not found.
+    put:
+      tags: [seasons]
+      operationId: updateSeason
+      summary: Change a season
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SeasonInput" }
+      responses:
+        "204":
+          description: Season changed.
+        "400":
+          description: No competition, or dates that make no sense.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Only captains and coaches can do this.
+        "404":
+          description: Team or season not found.
+        "409":
+          description: The team already has this season.
+    delete:
+      tags: [seasons]
+      operationId: deleteSeason
+      summary: Drop a season
+      description: Its matches stay, outside of any season.
+      responses:
+        "204":
+          description: Season deleted, or already gone.
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Only captains and coaches can do this.
         "404":
           description: Team not found.
 
@@ -2174,6 +2301,12 @@ paths:
                   type: array
                   items: { type: string }
                   description: Teams that can see the demo, replacing the current ones. Administrators only.
+                seasonIds:
+                  type: array
+                  items: { type: string }
+                  description: >
+                    Seasons of the demo, replacing the current ones of the teams the viewer manages.
+                    Left alone when absent.
               required: [playedAt, matchType]
       responses:
         "204":
@@ -2319,6 +2452,26 @@ components:
         items: { $ref: "#/components/schemas/MatchType" }
       style: form
       explode: false
+    Season:
+      name: season
+      in: query
+      description: Only the matches of this season.
+      schema: { type: integer }
+    Days:
+      name: days
+      in: query
+      description: Only the matches of the last days.
+      schema: { type: integer, minimum: 1, maximum: 3650 }
+    Latest:
+      name: latest
+      in: query
+      description: Only the last matches that fit the other filters.
+      schema: { type: integer, minimum: 1, maximum: 200 }
+    SeasonId:
+      name: seasonId
+      in: path
+      required: true
+      schema: { type: integer }
     PageSize:
       name: pageSize
       in: query
@@ -2356,6 +2509,15 @@ components:
           type: array
           items: { type: string }
           description: Ids of the viewer's teams that can see the demo.
+        seasons:
+          type: array
+          description: Those of the viewer's teams the demo is filed in.
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              teamId: { type: string }
+              name: { type: string }
         canManage: { type: boolean }
         t: { $ref: "#/components/schemas/DemoSide" }
         ct: { $ref: "#/components/schemas/DemoSide" }
@@ -3384,6 +3546,47 @@ components:
         Who bans when in a best of one: one ban each in turn, 1-2-2-1 or 2-3-1.
         The last two need a pool of 7 maps. A best of three always alternates.
 
+    SeasonInput:
+      type: object
+      properties:
+        competition: { type: string, maxLength: 60 }
+        name: { type: string, maxLength: 60, description: Tells one season of a competition from another. }
+        startsOn: { type: string, format: date }
+        endsOn: { type: string, format: date }
+        fill:
+          type: boolean
+          description: Also file the officials the team played on these dates that are in no season.
+      required: [competition, startsOn, endsOn]
+
+    Season:
+      type: object
+      properties:
+        id: { type: string }
+        teamId: { type: string, description: "The team itself, never an opponent it follows." }
+        competition: { type: string }
+        name: { type: string }
+        startsOn: { type: string, format: date }
+        endsOn: { type: string, format: date }
+        matches: { type: integer, description: "Demos of the season, whoever played them." }
+
+    SeasonReport:
+      allOf:
+        - $ref: "#/components/schemas/Season"
+        - type: object
+          properties:
+            results:
+              type: array
+              description: Matches of the team, latest first.
+              items:
+                type: object
+                properties:
+                  demoId: { type: string }
+                  mapName: { type: string }
+                  playedAt: { type: string, format: date-time }
+                  ownScore: { type: integer }
+                  opponentScore: { type: integer }
+                  opponent: { type: string, description: Empty when nobody tagged it. }
+
     PlannedMatchInput:
       type: object
       properties:
@@ -3396,6 +3599,7 @@ components:
           type: array
           items: { type: string }
           description: Maps to play, in order. Empty until they are known.
+        seasonId: { type: string, description: Season of the team. Empty for none. }
       required: [opponentId, scheduledAt, format, vetoOrder]
 
     PlannedMatch:

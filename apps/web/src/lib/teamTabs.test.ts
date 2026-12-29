@@ -14,7 +14,9 @@ describe('teamTabs', () => {
     expect(active('1', '/teams/7/openings/de_nuke')[0].label).toBe('What to expect')
   })
 
-  it('has no training for an opponent', () => {
-    expect(teamTabs({ id: '7', ownerTeamId: '1' }, '/teams/7').map((tab) => tab.label)).not.toContain('Training')
+  it('has neither training nor seasons for an opponent', () => {
+    const labels = (ownerTeamId: string | null) => teamTabs({ id: '7', ownerTeamId }, '/teams/7').map((tab) => tab.label)
+    expect(labels(null)).toEqual(expect.arrayContaining(['Training', 'Seasons']))
+    expect(labels('1').filter((label) => label === 'Training' || label === 'Seasons')).toEqual([])
   })
 })

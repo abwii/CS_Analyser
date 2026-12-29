@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/wbach/cs-analyser/apps/api/internal/access"
-	"github.com/wbach/cs-analyser/apps/api/internal/matchtype"
+	"github.com/wbach/cs-analyser/apps/api/internal/demofilter"
 )
 
 // ActiveMapsFunc returns the names of the maps currently in the pool.
@@ -58,13 +58,13 @@ func NewScoutingHandler(pool *pgxpool.Pool, activeMaps ActiveMapsFunc) http.Hand
 			return
 		}
 
-		types, err := matchtype.ParseFilter(r.URL.Query().Get("types"))
+		filter, err := demofilter.Parse(r.URL.Query())
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
 
-		scouting, err := loadScouting(r.Context(), pool, activeMaps, teamID, demoFilter{types, access.FromContext(r.Context()).DemoFilter()})
+		scouting, err := loadScouting(r.Context(), pool, activeMaps, teamID, demoFilter{filter, access.FromContext(r.Context()).DemoFilter()})
 		if errors.Is(err, errTeamNotFound) {
 			http.Error(w, "team not found", http.StatusNotFound)
 			return

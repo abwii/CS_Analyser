@@ -7,6 +7,7 @@ import { HabitVerdictList } from '../components/HabitVerdictList'
 import { MapPhoto } from '../components/MapPhoto'
 import { MatchTypeFilter } from '../components/MatchTypeFilter'
 import { withAuth } from '../hoc/withAuth'
+import { useMatchFilter } from '../lib/matchFilter'
 import { formatMapName } from '../lib/rounds'
 import type { PlayerHabits, MapScouting, Team, TeamScouting } from '../types'
 
@@ -36,7 +37,7 @@ function formatWins(map: MapScouting | undefined): string {
 function TeamScoutingPage() {
   const { teamId } = useParams<{ teamId: string }>()
   const [scouting, setScouting] = useState<TeamScouting | null>(null)
-  const [types, setTypes] = useState('')
+  const { types, setTypes, query } = useMatchFilter()
   const [habits, setHabits] = useState<Record<string, PlayerHabits>>({})
   const [teams, setTeams] = useState<Team[]>([])
   const [ownTeamId, setOwnTeamId] = useState('')
@@ -64,7 +65,7 @@ function TeamScoutingPage() {
       })
       .catch(fail)
 
-    fetchTeamScouting(teamId, types)
+    fetchTeamScouting(teamId, query)
       .then(async (data) => {
         if (cancelled) {
           return
@@ -82,7 +83,7 @@ function TeamScoutingPage() {
     return () => {
       cancelled = true
     }
-  }, [teamId, types])
+  }, [teamId, query])
 
   useEffect(() => {
     setOwnScouting(null)
@@ -90,7 +91,7 @@ function TeamScoutingPage() {
       return
     }
     let cancelled = false
-    fetchTeamScouting(ownTeamId, types)
+    fetchTeamScouting(ownTeamId, query)
       .then((data) => {
         if (!cancelled) {
           setOwnScouting(data)
@@ -104,7 +105,7 @@ function TeamScoutingPage() {
     return () => {
       cancelled = true
     }
-  }, [ownTeamId, types])
+  }, [ownTeamId, query])
 
   if (error) {
     return <PageError message={error} />

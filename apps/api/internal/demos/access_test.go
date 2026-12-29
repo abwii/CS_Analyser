@@ -106,3 +106,45 @@ func TestADemoSentForAnOpponentGoesToTheTeamThatFollowsIt(t *testing.T) {
 		t.Fatalf("expected team 1, got %d (%v)", teamID, err)
 	}
 }
+
+func TestDemosGoInTheSeasonsOfTheirTeams(t *testing.T) {
+	pool := testdb.New(t)
+	ctx := context.Background()
+	demo := insertDemo(t, pool, "k")
+	us, them := insertTeam(t, pool, "Us", 1), insertTeam(t, pool, "Them", 2)
+	if _, err := pool.Exec(ctx, "UPDATE team_members SET role = 'captain'"); err != nil {
+		t.Fatal(err)
+	}
+	for id, team := range map[int]string{7: us, 8: them} {
+		if _, err := pool.Exec(ctx, "INSERT INTO seasons (id, team_id, competition, starts_on, ends_on) VALUES ($1, $2::text::bigint, 'League', '2026-01-01', '2026-01-31')", id, team); err != nil {
+			t.Fatal(err)
+		}
+	}
+	file := func(viewer access.Viewer, seasons string) string {
+		req := httptest.NewRequest(http.MethodPut, "/", strings.NewReader(`{"playedAt":"2026-01-01T00:00:00Z","matchType":"official"`+seasons+`}`))
+		req.SetPathValue("id", demo)
+		response := httptest.NewRecorder()
+		NewUpdateDetailsHandler(pool)(response, req.WithContext(access.WithViewer(ctx, viewer)))
+		if response.Code != http.StatusNoContent {
+			t.Fatalf("expected 204, got %d %s", response.Code, response.Body)
+		}
+		var filed string
+		if err := pool.QueryRow(ctx, "SELECT coalesce(string_agg(season_id::text, ',' ORDER BY season_id), '') FROM demo_seasons").Scan(&filed); err != nil {
+			t.Fatal(err)
+		}
+		return filed
+	}
+	captain, rival := access.Viewer{SteamID: 1}, access.Viewer{SteamID: 2}
+	if filed := file(captain, `,"seasonIds":["7","8"]`); filed != "7" {
+		t.Errorf("a captain only files in their own seasons, got %q", filed)
+	}
+	if filed := file(rival, `,"seasonIds":["8"]`); filed != "7,8" {
+		t.Errorf("each team keeps its own season, got %q", filed)
+	}
+	if filed := file(captain, ""); filed != "7,8" {
+		t.Errorf("a missing list must change nothing, got %q", filed)
+	}
+	if filed := file(captain, `,"seasonIds":[]`); filed != "8" {
+		t.Errorf("expected the season of the other team only, got %q", filed)
+	}
+}

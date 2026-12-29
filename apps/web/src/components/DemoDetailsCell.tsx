@@ -3,32 +3,42 @@ import { updateDemoDetails } from '../api/demos'
 import { isAdmin } from '../lib/auth'
 import { toDateTimeInput } from '../lib/matchDate'
 import { MATCH_TYPE_LABELS, MATCH_TYPES } from '../lib/matchTypes'
-import type { Demo, MatchType, Team } from '../types'
+import { seasonName } from '../lib/seasons'
+import type { Demo, MatchType, Season, Team } from '../types'
 
 interface DemoDetailsCellProps {
   demo: Demo
   /** Teams the demo can be shared with, by administrators. */
   teams: Team[]
+  /** Seasons of these teams. */
+  seasons: Season[]
   onSaved: () => void
 }
 
-export function DemoDetailsCell({ demo, teams, onSaved }: DemoDetailsCellProps) {
+export function DemoDetailsCell({ demo, teams, seasons, onSaved }: DemoDetailsCellProps) {
   const [editing, setEditing] = useState(false)
   const [playedAt, setPlayedAt] = useState('')
   const [matchType, setMatchType] = useState<MatchType>(demo.matchType)
   const [sharedWith, setSharedWith] = useState<string[]>(demo.sharedWith)
+  const [seasonIds, setSeasonIds] = useState<string[]>([])
   const [error, setError] = useState<string | null>(null)
 
   function startEdit() {
     setPlayedAt(toDateTimeInput(demo.playedAt))
     setMatchType(demo.matchType)
     setSharedWith(demo.sharedWith)
+    setSeasonIds(demo.seasons.map((season) => season.id))
     setError(null)
     setEditing(true)
   }
 
   function handleSave() {
-    updateDemoDetails(demo.id, { playedAt: new Date(playedAt).toISOString(), matchType, sharedWith: isAdmin() ? sharedWith : undefined })
+    updateDemoDetails(demo.id, {
+      playedAt: new Date(playedAt).toISOString(),
+      matchType,
+      sharedWith: isAdmin() ? sharedWith : undefined,
+      seasonIds,
+    })
       .then(() => {
         setEditing(false)
         onSaved()
@@ -42,6 +52,11 @@ export function DemoDetailsCell({ demo, teams, onSaved }: DemoDetailsCellProps) 
         <span>
           {new Date(demo.playedAt).toLocaleDateString()}
           <span className="block text-xs text-muted">{MATCH_TYPE_LABELS[demo.matchType]}</span>
+          {demo.seasons.map((season) => (
+            <span key={season.id} className="block text-xs text-muted">
+              {season.name}
+            </span>
+          ))}
           {isAdmin() && demo.sharedWith.length === 0 && <span className="block text-xs text-warn">No team sees it</span>}
         </span>
         {demo.canManage && (
@@ -74,6 +89,27 @@ export function DemoDetailsCell({ demo, teams, onSaved }: DemoDetailsCellProps) 
           </option>
         ))}
       </select>
+      {teams.map((team) => {
+        const own = seasons.filter((season) => season.teamId === team.id)
+        return (
+          own.length > 0 && (
+            <select
+              key={team.id}
+              aria-label={`Season of ${team.name}`}
+              value={own.find((season) => seasonIds.includes(season.id))?.id ?? ''}
+              onChange={(event) => setSeasonIds((ids) => [...ids.filter((id) => !own.some((season) => season.id === id)), event.target.value].filter(Boolean))}
+              className="block field"
+            >
+              <option value="">{teams.length > 1 ? `No season of ${team.name}` : 'No season'}</option>
+              {own.map((season) => (
+                <option key={season.id} value={season.id}>
+                  {seasonName(season)}
+                </option>
+              ))}
+            </select>
+          )
+        )
+      })}
       {isAdmin() && teams.length > 0 && (
         <fieldset className="max-h-40 space-y-1 overflow-y-auto text-xs text-body">
           <legend className="text-muted">Teams that see this demo</legend>
