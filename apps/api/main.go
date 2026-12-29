@@ -23,6 +23,7 @@ import (
 	"github.com/wbach/cs-analyser/apps/api/internal/config"
 	"github.com/wbach/cs-analyser/apps/api/internal/db"
 	"github.com/wbach/cs-analyser/apps/api/internal/demos"
+	"github.com/wbach/cs-analyser/apps/api/internal/duels"
 	"github.com/wbach/cs-analyser/apps/api/internal/faceit"
 	"github.com/wbach/cs-analyser/apps/api/internal/habits"
 	"github.com/wbach/cs-analyser/apps/api/internal/health"
@@ -165,6 +166,7 @@ func main() {
 	mux.Handle("POST /teams/{id}/goals", guard.ManageTeam(progress.NewCreateGoalHandler(pool)))
 	mux.Handle("DELETE /teams/{id}/goals/{goalId}", guard.ManageTeam(progress.NewDeleteGoalHandler(pool)))
 	mux.Handle("GET /teams/{id}/openings", demosRateLimiter.Middleware(guard.ReadTeam(strats.NewExplorerHandler(pool))))
+	mux.Handle("GET /teams/{id}/duels", demosRateLimiter.Middleware(guard.ReadTeam(duels.NewHandler(pool, cfg.PublicBaseURL))))
 	mux.Handle("POST /teams/{id}/strats/group", guard.ManageTeam(strats.NewGroupHandler(pool)))
 	mux.Handle("GET /teams/{id}/strats/accuracy", demosRateLimiter.Middleware(guard.ReadTeam(strats.NewAccuracyHandler(pool))))
 	mux.Handle("PUT /teams/{id}/round-strats", guard.ManageTeam(strats.NewConfirmHandler(pool)))

@@ -137,6 +137,9 @@ function OpeningsPage() {
               <Link to={`/teams/${teamId}/dossier/${mapName}`} className="underline">
                 Dossier
               </Link>{' '}
+              <Link to={`/teams/${teamId}/duels/${mapName}`} className="ml-2 underline">
+                Duels
+              </Link>{' '}
               <Link to={`/teams/${teamId}/strats?map=${mapName}`} className="ml-2 underline">
                 Strat book
               </Link>
