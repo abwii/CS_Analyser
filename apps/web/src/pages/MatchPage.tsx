@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useState } from 'react'
+import { quizPath } from '../lib/quiz'
 import type { ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { deleteMatch, fetchMatch, saveInstructions, updateMatch } from '../api/matches'
@@ -156,6 +157,9 @@ function MatchPage() {
             </Link>
             <Link to={`/teams/${match.opponentId}/grenades/${map}`} className={LINK}>
               Their grenades on {formatMapName(map)}
+            </Link>
+            <Link to={quizPath(match.opponentId, map)} className={LINK}>
+              Read their attacks on {formatMapName(map)}
             </Link>
           </Fragment>
         ))}

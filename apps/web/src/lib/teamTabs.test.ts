@@ -15,6 +15,8 @@ describe('teamTabs', () => {
     expect(active('1', '/teams/7/duels/de_nuke')[0].label).toBe('What to expect')
     expect(active('1', '/teams/7/grenades/de_nuke')[0].label).toBe('What to expect')
     expect(active(null, '/teams/7/grenades/de_nuke')[0].label).toBe('Grenades')
+    expect(active('1', '/teams/7/quiz/de_nuke')[0].label).toBe('What to expect')
+    expect(active(null, '/teams/7/quiz/de_nuke')[0].label).toBe('Training')
   })
 
   it('has neither training nor seasons for an opponent', () => {

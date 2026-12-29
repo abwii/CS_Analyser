@@ -9,6 +9,7 @@ import { LineupNotice } from '../components/LineupNotice'
 import { MapPhoto } from '../components/MapPhoto'
 import { MatchTypeFilter } from '../components/MatchTypeFilter'
 import { withAuth } from '../hoc/withAuth'
+import { quizPath } from '../lib/quiz'
 import { useMatchFilter } from '../lib/matchFilter'
 import { formatMapName } from '../lib/rounds'
 import type { PlayerHabits, MapScouting, Team, TeamScouting } from '../types'
@@ -193,6 +194,9 @@ function TeamScoutingPage() {
                         </Link>
                         <Link to={`/teams/${scouting.id}/grenades/${map.mapName}`} className="ml-3 text-xs text-muted underline">
                           Grenades
+                        </Link>
+                        <Link to={quizPath(scouting.id, map.mapName)} className="ml-3 text-xs text-muted underline">
+                          Quiz
                         </Link>
                       </>
                     ) : (

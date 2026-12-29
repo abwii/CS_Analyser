@@ -253,6 +253,26 @@ export interface PlayerHabits {
   rounds: RoundReference[]
 }
 
+/** A and B are the sites. Back is an attack that shows up on one side and ends on the other. */
+export type QuizAnswer = 'A' | 'B' | 'back'
+
+export interface QuizQuestion extends RoundReference {
+  answer: QuizAnswer
+  /** Where the attack ends. */
+  site: 'A' | 'B'
+  /** What the application says, empty when it cannot tell. */
+  guess: 'A' | 'B' | ''
+  /** When the outcome is known, in seconds. */
+  until: number
+}
+
+export interface QuizSeries {
+  stopSeconds: number
+  /** Rounds the series is drawn from. */
+  available: number
+  questions: QuizQuestion[]
+}
+
 export type WeaponGroupId = 'all' | 'rifle' | 'awp' | 'pistol' | 'smg' | 'other' | 'none'
 /** Empty when the samples are too small or luck explains the gap. */
 export type WeaponComparison = 'better' | 'worse' | ''

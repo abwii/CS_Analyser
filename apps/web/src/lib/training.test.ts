@@ -15,8 +15,9 @@ const teamwork = {
   ],
 } as unknown as Teamwork
 
-const match = { id: '4', teamId: '1', opponentName: 'Rivals', scheduledAt: '2026-12-30T20:00:00Z', maps: ['de_dust2'] } as PlannedMatch
+const match = { id: '4', teamId: '1', opponentId: '2', opponentName: 'Rivals', scheduledAt: '2026-12-30T20:00:00Z', maps: ['de_dust2'] } as PlannedMatch
 const openings = {
+  mapName: 'de_dust2',
   rounds: [{ demoId: '9', round: 7, side: 't', space: 'Catwalk', start: 'a' }],
   groups: [
     { side: 't', buy: 'full', rounds: [0, 1, 2], typical: 0, name: 'A default', stratId: '' },
@@ -42,11 +43,12 @@ describe('buildSession', () => {
     expect(blocks[0].steps[0].text).toContain('Ann: Flashes that reach')
     expect(blocks[1].why).toBe('Fails to retake A: 10% (2 of 20), usually 25%.')
     expect(blocks[2].why).toContain('to confirm with more rounds')
-    expect(blocks[3].steps[0]).toEqual({
+    expect(blocks[3].steps[0].path).toBe('/teams/2/quiz/de_dust2')
+    expect(blocks[3].steps[1]).toEqual({
       text: 'A default from Catwalk, seen 3 times. Watch the typical round and agree on an answer.',
       path: '/demos/9/replay?round=7',
     })
-    expect(blocks[3].steps[1].text).toBe('Fast A, seen 4 times. Our answer: Smoke long early')
+    expect(blocks[3].steps[2].text).toBe('Fast A, seen 4 times. Our answer: Smoke long early')
   })
 
   it('still gives something to do without a match to come', () => {
