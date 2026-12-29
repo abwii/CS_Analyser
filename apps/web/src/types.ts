@@ -21,6 +21,8 @@ export interface CompetitiveMap {
   /** Such a map needs a second radar image. */
   hasLowerLevel: boolean
   lowerImageUrl?: string
+  /** Nobody uploaded an image: this one comes from the game. */
+  imageFromGame: boolean
 }
 
 export interface Team {

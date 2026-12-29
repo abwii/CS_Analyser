@@ -5,6 +5,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -44,7 +46,8 @@ type overview struct {
 
 func altitude(z float64) *float64 { return &z }
 
-// overviews come from resource/overviews in the game files.
+// overviews come from resource/overviews in the game files. They are used until
+// the ones of the current version of the game are imported.
 var overviews = map[string]overview{
 	"de_ancient":  {x: -2953, y: 2164, scale: 5},
 	"de_anubis":   {x: -2796, y: 3328, scale: 5.22},
@@ -63,16 +66,25 @@ func HasLowerLevel(mapName string) bool {
 	return overviews[mapName].lowerBelow != nil
 }
 
-// Load returns what is known of a map. What an admin calibrated comes before
-// what the game says.
+// KnownMaps are the maps that competitions play.
+func KnownMaps() []string {
+	return slices.Sorted(maps.Keys(overviews))
+}
+
+func (o overview) bounds() *Bounds {
+	side := imageSize * o.scale
+	return &Bounds{MinX: o.x, MaxX: o.x + side, MinY: o.y - side, MaxY: o.y}
+}
+
+// Load returns what is known of a map. What an admin uploaded or calibrated
+// comes before what the game says.
 func Load(ctx context.Context, pool *pgxpool.Pool, mapName, publicBaseURL string) (Map, error) {
 	loaded := Map{Name: mapName}
 	if known, ok := overviews[mapName]; ok {
-		side := imageSize * known.scale
-		loaded.Bounds = &Bounds{MinX: known.x, MaxX: known.x + side, MinY: known.y - side, MaxY: known.y}
-		if known.lowerBelow != nil {
-			loaded.Lower = &LowerLevel{BelowZ: *known.lowerBelow}
-		}
+		loaded.place(known)
+	}
+	if err := loadGameMap(ctx, pool, &loaded, publicBaseURL); err != nil {
+		return Map{}, err
 	}
 
 	var id int64
@@ -104,7 +116,52 @@ func Load(ctx context.Context, pool *pgxpool.Pool, mapName, publicBaseURL string
 	return loaded, nil
 }
 
-// ImageURL is where the radar image of a map is served.
+func (m *Map) place(known overview) {
+	m.Bounds = known.bounds()
+	m.Lower = nil
+	if known.lowerBelow != nil {
+		m.Lower = &LowerLevel{BelowZ: *known.lowerBelow}
+	}
+}
+
+// loadGameMap adds what was imported from the current version of the game.
+func loadGameMap(ctx context.Context, pool *pgxpool.Pool, loaded *Map, publicBaseURL string) error {
+	var x, y, scale, lowerBelow *float64
+	var version, lowerVersion *string
+	err := pool.QueryRow(
+		ctx,
+		`SELECT g.pos_x, g.pos_y, g.scale, g.lower_below, upper.version, lower.version
+		FROM game_maps g
+		LEFT JOIN game_map_images upper ON upper.map_name = g.name AND upper.kind = 'radar'
+		LEFT JOIN game_map_images lower ON lower.map_name = g.name AND lower.kind = 'lower'
+		WHERE g.name = $1`,
+		loaded.Name,
+	).Scan(&x, &y, &scale, &lowerBelow, &version, &lowerVersion)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if x != nil && y != nil && scale != nil {
+		loaded.place(overview{x: *x, y: *y, scale: *scale, lowerBelow: lowerBelow})
+	}
+	if version != nil {
+		loaded.ImageURL = GameImageURL(publicBaseURL, loaded.Name, "radar", *version)
+	}
+	if loaded.Lower != nil && lowerVersion != nil {
+		loaded.Lower.ImageURL = GameImageURL(publicBaseURL, loaded.Name, "lower", *lowerVersion)
+	}
+	return nil
+}
+
+// GameImageURL is where an image imported from the game is served. The version
+// makes browsers ask again when the image changes.
+func GameImageURL(publicBaseURL, mapName, kind, version string) string {
+	return fmt.Sprintf("%s/maps/%s/images/%s?v=%s", publicBaseURL, mapName, kind, version)
+}
+
+// ImageURL is where the radar image an admin uploaded is served.
 func ImageURL(publicBaseURL string, mapID int64, lower bool) string {
 	url := fmt.Sprintf("%s/maps/%d/image", publicBaseURL, mapID)
 	if lower {

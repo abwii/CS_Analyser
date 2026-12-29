@@ -107,3 +107,27 @@ func TestGetEnv(t *testing.T) {
 		t.Fatalf("expected fallback, got %s", got)
 	}
 }
+
+func TestMapImagesURL(t *testing.T) {
+	setRequiredEnv(t)
+	load := func() string {
+		t.Helper()
+		cfg, err := Load()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return cfg.MapImagesURL
+	}
+
+	if got := load(); got != defaultMapImagesURL {
+		t.Errorf("unexpected default: %q", got)
+	}
+	t.Setenv("MAP_IMAGES_URL", "https://images.example.com/")
+	if got := load(); got != "https://images.example.com" {
+		t.Errorf("unexpected address: %q", got)
+	}
+	t.Setenv("MAP_IMAGES_URL", "")
+	if got := load(); got != "" {
+		t.Errorf("expected an empty value to turn the import off, got %q", got)
+	}
+}

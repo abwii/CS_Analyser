@@ -5,6 +5,7 @@ import { fetchTeamMembers, fetchTeams } from '../api/teams'
 import { StratSteps } from '../components/StratSteps'
 import { withAuth } from '../hoc/withAuth'
 import { replayPath } from '../lib/replay'
+import { MapPhoto } from '../components/MapPhoto'
 import { SIDE_LABELS, formatCallout, formatMapName } from '../lib/rounds'
 import { describeAccuracy } from '../lib/recognition'
 import { describeStrat } from '../lib/strats'
@@ -120,6 +121,7 @@ function StratBookPage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
+            <MapPhoto mapName={mapName} className="h-14 w-24 rounded" />
             <label className="text-sm text-slate-600">
               Map{' '}
               <select

@@ -8,6 +8,7 @@ import { DemoUploader } from '../components/DemoUploader'
 import { ownTeam } from '../lib/firstSteps'
 import { canManage } from '../lib/teamRoles'
 import { withAuth } from '../hoc/withAuth'
+import { MapPhoto } from '../components/MapPhoto'
 import type { Demo, Team } from '../types'
 
 const PAGE_SIZE = 20
@@ -177,7 +178,8 @@ function DemosPage() {
           {!error &&
             groups.map((group) => (
               <div key={group.mapName} className="border-b border-slate-100 last:border-0">
-                <div className="bg-slate-50 px-4 py-2 text-sm font-medium text-slate-700">
+                <div className="flex items-center gap-3 bg-slate-50 px-4 py-2 text-sm font-medium text-slate-700">
+                  <MapPhoto mapName={group.mapName} className="h-8 w-14 rounded" />
                   {group.mapName} ({group.demos.length})
                 </div>
                 <table className="w-full text-left text-sm">

@@ -54,6 +54,7 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD}
       FACEIT_API_KEY: ${FACEIT_API_KEY:-}
       STEAM_API_KEY: ${STEAM_API_KEY:-}
+      MAP_IMAGES_URL: ${MAP_IMAGES_URL-https://raw.githubusercontent.com/MurkyYT/cs2-map-icons/main}
     depends_on:
       postgres:
         condition: service_healthy
