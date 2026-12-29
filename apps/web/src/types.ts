@@ -253,6 +253,47 @@ export interface PlayerHabits {
   rounds: RoundReference[]
 }
 
+export type WeaponGroupId = 'all' | 'rifle' | 'awp' | 'pistol' | 'smg' | 'other' | 'none'
+/** Empty when the samples are too small or luck explains the gap. */
+export type WeaponComparison = 'better' | 'worse' | ''
+
+export interface WeaponTally {
+  kills: number
+  headshots: number
+  won: number
+  lost: number
+}
+
+export interface WeaponLine {
+  id: string
+  now: WeaponTally
+  before: WeaponTally
+  mates: WeaponTally
+  vsBefore: WeaponComparison
+  vsMates: WeaponComparison
+  /** Positions in the rounds of the report. */
+  wonRounds: number[]
+  lostRounds: number[]
+}
+
+export interface WeaponGroup extends WeaponLine {
+  id: WeaponGroupId
+  weapons: WeaponLine[]
+  distances: WeaponLine[]
+}
+
+export interface WeaponReport {
+  minSample: number
+  matches: number
+  beforeMatches: number
+  /** Matches that tell what each victim held. */
+  duelMatches: number
+  groups: WeaponGroup[]
+  mostLost: string
+  weakest: string
+  rounds: RoundReference[]
+}
+
 export interface MatchPerformance {
   demoId: string
   mapName: string

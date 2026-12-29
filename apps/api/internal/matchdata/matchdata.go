@@ -93,10 +93,13 @@ type Kill struct {
 	Weapon   string
 	Headshot bool
 	// Attacker is nil for a fall or the bomb.
-	Attacker    *Fighter
-	Victim      Fighter
-	AssisterID  *int64
-	FlashAssist bool
+	Attacker *Fighter
+	Victim   Fighter
+	// VictimWeapon is what the victim held, named like Weapon. Empty when the
+	// demo was processed before it was recorded.
+	VictimWeapon string
+	AssisterID   *int64
+	FlashAssist  bool
 }
 
 type Grenade struct {
@@ -184,7 +187,7 @@ func Load(ctx context.Context, pool *pgxpool.Pool, filter Filter) (Dataset, erro
 		before = &filter.Before
 	}
 	return load(
-		ctx, pool,
+		ctx, pool, everything,
 		`SELECT r.t_team_number = a.team_number, `+roundColumns+`
 		FROM team_demos($1, $2, $3, $4, $5, $6, $7, $8) a
 		JOIN demos d ON d.id = a.demo_id
@@ -199,28 +202,51 @@ func Load(ctx context.Context, pool *pgxpool.Pool, filter Filter) (Dataset, erro
 // side.
 func LoadDemo(ctx context.Context, pool *pgxpool.Pool, demoID int64) (Dataset, error) {
 	return load(
-		ctx, pool,
+		ctx, pool, everything,
 		`SELECT true, `+roundColumns+` FROM demos d JOIN demo_rounds r ON r.demo_id = d.id WHERE d.id = $1 ORDER BY r.round`,
 		demoID,
 	)
 }
 
+// PlayerFilter picks the latest demos of a player.
+type PlayerFilter struct {
+	SteamID int64
+	Matches int
+	// Types is empty for every type of match.
+	Types []string
+	// SeasonID is nil for any season.
+	SeasonID *int64
+	// Viewer is the second argument of can_see_demo.
+	Viewer *int64
+	// NoTracks leaves out where the players were, which is most of the data.
+	NoTracks bool
+}
+
 // LoadPlayer returns the rounds of the latest demos of a player, oldest match
-// first, seen from their side. A season keeps its matches only.
-func LoadPlayer(ctx context.Context, pool *pgxpool.Pool, steamID int64, matches int, viewer, seasonID *int64) (Dataset, error) {
+// first, seen from their side.
+func LoadPlayer(ctx context.Context, pool *pgxpool.Pool, filter PlayerFilter) (Dataset, error) {
+	loaders := everything
+	if filter.NoTracks {
+		loaders = []loader{loadPlayers, loadKills, loadGrenades}
+	}
+	types := filter.Types
+	if types == nil {
+		types = []string{}
+	}
 	return load(
-		ctx, pool,
+		ctx, pool, loaders,
 		`SELECT p.team = 'attack', `+roundColumns+`
 		FROM (
 			SELECT * FROM demos
 			WHERE id IN (SELECT demo_id FROM player_stats WHERE steamid = $1) AND can_see_demo(id, $3)
 				AND ($4::bigint IS NULL OR id IN (SELECT demo_id FROM demo_seasons WHERE season_id = $4))
+				AND (cardinality($5::text[]) = 0 OR match_type = ANY($5))
 			ORDER BY played_at DESC, id DESC LIMIT $2
 		) d
 		JOIN demo_rounds r ON r.demo_id = d.id
 		JOIN demo_player_rounds p ON p.demo_id = d.id AND p.round = r.round AND p.steamid = $1
 		ORDER BY d.played_at, d.id, r.round`,
-		steamID, matches, viewer, seasonID,
+		filter.SteamID, filter.Matches, filter.Viewer, filter.SeasonID, types,
 	)
 }
 
@@ -228,7 +254,11 @@ const roundColumns = `d.id, r.round, coalesce(d.map_name, ''), d.match_type, d.p
 	coalesce(r.t_buy, ''), coalesce(r.ct_buy, ''), coalesce(r.winner, ''), coalesce(r.end_reason, ''),
 	r.duration_seconds, coalesce(r.bomb_site, ''), r.bomb_planted_seconds, r.bomb_defused_seconds`
 
-func load(ctx context.Context, pool *pgxpool.Pool, query string, args ...any) (Dataset, error) {
+type loader func(context.Context, *pgxpool.Pool, []int64, map[roundKey][]*Round) error
+
+var everything = []loader{loadPlayers, loadKills, loadGrenades, loadTracks}
+
+func load(ctx context.Context, pool *pgxpool.Pool, loaders []loader, query string, args ...any) (Dataset, error) {
 	data := Dataset{Rounds: []*Round{}, Names: map[int64]string{}}
 	rows, err := pool.Query(ctx, query, args...)
 	if err != nil {
@@ -263,9 +293,7 @@ func load(ctx context.Context, pool *pgxpool.Pool, query string, args ...any) (D
 		return data, err
 	}
 
-	for _, load := range []func(context.Context, *pgxpool.Pool, []int64, map[roundKey][]*Round) error{
-		loadPlayers, loadKills, loadGrenades, loadTracks,
-	} {
+	for _, load := range loaders {
 		if err := load(ctx, pool, demoIDs, index); err != nil {
 			return data, err
 		}
@@ -321,7 +349,7 @@ func loadKills(ctx context.Context, pool *pgxpool.Pool, demoIDs []int64, index m
 		ctx,
 		`SELECT demo_id, round, seconds, coalesce(weapon, ''), headshot, assister_steamid, flash_assist,
 			attacker_steamid, coalesce(attacker_team, ''), attacker_x, attacker_y, attacker_z, coalesce(attacker_callout, ''),
-			victim_steamid, victim_team, victim_x, victim_y, victim_z, coalesce(victim_callout, '')
+			victim_steamid, victim_team, victim_x, victim_y, victim_z, coalesce(victim_callout, ''), coalesce(victim_weapon, '')
 		FROM demo_kills WHERE demo_id = ANY($1) ORDER BY demo_id, number`,
 		demoIDs,
 	)
@@ -340,7 +368,7 @@ func loadKills(ctx context.Context, pool *pgxpool.Pool, demoIDs []int64, index m
 	_, err = pgx.ForEachRow(rows, []any{
 		&key.demoID, &key.number, &kill.Seconds, &kill.Weapon, &kill.Headshot, &kill.AssisterID, &kill.FlashAssist,
 		&attackerID, &attackerTeam, &attackerX, &attackerY, &attZ, &attacker.Callout,
-		&kill.Victim.SteamID, &victimTeam, &victimX, &victimY, &victimZ, &kill.Victim.Callout,
+		&kill.Victim.SteamID, &victimTeam, &victimX, &victimY, &victimZ, &kill.Victim.Callout, &kill.VictimWeapon,
 	}, func() error {
 		loaded := kill
 		loaded.Victim.Side, loaded.Victim.At = side(victimTeam), point(victimX, victimY, victimZ)

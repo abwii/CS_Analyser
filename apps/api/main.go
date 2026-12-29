@@ -40,6 +40,7 @@ import (
 	"github.com/wbach/cs-analyser/apps/api/internal/teamwork"
 	"github.com/wbach/cs-analyser/apps/api/internal/upload"
 	"github.com/wbach/cs-analyser/apps/api/internal/veto"
+	"github.com/wbach/cs-analyser/apps/api/internal/weapons"
 )
 
 const adminTokenTTL = 8 * time.Hour
@@ -139,6 +140,7 @@ func main() {
 	mux.Handle("GET /players/{id}/positions", guard.ReadPlayer(players.NewPositionsHandler(pool, cfg.PublicBaseURL)))
 	mux.Handle("GET /players/{id}/matches", guard.ReadPlayer(players.NewMatchesHandler(pool, redisClient)))
 	mux.Handle("GET /players/{id}/habits", guard.ReadPlayer(habits.NewHandler(pool, redisClient)))
+	mux.Handle("GET /players/{id}/weapons", guard.ReadPlayer(weapons.NewHandler(pool)))
 	mux.Handle("GET /players/{id}/faceit-stats", guard.ReadPlayer(players.NewFaceitStatsHandler(faceitClient, redisClient)))
 	mux.Handle("GET /players/{id}/faceit-matches", guard.ReadPlayer(players.NewRecentMatchesHandler(faceitClient, redisClient)))
 	mux.Handle("POST /players/{id}/faceit-matches/{matchId}/import", uploadRateLimiter.Middleware(guard.SignedIn(players.NewFaceitImportHandler(faceitClient, uploadHandler))))

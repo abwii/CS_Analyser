@@ -1204,6 +1204,35 @@ paths:
         "400":
           description: Invalid player id.
 
+  /players/{id}/weapons:
+    get:
+      tags: [players]
+      operationId: getPlayerWeapons
+      summary: What a player wins and loses with each weapon
+      description: >
+        A kill with a gun is a duel won with it, a death by a gun a duel lost
+        with the weapon in hand. Compared with the teammates in the same matches
+        and with as many matches just before.
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/SteamId"
+        - $ref: "#/components/parameters/MatchTypes"
+        - name: latest
+          in: query
+          description: How many matches to look at.
+          schema: { type: integer, minimum: 1, maximum: 30, default: 10 }
+      responses:
+        "403":
+          description: The profile is private.
+        "200":
+          description: The duels, without any group when the player has no recorded match.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WeaponReport"
+        "400":
+          description: Invalid player id or filter.
+
   /players/{id}/faceit-stats:
     get:
       tags: [players]
@@ -3556,6 +3585,63 @@ components:
         threshold: { type: number }
         unit: { type: string }
         rounds: { type: array, items: { type: integer }, description: Rounds that explain it. Empty for demos that do not tell. }
+
+    WeaponTally:
+      type: object
+      properties:
+        kills: { type: integer }
+        headshots: { type: integer }
+        won: { type: integer, description: "Duels won, in the matches that tell what each victim held." }
+        lost: { type: integer }
+
+    WeaponLine:
+      type: object
+      properties:
+        id: { type: string, description: "A weapon, a group of weapons, or a distance: close (under 12 m), medium, long (over 22 m)." }
+        now: { $ref: "#/components/schemas/WeaponTally" }
+        before: { $ref: "#/components/schemas/WeaponTally" }
+        mates: { $ref: "#/components/schemas/WeaponTally" }
+        vsBefore: { $ref: "#/components/schemas/WeaponComparison" }
+        vsMates: { $ref: "#/components/schemas/WeaponComparison" }
+        wonRounds:
+          type: array
+          description: Positions in the rounds of the report.
+          items: { type: integer }
+        lostRounds:
+          type: array
+          items: { type: integer }
+
+    WeaponComparison:
+      type: string
+      enum: [better, worse, ""]
+      description: Empty when the samples are too small or luck explains the gap.
+
+    WeaponReport:
+      type: object
+      properties:
+        minSample: { type: integer }
+        matches: { type: integer }
+        beforeMatches: { type: integer }
+        duelMatches: { type: integer, description: Matches of the period that tell what each victim held. }
+        mostLost: { type: string, description: "Weapon with the most duels lost, empty when no weapon has enough." }
+        weakest: { type: string, description: "Weapon that surely wins less than the others, empty when none does." }
+        rounds:
+          type: array
+          items: { $ref: "#/components/schemas/RoundReference" }
+        groups:
+          type: array
+          items:
+            allOf:
+              - $ref: "#/components/schemas/WeaponLine"
+              - type: object
+                properties:
+                  id: { type: string, enum: [all, rifle, awp, pistol, smg, other, none] }
+                  weapons:
+                    type: array
+                    items: { $ref: "#/components/schemas/WeaponLine" }
+                  distances:
+                    type: array
+                    items: { $ref: "#/components/schemas/WeaponLine" }
 
     PlayerHabits:
       type: object

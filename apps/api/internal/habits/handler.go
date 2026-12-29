@@ -121,7 +121,7 @@ func Load(ctx context.Context, pool *pgxpool.Pool, steamID int64, filter, season
 		return Habits{}, err
 	}
 	defer rows.Close()
-	data, err := matchdata.LoadPlayer(ctx, pool, steamID, maxMatches, filter, seasonID)
+	data, err := matchdata.LoadPlayer(ctx, pool, matchdata.PlayerFilter{SteamID: steamID, Matches: maxMatches, Viewer: filter, SeasonID: seasonID})
 	if err != nil {
 		return Habits{}, err
 	}

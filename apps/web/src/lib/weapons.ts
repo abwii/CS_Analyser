@@ -54,6 +54,7 @@ const WEAPONS: Record<string, [label: string, kind: WeaponClass]> = {
   decoy: ['Decoy', 'other'],
   taser: ['Zeus', 'other'],
   planted_c4: ['Bomb', 'other'],
+  c4: ['Bomb', 'other'],
 }
 
 export function weaponLabel(weapon: string): string {
