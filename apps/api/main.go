@@ -35,6 +35,7 @@ import (
 	"github.com/wbach/cs-analyser/apps/api/internal/preparation"
 	"github.com/wbach/cs-analyser/apps/api/internal/progress"
 	"github.com/wbach/cs-analyser/apps/api/internal/quiz"
+	"github.com/wbach/cs-analyser/apps/api/internal/retention"
 	"github.com/wbach/cs-analyser/apps/api/internal/review"
 	"github.com/wbach/cs-analyser/apps/api/internal/seasons"
 	"github.com/wbach/cs-analyser/apps/api/internal/steamauth"
@@ -129,6 +130,9 @@ func main() {
 	}
 
 	adminMux.HandleFunc("GET /admin/queue-size", admin.NewQueueSizeHandler(sqsClient, cfg.QueueURL))
+	demoFiles := retention.Files{Pool: pool, Storage: s3Client, Bucket: cfg.Bucket, Days: cfg.DemoRetentionDays}
+	go demoFiles.Run(cleanCtx)
+	adminMux.HandleFunc("GET /admin/storage", demoFiles.Usage)
 	adminMux.HandleFunc("GET /admin/maps", admin.NewListMapsHandler(pool, cfg.PublicBaseURL))
 	adminMux.HandleFunc("POST /admin/maps", admin.NewCreateMapHandler(pool, cfg.PublicBaseURL, mapImporter.Wake))
 	adminMux.HandleFunc("PUT /admin/maps/{id}", admin.NewUpdateMapHandler(pool, cfg.PublicBaseURL, mapImporter.Wake))

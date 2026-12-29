@@ -6,6 +6,7 @@ interface ImportMetaEnv {
   readonly VITE_LEGAL_CONTACT_EMAIL?: string
   readonly VITE_LEGAL_HOST?: string
   readonly VITE_LEGAL_DATA_COUNTRY?: string
+  readonly VITE_DEMO_RETENTION_DAYS?: string
 }
 
 interface ImportMeta {

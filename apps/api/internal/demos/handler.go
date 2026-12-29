@@ -48,6 +48,9 @@ type Demo struct {
 	// Seasons holds those of the viewer's teams the demo is filed in.
 	Seasons   []DemoSeason `json:"seasons"`
 	CanManage bool         `json:"canManage"`
+	// FileDeletedAt is when the original file was removed. The demo cannot be
+	// processed again without it.
+	FileDeletedAt *time.Time `json:"fileDeletedAt"`
 }
 
 type DemoSeason struct {
@@ -127,7 +130,7 @@ func loadDemos(ctx context.Context, pool *pgxpool.Pool, viewer access.Viewer, pa
 	rows, err := pool.Query(
 		ctx,
 		`SELECT id, coalesce(map_name, ''), coalesce(winner, ''), team_t_score, team_ct_score,
-			jsonb_array_length(players), played_at, match_type, players
+			jsonb_array_length(players), played_at, match_type, players, file_deleted_at
 		FROM demos
 		WHERE has_demo_access(id, $3)
 		ORDER BY played_at DESC, id DESC
@@ -146,7 +149,7 @@ func loadDemos(ctx context.Context, pool *pgxpool.Pool, viewer access.Viewer, pa
 		var id int64
 		var demo Demo
 		var players []demoPlayer
-		if err := rows.Scan(&id, &demo.MapName, &demo.Winner, &demo.TeamTScore, &demo.TeamCTScore, &demo.PlayerCount, &demo.PlayedAt, &demo.MatchType, &players); err != nil {
+		if err := rows.Scan(&id, &demo.MapName, &demo.Winner, &demo.TeamTScore, &demo.TeamCTScore, &demo.PlayerCount, &demo.PlayedAt, &demo.MatchType, &players, &demo.FileDeletedAt); err != nil {
 			return PaginatedDemos{}, err
 		}
 		demo.T = DemoSide{Players: playerNames(players, teamNumberT), Teams: []DemoTeam{}}

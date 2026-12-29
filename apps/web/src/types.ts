@@ -464,6 +464,8 @@ export interface Demo {
   sharedWith: string[]
   seasons: { id: string; teamId: string; name: string }[]
   canManage: boolean
+  /** When the original file was removed. Without it, the demo cannot be processed again. */
+  fileDeletedAt: string | null
   t: DemoSide
   ct: DemoSide
 }
@@ -489,6 +491,21 @@ export interface PaginatedDemos {
   total: number
   page: number
   pageSize: number
+}
+
+export interface StorageRoom {
+  files: number
+  bytes: number
+}
+
+export interface StorageUsage {
+  demos: StorageRoom
+  replays: StorageRoom
+  images: StorageRoom
+  /** Demos whose original file is gone. */
+  removed: number
+  /** How long original files are kept, 0 for ever. */
+  days: number
 }
 
 /** A computer that can send demos by itself. */

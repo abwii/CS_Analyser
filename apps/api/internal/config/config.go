@@ -3,6 +3,7 @@ package config
 import (
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 
 	"github.com/joho/godotenv"
@@ -29,6 +30,8 @@ type Config struct {
 	// MapImagesURL is where the radar images of the game are read. Nothing is
 	// imported when it is empty.
 	MapImagesURL string
+	// DemoRetentionDays is how long original demo files are kept, 0 for ever.
+	DemoRetentionDays int
 }
 
 const defaultMapImagesURL = "https://raw.githubusercontent.com/MurkyYT/cs2-map-icons/main"
@@ -58,6 +61,13 @@ func Load() (Config, error) {
 	}
 	if url, set := os.LookupEnv("MAP_IMAGES_URL"); set {
 		cfg.MapImagesURL = strings.TrimSuffix(url, "/")
+	}
+
+	if days := os.Getenv("DEMO_RETENTION_DAYS"); days != "" {
+		var err error
+		if cfg.DemoRetentionDays, err = strconv.Atoi(days); err != nil || cfg.DemoRetentionDays < 0 {
+			return Config{}, fmt.Errorf("DEMO_RETENTION_DAYS must be a number of days, or 0 to keep the files")
+		}
 	}
 
 	if cfg.Region == "" {
