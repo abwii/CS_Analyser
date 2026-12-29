@@ -299,7 +299,7 @@ function SeasonsPage() {
 
         {current && current.report.results.length === 0 && (
           <p className="card p-4 text-sm text-body">
-            {tr('No match of your team in this season yet. Choose the season when you send a demo, or with Edit next to its date on the')}
+            {tr('No match of your team in this season yet. Choose the season when you send a demo, or with Edit next to its date on the')}{' '}
             <Link to="/demos" className="underline">
               {tr('demos page')}
             </Link>
@@ -314,7 +314,7 @@ function SeasonsPage() {
               <div>
                 <h2 className="block-title">{tr('Progress over the season')}</h2>
                 <p className="text-xs text-muted">
-                  {tr('What changed comes first.')}
+                  {tr('What changed comes first.')}{' '}
                   <Link to={`/teams/${teamId}/training`} onClick={() => chooseSeason(seasonId)} className="underline">
                     {tr('Every curve of the season')}
                   </Link>

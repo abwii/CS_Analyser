@@ -81,7 +81,7 @@ function measured({ rule, value }: HabitVerdict): string {
 
 function describe(verdicts: HabitVerdict[], kind: HabitVerdict['kind']): string {
   return verdicts
-    .filter((verdict) => verdict.kind === kind)
+    .filter((verdict) => verdict.kind === kind && !verdict.approximate)
     .map((verdict) => remark(verdict.rule, measured(verdict))[kind])
     .join(' ')
 }
@@ -117,11 +117,15 @@ export function habitReport(overall: HabitVerdict[], matches: HabitMatch[]): str
   const period = trCount(matches.length, 'In the only match on record.', 'Over the last {count} matches.')
   const good = describe(overall, 'good')
   const bad = describe(overall, 'bad')
+  const doubt = overall.some((verdict) => verdict.approximate) ? tr('What is marked ≈ comes from too few cases to be sure.') : ''
+  if (!good && !bad && doubt) {
+    return [`${period} ${doubt}`]
+  }
   if (!good && !bad) {
     return [`${period} ${tr('No habit stands out: every number is in the average range or was measured on too few rounds.')}`]
   }
-  const paragraphs = [good && `${tr('Strengths:')} ${good}`, bad && `${tr('To work on:')} ${bad}`].filter(Boolean)
+  const paragraphs: string[] = [good && `${tr('Strengths:')} ${good}`, bad && `${tr('To work on:')} ${bad}`].filter(Boolean)
   paragraphs[0] = `${period} ${paragraphs[0]}`
   const again = recurring(matches)
-  return again ? [...paragraphs, tr('Keeps coming back: {habits}.', { habits: again })] : paragraphs
+  return [...paragraphs, again && tr('Keeps coming back: {habits}.', { habits: again }), doubt].filter(Boolean)
 }

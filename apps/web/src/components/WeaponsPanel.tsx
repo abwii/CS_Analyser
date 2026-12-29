@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { FewMatches } from './FewMatches'
 import { fetchPlayerWeapons } from '../api/players'
 import { describeWeapons, DISTANCE_LABELS, duelsOf, formatShare, GROUP_LABELS, shareOf } from '../lib/weaponReport'
 import { weaponLabel } from '../lib/weapons'
@@ -17,11 +18,11 @@ function DuelShare({ tally, minSample }: { tally: WeaponTally; minSample: number
   const share = shareOf(tally.won, of, minSample)
   return (
     <div className="flex items-center gap-2">
-      <span className={`w-12 shrink-0 tabular-nums ${share === null ? 'text-muted' : 'font-medium text-ink'}`}>{formatShare(tally.won, of, minSample)}</span>
-      {share !== null && (
+      <span className={`w-14 shrink-0 whitespace-nowrap tabular-nums ${share === null ? 'text-warn' : 'font-medium text-ink'}`}>{formatShare(tally.won, of, minSample)}</span>
+      {of > 1 && (
         <>
           <span aria-hidden="true" className="relative h-1.5 w-20 shrink-0 overflow-hidden rounded bg-line">
-            <span className="absolute inset-y-0 left-0 rounded bg-accent" style={{ width: `${share * 100}%` }} />
+            <span className={`absolute inset-y-0 left-0 rounded bg-accent ${share === null ? 'opacity-40' : ''}`} style={{ width: `${(100 * tally.won) / of}%` }} />
           </span>
           <span className="whitespace-nowrap text-xs text-muted tabular-nums">{tr('of {of}', { of })}</span>
         </>
@@ -164,6 +165,7 @@ export function WeaponsPanel({ playerId }: { playerId: string }) {
 
       {!error && report && group && (
         <div className="space-y-4 px-4 py-3">
+          <FewMatches matches={report.matches} />
           <ul className="space-y-1 text-sm text-body">
             {describeWeapons(report).map((sentence) => (
               <li key={sentence}>{sentence}</li>
@@ -196,7 +198,7 @@ export function WeaponsPanel({ playerId }: { playerId: string }) {
           />
           <LinesTable heading={tr('Distance')} lines={group.distances} label={(id) => DISTANCE_LABELS[id]} report={report} onShow={show} />
           <p className="text-xs text-muted">
-            {tr('Teammates played the same matches. Before is the {beforeMatches} matches just before these. Under {minSample} duels, the count shows instead of a share, and a gap is only pointed out when luck is an unlikely explanation.', { beforeMatches: report.beforeMatches, minSample: report.minSample })}
+            {tr('Teammates played the same matches. Before is the {beforeMatches} matches just before these. Under {minSample} duels, a share is approximate (≈), and a gap is only pointed out when luck is an unlikely explanation.', { beforeMatches: report.beforeMatches, minSample: report.minSample })}
           </p>
         </div>
       )}

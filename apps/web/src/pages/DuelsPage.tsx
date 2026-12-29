@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { FewMatches } from '../components/FewMatches'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { fetchDuels } from '../api/duels'
 import { fetchTeamDashboard } from '../api/teams'
@@ -101,7 +102,7 @@ function DuelsPage() {
               {tr('Duels of {wantedPlayer} on {map}', { wantedPlayer: wantedPlayer || report.name, map })}
             </h1>
             <p className="text-sm text-muted">
-              {tr('{rounds} over {matches}. No percentage under {minSample} duels.', { rounds: formatRounds(report.rounds.length), matches: formatMatches(report.matches), minSample: report.minSample })}
+              {tr('{rounds} over {matches}. Under {minSample} duels, how many were won is written instead of a share.', { rounds: formatRounds(report.rounds.length), matches: formatMatches(report.matches), minSample: report.minSample })}{' '}
               <Link to={`/teams/${teamId}/dossier/${mapName}`} className="underline">
                 {tr('Dossier')}
               </Link>{' '}
@@ -123,11 +124,13 @@ function DuelsPage() {
           </div>
         </header>
 
+        <FewMatches matches={report.matches} />
+
         {error && <p className="text-sm text-bad">{error}</p>}
 
         {report.duels.length === 0 ? (
           <p className="rounded-lg border border-warn-line bg-warn-soft p-4 text-sm text-warn">
-            {tr('No duel of {name} on {map} in these matches. Demos added before duels were recorded have to be reprocessed from the', { name: report.name, map })}
+            {tr('No duel of {name} on {map} in these matches. Demos added before duels were recorded have to be reprocessed from the', { name: report.name, map })}{' '}
             <Link to="/demos" className="underline">
               {tr('demos page')}
             </Link>

@@ -166,7 +166,7 @@ function ReplayPage() {
   if (!replay.available) {
     return (
       <div className="p-8 text-sm text-body">
-        {tr('This demo was processed before replays existed. Reprocess it from the')}
+        {tr('This demo was processed before replays existed. Reprocess it from the')}{' '}
         <Link to="/demos" className="underline">
           {tr('demos page')}
         </Link>{' '}
@@ -232,7 +232,7 @@ function ReplayPage() {
             {tr('{map}, round {number}', { map: formatMapName(replay.map.name), number })}
           </h1>
           <p className="text-sm text-muted">
-            {new Date(replay.playedAt).toLocaleDateString(getLocale())}, {MATCH_TYPE_LABELS[replay.matchType]}
+            {new Date(replay.playedAt).toLocaleDateString(getLocale())}, {MATCH_TYPE_LABELS[replay.matchType]}{' '}
             <Link to={`/demos/${demoId}`} className="ml-3 underline">
               {tr('Summary of the match')}
             </Link>

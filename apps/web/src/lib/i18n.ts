@@ -61,6 +61,11 @@ export function percent(value: number, digits = 0): string {
   return tr('{value}%', { value: value.toFixed(digits) })
 }
 
+/** A share that comes from too few cases to be sure of. */
+export function approximately(value: number): string {
+  return `≈ ${percent(value)}`
+}
+
 /** One text for a single thing, another for several. The number is {count}. */
 export function trCount(count: number, one: Text, several: Text, values?: Values): string {
   // Zero goes with one in French, and with several in English.

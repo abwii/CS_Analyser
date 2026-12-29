@@ -73,7 +73,7 @@ function DemoPage() {
 
         {report.rounds.length === 0 ? (
           <p className="card p-4 text-sm text-body">
-            {tr('This demo was processed before rounds were recorded. Reprocess it from the')}
+            {tr('This demo was processed before rounds were recorded. Reprocess it from the')}{' '}
             <Link to="/demos" className="underline">
               {tr('demos page')}
             </Link>{' '}

@@ -3,7 +3,7 @@ import type { HabitVerdict, OpeningExplorer, PlannedMatch, PlayerHabits, Strat, 
 import { describeTrend, formatStatistic, sortStatistics } from './progress'
 import { buildSession } from './training'
 
-const verdict = (rule: HabitVerdict['rule'], kind: HabitVerdict['kind']): HabitVerdict => ({ rule, kind, label: '', value: 0, threshold: 0, unit: '%', rounds: [] })
+const verdict = (rule: HabitVerdict['rule'], kind: HabitVerdict['kind']): HabitVerdict => ({ rule, kind, label: '', value: 0, threshold: 0, unit: '%', approximate: false, rounds: [] })
 const habits = (...overall: HabitVerdict[]): PlayerHabits => ({ overall, matches: [], rounds: [] })
 
 const teamwork = {

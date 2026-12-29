@@ -237,6 +237,8 @@ export interface HabitVerdict {
   value: number
   threshold: number
   unit: string
+  /** It comes from less than what it takes to conclude. */
+  approximate: boolean
   /** Rounds that explain it, by position in the list of the habits. */
   rounds: number[]
 }

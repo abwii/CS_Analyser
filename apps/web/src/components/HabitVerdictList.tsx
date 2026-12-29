@@ -17,11 +17,11 @@ function formatValue(value: number, unit: string): string {
 
 function VerdictBadge({ verdict, onShow }: { verdict: HabitVerdict; onShow: () => void }) {
   const good = verdict.kind === 'good'
-  const className = `inline-block rounded border px-2 py-1 text-left text-xs ${
+  const className = `inline-block rounded border px-2 py-1 text-left text-xs ${verdict.approximate ? 'border-dashed' : ''} ${
     good ? 'border-good-line bg-good-soft text-good' : 'border-bad-line bg-bad-soft text-bad'
   }`
-  const title = HABIT_HELP[verdict.rule]
-  const text = `${good ? '+' : '-'} ${trServer(verdict.label)} (${formatValue(verdict.value, trServer(verdict.unit))})`
+  const title = verdict.approximate ? `${tr('Approximate: too few cases to be sure.')} ${HABIT_HELP[verdict.rule]}` : HABIT_HELP[verdict.rule]
+  const text = `${good ? '+' : '-'} ${trServer(verdict.label)} (${verdict.approximate ? '≈ ' : ''}${formatValue(verdict.value, trServer(verdict.unit))})`
   if (verdict.rounds.length === 0) {
     return (
       <span title={title} className={className}>

@@ -147,7 +147,7 @@ function OverlayPage() {
         )}
         {loaded && progress.failed > 0 && (
           <p className="rounded-lg border border-warn-line bg-warn-soft px-4 py-2 text-sm text-warn">
-            {tr('{rounds} could not be shown. Reprocess the demos added before replays existed from the', { rounds: formatRounds(progress.failed) })}
+            {tr('{rounds} could not be shown. Reprocess the demos added before replays existed from the', { rounds: formatRounds(progress.failed) })}{' '}
             <Link to="/demos" className="underline">
               {tr('demos page')}
             </Link>

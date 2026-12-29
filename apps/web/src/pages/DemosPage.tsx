@@ -176,7 +176,7 @@ function DemosPage() {
                 )
               ) : (
                 <>
-                  {tr('Demos belong to a team, and you are not in one yet.')}
+                  {tr('Demos belong to a team, and you are not in one yet.')}{' '}
                   <Link to="/teams" className="underline">
                     {tr('See how to get one')}
                   </Link>

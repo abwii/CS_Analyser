@@ -157,6 +157,6 @@ func Load(ctx context.Context, pool *pgxpool.Pool, steamID int64, filter, season
 		return Habits{}, err
 	}
 
-	overall := Evaluate(total)
+	overall := EvaluateAll(total)
 	return Habits{Overall: overall, Matches: matches, Rounds: dossier.References(data)}, nil
 }

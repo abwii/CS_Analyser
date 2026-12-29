@@ -45,7 +45,7 @@ export function PracticeExport({ teamId, strat }: { teamId: string; strat: Strat
     <section aria-label={tr('Repeat it on a server')} className="space-y-3 rounded border border-line p-4 text-sm text-body">
       <ol className="list-decimal space-y-2 pl-5">
         <li>
-          {tr('Everyone puts this file in the')}{' '}<code className="text-xs">game/csgo/cfg</code>{' '}{tr('folder of Counter-Strike.')}
+          {tr('Everyone puts this file in the')}{' '}<code className="text-xs">game/csgo/cfg</code>{' '}{tr('folder of Counter-Strike.')}{' '}
           <button type="button" onClick={() => download(practice)} className="btn btn-sm btn-primary ml-1">
             {tr('Download {fileName}', { fileName: practice.fileName })}
           </button>
@@ -83,7 +83,8 @@ export function PracticeExport({ teamId, strat }: { teamId: string; strat: Strat
         <Key>{practice.rethrowKey}</Key>{' '}{tr('throws the last grenade again. The file replaces what you had on these keys: note it down first if you use them.')}
         {unknown && (
           <>
-            {tr('A grenade without a key has no known place to stand on: add it from the')}
+            {' '}
+            {tr('A grenade without a key has no known place to stand on: add it from the')}{' '}
             <Link to={`/teams/${teamId}/grenades/${strat.mapName}`} className="underline">
               {tr('grenade library')}
             </Link>

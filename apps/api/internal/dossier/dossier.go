@@ -53,8 +53,8 @@ type Share struct {
 	Percent *int `json:"percent"`
 }
 
-// Timing sums up when something happened. The three moments are null under the
-// minimum sample.
+// Timing sums up when something happened. Under the minimum sample, only the
+// median is given: it is approximate, and a range would mean nothing.
 type Timing struct {
 	Rounds []int    `json:"rounds"`
 	Early  *float64 `json:"earlySeconds"`
@@ -508,10 +508,10 @@ func NewShare(rounds []int, of int) Share {
 	return s
 }
 
-// NewTiming sums up the moments of some rounds, null under the minimum sample.
+// NewTiming sums up the moments of some rounds.
 func NewTiming(rounds []int, seconds []float64) Timing {
 	t := Timing{Rounds: append([]int{}, rounds...)}
-	if len(seconds) < MinSample {
+	if len(seconds) == 0 {
 		return t
 	}
 	sorted := append([]float64{}, seconds...)
@@ -520,7 +520,10 @@ func NewTiming(rounds []int, seconds []float64) Timing {
 		value := tenth(sorted[int(math.Round(quantile*float64(len(sorted)-1)))])
 		return &value
 	}
-	t.Early, t.Median, t.Late = at(0.25), at(0.5), at(0.75)
+	t.Median = at(0.5)
+	if len(seconds) >= MinSample {
+		t.Early, t.Late = at(0.25), at(0.75)
+	}
 	return t
 }
 

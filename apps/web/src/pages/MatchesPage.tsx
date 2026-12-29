@@ -131,7 +131,7 @@ function MatchesPage() {
 
         {matches && managed.length === 0 && (
           <p className="card p-4 text-sm text-body">
-            {tr('Matches are created by the captain or the coach of a team.')}
+            {tr('Matches are created by the captain or the coach of a team.')}{' '}
             <Link to="/teams" className="underline">
               {tr('See your teams')}
             </Link>

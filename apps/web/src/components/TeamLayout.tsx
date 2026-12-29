@@ -86,7 +86,7 @@ export function TeamLayout() {
                   <Link to={`/teams/${owner.id}`} className="hover:text-ink hover:underline">
                     {owner.name}
                   </Link>{' '}
-                  {tr('against')}
+                  {tr('against')}{' '}
                 </>
               )}
               <strong className="font-semibold text-ink">{team.name}</strong>

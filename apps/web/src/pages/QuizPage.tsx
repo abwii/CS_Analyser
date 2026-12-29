@@ -150,7 +150,7 @@ function QuizPage() {
         {ready && !series && !error && <p className="text-sm text-muted">{tr('Drawing the rounds')}</p>}
         {((series && series.questions.length === 0) || !mapName) && (
           <p className="rounded-lg border border-warn-line bg-warn-soft p-4 text-sm text-warn">
-            {tr('No round to read here yet. A quiz needs attacks that reach a site after the first 20 seconds, with their replay. Choose another map, or add a demo from the')}
+            {tr('No round to read here yet. A quiz needs attacks that reach a site after the first 20 seconds, with their replay. Choose another map, or add a demo from the')}{' '}
             <Link to="/demos" className="underline">
               {tr('demos page')}
             </Link>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { FewMatches } from '../components/FewMatches'
 import type { ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { fetchOpenings, fetchStratBook, saveGroup } from '../api/strats'
@@ -133,7 +134,7 @@ function OpeningsPage() {
               {tr('Openings of {name} on {map}', { name: explorer.name, map })}
             </h1>
             <p className="text-sm text-muted">
-              {tr('{rounds} over {matches}. No percentage under {minSample} rounds.', { rounds: formatRounds(explorer.rounds.length), matches: formatMatches(explorer.matches), minSample: explorer.minSample })}
+              {tr('{rounds} over {matches}. Under {minSample} rounds, a share is approximate (≈).', { rounds: formatRounds(explorer.rounds.length), matches: formatMatches(explorer.matches), minSample: explorer.minSample })}{' '}
               <Link to={`/teams/${teamId}/dossier/${mapName}`} className="underline">
                 {tr('Dossier')}
               </Link>{' '}
@@ -158,11 +159,13 @@ function OpeningsPage() {
           </div>
         </header>
 
+        <FewMatches matches={explorer.matches} />
+
         {error && <p className="text-sm text-bad">{error}</p>}
 
         {explorer.rounds.length === 0 ? (
           <p className="rounded-lg border border-warn-line bg-warn-soft p-4 text-sm text-warn">
-            {tr('No round of {name} on {map} yet. Upload a demo of theirs from the', { name: explorer.name, map })}
+            {tr('No round of {name} on {map} yet. Upload a demo of theirs from the', { name: explorer.name, map })}{' '}
             <Link to="/demos" className="underline">
               {tr('demos page')}
             </Link>

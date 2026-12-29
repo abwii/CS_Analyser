@@ -61,7 +61,7 @@ function StratEditorPage() {
           <h1>{stratId ? tr('Change a strat') : tr('New strat')}</h1>
           {strat.source && (
             <p className="text-sm text-muted">
-              {tr('Written from')}
+              {tr('Written from')}{' '}
               <Link to={replayPath(strat.source.demoId, strat.source.round)} className="underline">
                 {tr('round {round} of a demo', { round: strat.source.round })}
               </Link>

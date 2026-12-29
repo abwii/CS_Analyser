@@ -59,5 +59,7 @@ for (const { path, viewer } of PAGES.filter((page) => page.path !== '/legal')) {
       .map((text) => NAMES.reduce((rest, word) => rest.split(word).join(''), unmarked(text)).replace(MADE, ''))
       .filter((text) => /[a-z]{3}/i.test(text))
     expect([...new Set(forgotten)]).toEqual([])
+    const paragraphs = await page.locator('p').allInnerTexts()
+    expect(paragraphs.filter((text) => /[^ ]»(«(?![ ,.:;])|[\p{L}\d])/u.test(text)), 'texts without a space between them').toEqual([])
   })
 }

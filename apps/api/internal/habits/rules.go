@@ -130,6 +130,8 @@ type Verdict struct {
 	Value     float64 `json:"value"`
 	Threshold float64 `json:"threshold"`
 	Unit      string  `json:"unit"`
+	// Approximate says that it comes from less than what it takes to conclude.
+	Approximate bool `json:"approximate"`
 	// Rounds are those that explain the verdict, by position in the list of the
 	// habits. Empty for demos that do not tell.
 	Rounds []int `json:"rounds"`
@@ -293,20 +295,37 @@ func Rules() []RuleInfo {
 	return infos
 }
 
-// Evaluate applies every rule to a sample.
+// minApproximate is the sample under which not even an approximate verdict is
+// given.
+const minApproximate = 3
+
+// EvaluateAll adds to the verdicts of a sample those it is too small to be sure
+// of. They come last, marked as approximate.
+func EvaluateAll(sample Sample) []Verdict {
+	verdicts := Evaluate(sample)
+	return append(verdicts, evaluate(sample, func(r rule, of int) bool {
+		return of < r.min && of >= max(minApproximate, r.min/5)
+	})...)
+}
+
+// Evaluate applies to a sample every rule that it is large enough for.
 func Evaluate(sample Sample) []Verdict {
+	return evaluate(sample, func(r rule, of int) bool { return of >= r.min })
+}
+
+func evaluate(sample Sample, applies func(r rule, of int) bool) []Verdict {
 	verdicts := []Verdict{}
 	for _, r := range rules {
 		value, of := r.measure(sample)
-		if of < r.min {
+		if !applies(r, of) {
 			continue
 		}
 		higherIsBetter := r.higherIsBetter()
 		switch {
 		case value == r.good || (value > r.good) == higherIsBetter:
-			verdicts = append(verdicts, Verdict{Rule: r.id, Kind: Good, Label: r.goodLabel, Value: value, Threshold: r.good, Unit: r.unit, Rounds: rounds(sample.marks[r.id].good)})
+			verdicts = append(verdicts, Verdict{Rule: r.id, Kind: Good, Label: r.goodLabel, Value: value, Threshold: r.good, Unit: r.unit, Approximate: of < r.min, Rounds: rounds(sample.marks[r.id].good)})
 		case value == r.bad || (value < r.bad) == higherIsBetter:
-			verdicts = append(verdicts, Verdict{Rule: r.id, Kind: Bad, Label: r.badLabel, Value: value, Threshold: r.bad, Unit: r.unit, Rounds: rounds(sample.marks[r.id].bad)})
+			verdicts = append(verdicts, Verdict{Rule: r.id, Kind: Bad, Label: r.badLabel, Value: value, Threshold: r.bad, Unit: r.unit, Approximate: of < r.min, Rounds: rounds(sample.marks[r.id].bad)})
 		}
 	}
 	return verdicts

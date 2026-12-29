@@ -38,7 +38,7 @@ function ReviewPage() {
           </div>
           {players.length > 0 && (
             <label className="text-sm text-body">
-              {tr('List of')}
+              {tr('List of')}{' '}
               <select
                 value={chosen}
                 onChange={(event) => setSearchParams({ player: event.target.value }, { replace: true })}
@@ -59,7 +59,7 @@ function ReviewPage() {
         {!error && !notes && <p className="text-sm text-muted">{tr('Loading notes')}</p>}
         {notes && shown.length === 0 && (
           <p className="card p-4 text-sm text-body">
-            {tr('Nothing to review. Watch a round from the')}
+            {tr('Nothing to review. Watch a round from the')}{' '}
             <Link to="/demos" className="underline">
               {tr('demos page')}
             </Link>
