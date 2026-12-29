@@ -1,4 +1,5 @@
 import type { HabitRule, OpeningExplorer, PlannedMatch, PlayerHabits, Strat, TeamMeasureId, Teamwork } from '../types'
+import { quizPath } from './quiz'
 import { suggestName } from './openings'
 import { replayPath } from './replay'
 import { MEASURES, percentOf } from './teamwork'
@@ -95,13 +96,19 @@ export function buildSession({ teamId, teamwork, habits, match, openings, oppone
   }
 
   if (match) {
-    const starts = (openings?.groups ?? []).slice(0, MAX_STARTS).map((group) => {
+    const starts: SessionBlock['steps'] = (openings?.groups ?? []).slice(0, MAX_STARTS).map((group) => {
       const typical = openings!.rounds[group.typical]
       const strat = opponentStrats.find((candidate) => candidate.id === group.stratId)
       const name = strat?.name ?? suggestName(group, typical)
       const answer = strat?.counter ? `Our answer: ${strat.counter}` : 'Watch the typical round and agree on an answer.'
       return { text: `${name}, seen ${group.rounds.length} times. ${answer}`, path: replayPath(typical.demoId, typical.round) }
     })
+    if (openings?.rounds.some((round) => round.side === 't')) {
+      starts.unshift({
+        text: 'Read ten of their attacks before the server opens, each player on their phone, then compare the scores.',
+        path: quizPath(match.opponentId, openings.mapName),
+      })
+    }
     blocks.push({
       title: `Against ${match.opponentName}`,
       minutes: 25,

@@ -20,6 +20,7 @@ import DemoPage from './pages/DemoPage'
 import DemosPage from './pages/DemosPage'
 import DuelsPage from './pages/DuelsPage'
 import GrenadesPage from './pages/GrenadesPage'
+import QuizPage from './pages/QuizPage'
 import OpeningsPage from './pages/OpeningsPage'
 import SeasonsPage from './pages/SeasonsPage'
 import StratBookPage from './pages/StratBookPage'
@@ -56,6 +57,7 @@ function App() {
           <Route path="/teams/:teamId/openings/:mapName" element={<OpeningsPage />} />
           <Route path="/teams/:teamId/duels/:mapName" element={<DuelsPage />} />
           <Route path="/teams/:teamId/grenades/:mapName?" element={<GrenadesPage />} />
+          <Route path="/teams/:teamId/quiz/:mapName?" element={<QuizPage />} />
           <Route path="/teams/:teamId/strats" element={<StratBookPage />} />
           <Route path="/teams/:teamId/strats/sheet" element={<StratSheetPage />} />
           <Route path="/teams/:teamId/strats/new" element={<StratEditorPage />} />

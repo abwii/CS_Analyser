@@ -183,7 +183,10 @@ function TrainingPage() {
           <div>
             <h1>Training of {name}</h1>
             <p className="text-sm text-muted">
-              What to work on, and whether it changed something.
+              What to work on, and whether it changed something.{' '}
+              <Link to={`/teams/${teamId}/quiz`} className="underline print:hidden">
+                Read ten attacks
+              </Link>
             </p>
           </div>
           <select

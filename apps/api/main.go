@@ -32,6 +32,7 @@ import (
 	"github.com/wbach/cs-analyser/apps/api/internal/players"
 	"github.com/wbach/cs-analyser/apps/api/internal/preparation"
 	"github.com/wbach/cs-analyser/apps/api/internal/progress"
+	"github.com/wbach/cs-analyser/apps/api/internal/quiz"
 	"github.com/wbach/cs-analyser/apps/api/internal/review"
 	"github.com/wbach/cs-analyser/apps/api/internal/seasons"
 	"github.com/wbach/cs-analyser/apps/api/internal/steamauth"
@@ -168,6 +169,7 @@ func main() {
 	mux.Handle("GET /teams/{id}/progress", demosRateLimiter.Middleware(guard.ReadTeam(progress.NewHandler(pool))))
 	mux.Handle("POST /teams/{id}/goals", guard.ManageTeam(progress.NewCreateGoalHandler(pool)))
 	mux.Handle("DELETE /teams/{id}/goals/{goalId}", guard.ManageTeam(progress.NewDeleteGoalHandler(pool)))
+	mux.Handle("GET /teams/{id}/quiz", demosRateLimiter.Middleware(guard.ReadTeam(quiz.NewHandler(pool))))
 	mux.Handle("GET /teams/{id}/openings", demosRateLimiter.Middleware(guard.ReadTeam(strats.NewExplorerHandler(pool))))
 	mux.Handle("GET /teams/{id}/grenades", demosRateLimiter.Middleware(guard.ReadTeam(grenades.NewLibraryHandler(pool, cfg.PublicBaseURL))))
 	mux.Handle("GET /teams/{id}/grenade-book", guard.ReadTeam(grenades.NewBookHandler(pool)))

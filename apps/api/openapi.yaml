@@ -592,6 +592,41 @@ paths:
         "404":
           description: Team not found, or not one of the viewer.
 
+  /teams/{id}/quiz:
+    get:
+      tags: [teams]
+      operationId: getTeamQuiz
+      summary: Ten attacks to read from their first seconds
+      description: >
+        Rounds drawn at random among those where the attack gets to a site after
+        the first seconds, and that have a replay.
+      parameters:
+        - $ref: "#/components/parameters/NumericId"
+        - name: map
+          in: query
+          required: true
+          schema: { type: string, example: de_dust2 }
+        - name: side
+          in: query
+          description: "t for the attacks of the team, ct for those it defended against."
+          schema: { type: string, enum: [t, ct], default: t }
+        - $ref: "#/components/parameters/MatchTypes"
+        - $ref: "#/components/parameters/Season"
+        - $ref: "#/components/parameters/Days"
+        - $ref: "#/components/parameters/Latest"
+      responses:
+        "200":
+          description: The series, empty when no round fits.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QuizSeries" }
+        "400":
+          description: No map, unknown side or match type.
+        "401":
+          description: Missing or invalid bearer token.
+        "404":
+          description: Team not found, or not one of the viewer.
+
   /teams/{id}/duels:
     get:
       tags: [teams]
@@ -3585,6 +3620,23 @@ components:
         threshold: { type: number }
         unit: { type: string }
         rounds: { type: array, items: { type: integer }, description: Rounds that explain it. Empty for demos that do not tell. }
+
+    QuizSeries:
+      type: object
+      properties:
+        stopSeconds: { type: number, description: When to stop the replay and ask. }
+        available: { type: integer, description: How many rounds the series is drawn from. }
+        questions:
+          type: array
+          items:
+            allOf:
+              - $ref: "#/components/schemas/RoundReference"
+              - type: object
+                properties:
+                  answer: { type: string, enum: [A, B, back], description: "Back when the attack shows up on one side and ends on the other site." }
+                  site: { type: string, enum: [A, B], description: Where the attack ends. }
+                  guess: { type: string, enum: [A, B, ""], description: "Site the attackers are closest to when the replay stops, empty when unknown." }
+                  until: { type: number, description: "When the outcome is known, in seconds." }
 
     WeaponTally:
       type: object
