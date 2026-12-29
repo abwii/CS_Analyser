@@ -2063,6 +2063,65 @@ paths:
         "403":
           description: Token does not have the admin scope.
 
+  /admin/monitoring:
+    get:
+      tags: [admin]
+      operationId: getMonitoring
+      summary: State of the API and the worker
+      responses:
+        "200":
+          description: What waits, what failed, and how long things take.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  queue:
+                    type: object
+                    properties:
+                      workerSeenAt: { type: string, format: date-time, nullable: true }
+                      workerRunning: { type: boolean }
+                      waiting: { type: integer }
+                      oldestSince: { type: string, format: date-time, nullable: true, description: When the demo waiting the longest was sent. }
+                  processing:
+                    type: object
+                    description: Demos of the last 24 hours.
+                    properties:
+                      finished: { type: integer }
+                      failed: { type: integer }
+                      medianSeconds: { type: number, nullable: true }
+                      longestSeconds: { type: number, nullable: true }
+                  requests:
+                    allOf:
+                      - $ref: "#/components/schemas/RouteReport"
+                      - type: object
+                        properties:
+                          slowest:
+                            type: array
+                            items: { $ref: "#/components/schemas/RouteReport" }
+                  alerts:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        kind: { type: string, enum: [worker_stopped, queue_stuck, many_failures] }
+                        since: { type: string, format: date-time }
+                  failures:
+                    type: array
+                    description: Latest first, 20 at most.
+                    items:
+                      type: object
+                      properties:
+                        fileName: { type: string }
+                        at: { type: string, format: date-time }
+                        reason: { type: string }
+                        retrying: { type: boolean, description: The demo is still in the queue for another attempt. }
+                  told: { type: boolean, description: Whether alerts are sent to a Discord channel. }
+        "401":
+          description: Missing or invalid bearer token.
+        "403":
+          description: Token does not have the admin scope.
+
   /admin/users:
     get:
       tags: [admin]
@@ -3357,6 +3416,15 @@ components:
         status: { type: string, enum: [ok, degraded] }
         database: { type: string, enum: [ok, unreachable] }
         redis: { type: string, enum: [ok, unreachable] }
+
+    RouteReport:
+      type: object
+      description: Requests of the last hour.
+      properties:
+        route: { type: string, description: Empty for every route together. }
+        requests: { type: integer }
+        errors: { type: integer }
+        within: { type: integer, description: Milliseconds that 95 requests out of 100 do not exceed. }
 
     StorageRoom:
       type: object

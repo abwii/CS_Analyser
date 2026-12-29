@@ -24,6 +24,13 @@ pub struct SavedDemo {
     pub previous_replay_key: Option<String>,
 }
 
+pub async fn say_running(pool: &PgPool) -> Result<(), BoxError> {
+    sqlx::query("INSERT INTO worker_heartbeat (seen_at) VALUES (now()) ON CONFLICT (only_one) DO UPDATE SET seen_at = now()")
+        .execute(pool)
+        .await?;
+    Ok(())
+}
+
 /// The players who erased their data, with the number that replaces each.
 pub async fn erased_players(pool: &PgPool, players: &[Player]) -> Result<Vec<(i64, i64)>, BoxError> {
     let erased = sqlx::query_as(

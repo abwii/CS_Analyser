@@ -1325,3 +1325,36 @@ export interface PracticeDetails extends PlannedPractice {
     goal: PracticeGoal | null
   }
 }
+
+export type AlertKind = 'worker_stopped' | 'queue_stuck' | 'many_failures'
+
+export interface RouteReport {
+  route: string
+  requests: number
+  errors: number
+  /** Milliseconds that 95 requests out of 100 do not exceed. */
+  within: number
+}
+
+/** State of the API and the worker, for the administrator. */
+export interface Monitoring {
+  queue: {
+    workerSeenAt: string | null
+    workerRunning: boolean
+    waiting: number
+    oldestSince: string | null
+  }
+  /** Demos of the last 24 hours. */
+  processing: {
+    finished: number
+    failed: number
+    medianSeconds: number | null
+    longestSeconds: number | null
+  }
+  /** Requests of the last hour. */
+  requests: RouteReport & { slowest: RouteReport[] }
+  alerts: { kind: AlertKind; since: string }[]
+  failures: { fileName: string; at: string; reason: string; retrying: boolean }[]
+  /** Whether alerts are sent somewhere. */
+  told: boolean
+}

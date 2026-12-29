@@ -30,6 +30,7 @@ import (
 	"github.com/wbach/cs-analyser/apps/api/internal/habits"
 	"github.com/wbach/cs-analyser/apps/api/internal/health"
 	"github.com/wbach/cs-analyser/apps/api/internal/mapimages"
+	"github.com/wbach/cs-analyser/apps/api/internal/monitoring"
 	"github.com/wbach/cs-analyser/apps/api/internal/personal"
 	"github.com/wbach/cs-analyser/apps/api/internal/players"
 	"github.com/wbach/cs-analyser/apps/api/internal/practices"
@@ -134,6 +135,17 @@ func main() {
 	demoFiles := retention.Files{Pool: pool, Storage: s3Client, Bucket: cfg.Bucket, Days: cfg.DemoRetentionDays}
 	go demoFiles.Run(cleanCtx)
 	adminMux.HandleFunc("GET /admin/storage", demoFiles.Usage)
+	watcher := monitoring.Watcher{Pool: pool}
+	if cfg.AlertWebhookURL != "" {
+		webhook, err := discord.NewWebhook(cfg.AlertWebhookURL)
+		if err != nil {
+			log.Fatalf("ALERT_WEBHOOK_URL: %v", err)
+		}
+		watcher.Tell = webhook.Send
+	}
+	go watcher.Run(cleanCtx)
+	requests := monitoring.NewRequests()
+	adminMux.HandleFunc("GET /admin/monitoring", monitoring.NewHandler(pool, requests, watcher.Tell != nil))
 	adminMux.HandleFunc("GET /admin/maps", admin.NewListMapsHandler(pool, cfg.PublicBaseURL))
 	adminMux.HandleFunc("POST /admin/maps", admin.NewCreateMapHandler(pool, cfg.PublicBaseURL, mapImporter.Wake))
 	adminMux.HandleFunc("PUT /admin/maps/{id}", admin.NewUpdateMapHandler(pool, cfg.PublicBaseURL, mapImporter.Wake))
@@ -257,7 +269,8 @@ func main() {
 	mux.HandleFunc("GET /maps/{name}/images/{kind}", mapimages.NewImageHandler(pool, s3Client, cfg.Bucket))
 	mux.Handle("/admin/", auth.RequireAuth(cfg.JWTSecret, auth.ScopeAdmin)(adminMux))
 
-	handler := auth.SecurityHeaders(auth.CORS(cfg.AllowedOrigins)(access.Identify(cfg.JWTSecret)(mux)))
+	measured := requests.Middleware(map[string]bool{"/demos/events": true, "/veto/ws": true}, mux)
+	handler := auth.SecurityHeaders(auth.CORS(cfg.AllowedOrigins)(access.Identify(cfg.JWTSecret)(measured)))
 
 	addr := ":" + cfg.Port
 	server := &http.Server{Addr: addr, Handler: handler}
