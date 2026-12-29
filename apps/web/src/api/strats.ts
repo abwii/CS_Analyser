@@ -1,4 +1,4 @@
-import type { OpeningExplorer, Recognition, Side, Strat, StratAccuracy, StratBook, StratInput } from '../types'
+import type { OpeningExplorer, Practice, Recognition, Side, Strat, StratAccuracy, StratBook, StratInput } from '../types'
 import { apiDelete, apiGet, apiSend } from './client'
 
 export function fetchStratBook(teamId: string): Promise<StratBook> {
@@ -20,6 +20,10 @@ export function updateStrat(teamId: string, stratId: string, strat: StratInput):
 
 export function deleteStrat(teamId: string, strat: Strat): Promise<void> {
   return apiDelete(`/teams/${teamId}/strats/${strat.id}`)
+}
+
+export function fetchPractice(teamId: string, stratId: string): Promise<Practice> {
+  return apiGet<Practice>(`/teams/${teamId}/strats/${stratId}/practice`)
 }
 
 /** Adds the classic plans of a map that the book does not have yet. */

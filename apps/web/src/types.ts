@@ -808,6 +808,23 @@ export interface Strat extends StratInput {
   updatedAt: string
 }
 
+/** The file that sets a local server up to repeat a strat, with the keys it gives. */
+export interface Practice {
+  command: string
+  fileName: string
+  file: string
+  placeKey: string
+  rethrowKey: string
+  roles: {
+    command: string
+    name: string
+    /** Empty when no demo shows where it is. */
+    place: string
+    /** The key is empty when nobody knows where to throw it from. */
+    grenades: { key: string; kind: GrenadeKind; place: string; how: string }[]
+  }[]
+}
+
 /** How a team opened a round: where it started, what it took, and the site it went for. */
 export interface ExploredRound extends RoundReference {
   /** A part of the map for the T side, players on A, in the middle and on B for the CT side. */
