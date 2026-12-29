@@ -1,28 +1,19 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import type { PointerEvent } from 'react'
 import { projectToCanvas, projectToWorld } from '../lib/projection'
+import { GRENADE_COLORS, GRENADE_RADIUS, RADAR_SIZE, SIDE_COLORS, drawMap, useImage } from '../lib/radarCanvas'
+import type { MapLevel, MapView } from '../lib/radarCanvas'
 import type { GrenadeState, PlayerState, Position, RoundState } from '../lib/replay'
-import type { GrenadeKind, Point2D, ReviewShape, Side, WorldBounds } from '../types'
+import type { Point2D, ReviewShape } from '../types'
 
-const SIZE = 1024
-const GROUND_CELL = 64
-
-const SIDE_COLORS: Record<Side, string> = { t: '#f59e0b', ct: '#38bdf8' }
-const GRENADE_COLORS: Record<GrenadeKind, string> = { smoke: '#cbd5e1', flash: '#fef08a', he: '#f87171', molotov: '#fb923c' }
+const SIZE = RADAR_SIZE
 const BOMB_COLOR = '#ef4444'
 const SHAPE_COLOR = '#f472b6'
 
-/** Reach of each grenade, in game units. */
-const GRENADE_RADIUS: Record<GrenadeKind, number> = { smoke: 144, flash: 120, he: 160, molotov: 130 }
-
 interface ReplayRadarProps {
   state: RoundState
-  bounds: WorldBounds
-  imageUrl: string
-  /** Shape of the map when there is no image. */
-  ground: [number, number, number][]
-  /** Whether something at this altitude belongs to the level being drawn. */
-  isOnLevel: (z: number) => boolean
+  view: MapView
+  level: MapLevel
   names: Record<string, string>
   /** Player to make stand out. */
   highlighted?: string
@@ -32,28 +23,13 @@ interface ReplayRadarProps {
   onDraw?: (from: Point2D, to: Point2D, done: boolean) => void
 }
 
-function useImage(url: string): HTMLImageElement | null {
-  const [image, setImage] = useState<HTMLImageElement | null>(null)
-  useEffect(() => {
-    setImage(null)
-    if (!url) {
-      return
-    }
-    const loading = new Image()
-    loading.onload = () => setImage(loading)
-    loading.src = url
-    return () => {
-      loading.onload = null
-    }
-  }, [url])
-  return image
-}
-
 /** One level of the map at one instant. */
-export function ReplayRadar({ state, bounds, imageUrl, ground, isOnLevel, names, highlighted, shapes, onDraw }: ReplayRadarProps) {
+export function ReplayRadar({ state, view, level, names, highlighted, shapes, onDraw }: ReplayRadarProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const drawingFrom = useRef<Point2D | null>(null)
-  const image = useImage(imageUrl)
+  const image = useImage(level.imageUrl)
+  const { bounds } = view
+  const { isOnLevel } = level
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -199,26 +175,14 @@ export function ReplayRadar({ state, bounds, imageUrl, ground, isOnLevel, names,
       context!.stroke()
     }
 
-    context.clearRect(0, 0, SIZE, SIZE)
-    if (image) {
-      context.drawImage(image, 0, 0, SIZE, SIZE)
-    } else {
-      context.fillStyle = '#334155'
-      const cell = GROUND_CELL * scale + 1
-      for (const [x, y, z] of ground) {
-        if (isOnLevel(z)) {
-          const center = project({ x, y, z })
-          context.fillRect(center.x - cell / 2, center.y - cell / 2, cell, cell)
-        }
-      }
-    }
+    drawMap(context, image, view, isOnLevel)
     const visible = state.players.filter((player) => isOnLevel(player.z))
     visible.filter((player) => !player.alive).forEach(drawDead)
     state.grenades.filter((grenade) => isOnLevel(grenade.z)).forEach(drawGrenade)
     visible.filter((player) => player.alive).forEach(drawPlayer)
     drawBomb()
     shapes?.forEach(drawShape)
-  }, [state, bounds, image, ground, isOnLevel, names, highlighted, shapes])
+  }, [state, view, bounds, image, isOnLevel, names, highlighted, shapes])
 
   function pointerPosition(event: PointerEvent<HTMLCanvasElement>): Point2D {
     const box = event.currentTarget.getBoundingClientRect()

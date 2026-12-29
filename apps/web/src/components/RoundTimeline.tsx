@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { describeRound, economyOf, formatDollars, halves, roundEnd, sideOfTeam, teamName, winnerOf } from '../lib/matchReport'
 import type { RoundEnd } from '../lib/matchReport'
+import { overlayPath } from '../lib/overlay'
 import { replayPath } from '../lib/replay'
 import { BUY_LABELS } from '../lib/rounds'
 import type { Buy, DemoRound, MatchReport } from '../types'
@@ -87,6 +88,26 @@ export function RoundTimeline({ demoId, report }: { demoId: string; report: Matc
     <section className="card">
       <header className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3">
         <h2 className="block-title mr-auto">Round by round</h2>
+        {report.replay && (
+          <p className="flex flex-wrap gap-x-3 text-xs text-muted">
+            All rounds together:
+            {sides.map((side) => (
+              <Link
+                key={side.number}
+                to={overlayPath(
+                  rounds.flatMap((round) => {
+                    const playedOn = sideOfTeam(round, side.number)
+                    return playedOn ? [{ demoId, round: round.round, side: playedOn, playedAt: report.playedAt }] : []
+                  }),
+                  `${names[side.number]}, whole match`,
+                )}
+                className="text-body underline"
+              >
+                {names[side.number]}
+              </Link>
+            ))}
+          </p>
+        )}
         <label className="text-xs text-body">
           Curve{' '}
           <select value={measure} onChange={(event) => setMeasure(event.target.value as MeasureId)} className="ml-1 field field-sm">

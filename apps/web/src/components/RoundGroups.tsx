@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { overlayPath } from '../lib/overlay'
 import { shareOf, suggestName } from '../lib/openings'
 import { replayPath } from '../lib/replay'
 import { formatRounds } from '../lib/rounds'
@@ -68,6 +69,9 @@ export function RoundGroups({ groups, rounds, of, minSample, strats, onShow, onN
               </span>
               <Link to={replayPath(typical.demoId, typical.round)} className="underline">
                 Watch the typical round
+              </Link>
+              <Link to={overlayPath(group.rounds.map((position) => rounds[position]), known?.name ?? name)} className="underline">
+                See them together
               </Link>
             </p>
             {group.rounds.length < minSample && <p className="text-xs text-warn">Seen {formatRounds(group.rounds.length)} only: check it before counting on it.</p>}

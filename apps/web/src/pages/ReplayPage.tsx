@@ -7,17 +7,18 @@ import { ReplayRadar } from '../components/ReplayRadar'
 import { SaveStrat } from '../components/SaveStrat'
 import { ReviewNotes } from '../components/ReviewNotes'
 import type { NoteDraft } from '../components/ReviewNotes'
+import { SpeedPicker } from '../components/SpeedPicker'
 import { StratPanel } from '../components/StratPanel'
 import { withAuth } from '../hoc/withAuth'
 import { MATCH_TYPE_LABELS } from '../lib/matchTypes'
+import { useMapView } from '../lib/radarCanvas'
 import { replayPath, roundStateAt } from '../lib/replay'
 import type { PlayerState, RoundReplay } from '../lib/replay'
 import { SIDE_LABELS, formatClock, formatMapName } from '../lib/rounds'
 import { describeMoment } from '../lib/review'
+import { JUMP_SECONDS, usePlayback } from '../lib/usePlayback'
 import type { DemoReplay, DemoReview, KeyMoment, Point2D, ReviewNote, ReviewShape, Side } from '../types'
 
-const SPEEDS = [0.5, 1, 2, 4]
-const JUMP_SECONDS = 5
 /** Shown before a kill picked in the list, to see how it came about. */
 const LEAD_SECONDS = 4
 /** How far from its instant a note still shows its drawing. */
@@ -54,9 +55,6 @@ function ReplayPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const [replay, setReplay] = useState<DemoReplay | null>(null)
   const [loadedRound, setLoadedRound] = useState<RoundReplay | null>(null)
-  const [seconds, setSeconds] = useState(0)
-  const [playing, setPlaying] = useState(false)
-  const [speed, setSpeed] = useState(1)
   const [highlighted, setHighlighted] = useState<string>()
   const [copied, setCopied] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -131,98 +129,26 @@ function ReplayPage() {
     }
   }, [replay, number, loadRound])
 
+  const round = loadedRound?.round === number ? loadedRound : null
+  const end = round?.endSeconds ?? 0
+  const { seconds, setSeconds, playing, setPlaying, speed, setSpeed, seek, togglePlay } = usePlayback(end)
+
   // The address names an instant: follow it, whether it came from a link or from here.
   useEffect(() => {
     setSeconds(linkedSeconds)
-  }, [number, linkedSeconds])
-
-  const round = loadedRound?.round === number ? loadedRound : null
-  const end = round?.endSeconds ?? 0
+  }, [number, linkedSeconds, setSeconds])
 
   // A link can point after the end.
   useEffect(() => {
     if (round) {
       setSeconds((current) => Math.min(current, end))
     }
-  }, [round, end])
-
-  useEffect(() => {
-    if (!playing || !round) {
-      return
-    }
-    let previous = performance.now()
-    let request = requestAnimationFrame(function step(now) {
-      const elapsed = ((now - previous) / 1000) * speed
-      previous = now
-      setSeconds((current) => Math.min(current + elapsed, end))
-      request = requestAnimationFrame(step)
-    })
-    return () => cancelAnimationFrame(request)
-  }, [playing, round, speed, end])
-
-  useEffect(() => {
-    if (playing && round && seconds >= end) {
-      setPlaying(false)
-    }
-  }, [playing, round, seconds, end])
-
-  const seek = useCallback((to: number) => setSeconds(Math.min(Math.max(to, 0), end)), [end])
-
-  const togglePlay = useCallback(() => {
-    if (!playing && seconds >= end) {
-      setSeconds(0)
-    }
-    setPlaying(!playing)
-  }, [playing, seconds, end])
-
-  useEffect(() => {
-    function handleKey(event: KeyboardEvent) {
-      const target = event.target as HTMLElement
-      // The time bar moves with the arrows by itself, and a button is pressed with the space bar.
-      if (['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(target.tagName)) {
-        return
-      }
-      if (event.key === ' ') {
-        event.preventDefault()
-        togglePlay()
-      } else if (event.key === 'ArrowLeft') {
-        seek(seconds - JUMP_SECONDS)
-      } else if (event.key === 'ArrowRight') {
-        seek(seconds + JUMP_SECONDS)
-      }
-    }
-    window.addEventListener('keydown', handleKey)
-    return () => window.removeEventListener('keydown', handleKey)
-  }, [togglePlay, seek, seconds])
+  }, [round, end, setSeconds])
 
   const state = useMemo(() => (round ? roundStateAt(round, seconds) : null), [round, seconds])
   const names = useMemo(() => Object.fromEntries(replay?.players.map((player) => [player.steamid, player.name]) ?? []), [replay])
 
-  const bounds = useMemo(() => {
-    if (!replay) {
-      return null
-    }
-    if (replay.map.bounds) {
-      return replay.map.bounds
-    }
-    // Unknown map: a square around where players walked.
-    const xs = replay.ground.map(([x]) => x)
-    const ys = replay.ground.map(([, y]) => y)
-    const [minX, minY] = [Math.min(...xs) - 200, Math.min(...ys) - 200]
-    const side = Math.max(Math.max(...xs) - minX, Math.max(...ys) - minY) + 200
-    return { minX, maxX: minX + side, minY, maxY: minY + side }
-  }, [replay])
-
-  const levels = useMemo(() => {
-    const lower = replay?.map.lower
-    if (!replay || !lower) {
-      return [{ name: '', imageUrl: replay?.map.imageUrl ?? '', isOnLevel: () => true, isLower: false }]
-    }
-    return [
-      { name: 'Upper level', imageUrl: replay.map.imageUrl, isOnLevel: (z: number) => z >= lower.belowZ, isLower: false },
-      { name: 'Lower level', imageUrl: lower.imageUrl, isOnLevel: (z: number) => z < lower.belowZ, isLower: true },
-    ]
-  }, [replay])
+  const view = useMapView(replay)
 
   // The drawing under way, or else those of the notes left around this instant.
   const shapes = useMemo(() => {
@@ -232,7 +158,7 @@ function ReplayPage() {
     return notes.filter((note) => note.round === number && Math.abs(note.seconds - seconds) <= NOTE_SECONDS).flatMap((note) => note.shapes)
   }, [draft, drawing, notes, number, seconds])
 
-  if (!replay || !bounds) {
+  if (!replay || !view) {
     return <div className={`p-8 text-sm ${error ? 'text-bad' : 'text-muted'}`}>{error ?? 'Loading the replay'}</div>
   }
 
@@ -334,15 +260,13 @@ function ReplayPage() {
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
           <div className="space-y-3">
             {state ? (
-              <div className={levels.length > 1 ? 'grid gap-2 sm:grid-cols-2' : 'mx-auto max-w-[70vh]'}>
-                {levels.map((level) => (
+              <div className={view.levels.length > 1 ? 'grid gap-2 sm:grid-cols-2' : 'mx-auto max-w-[70vh]'}>
+                {view.levels.map((level) => (
                   <figure key={level.name}>
                     <ReplayRadar
                       state={state}
-                      bounds={bounds}
-                      imageUrl={level.imageUrl}
-                      ground={replay.ground}
-                      isOnLevel={level.isOnLevel}
+                      view={view}
+                      level={level}
                       names={names}
                       highlighted={highlighted}
                       shapes={shapes.filter((shape) => shape.lower === level.isLower)}
@@ -403,19 +327,7 @@ function ReplayPage() {
                 <span className="w-24 text-center text-sm tabular-nums text-ink">
                   {formatClock(seconds)} / {formatClock(end)}
                 </span>
-                <span role="group" aria-label="Speed" className="flex overflow-hidden rounded border border-line-strong text-sm">
-                  {SPEEDS.map((option) => (
-                    <button
-                      key={option}
-                      type="button"
-                      aria-pressed={option === speed}
-                      onClick={() => setSpeed(option)}
-                      className={`px-2 py-1 ${option === speed ? 'bg-accent text-on-accent' : 'bg-surface text-body'}`}
-                    >
-                      {option}x
-                    </button>
-                  ))}
-                </span>
+                <SpeedPicker speed={speed} onChange={setSpeed} />
                 <button type="button" onClick={copyLink} className={BUTTON}>
                   {copied ? 'Link copied' : 'Copy link to this moment'}
                 </button>

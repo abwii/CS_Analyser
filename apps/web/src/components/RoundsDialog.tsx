@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
+import { MAX_OVERLAID, overlayPath } from '../lib/overlay'
 import { replayPath } from '../lib/replay'
 import { BUY_LABELS, SIDE_LABELS, formatClock } from '../lib/rounds'
 import { MATCH_TYPE_LABELS } from '../lib/matchTypes'
@@ -47,6 +48,14 @@ export function RoundsDialog({ title, rounds, seconds, note = [], onClose }: Rou
             <li key={line}>{line}</li>
           ))}
         </ul>
+      )}
+      {rounds.length > 1 && (
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-4 py-3 text-sm text-body">
+          <Link to={overlayPath(rounds, title, seconds)} className="btn btn-primary btn-sm">
+            See them together on the map
+          </Link>
+          {rounds.length > MAX_OVERLAID && <span className="text-xs text-muted">The last {MAX_OVERLAID} of the {rounds.length}.</span>}
+        </p>
       )}
       <table className="w-full text-left text-sm text-body">
         <thead className="border-b border-line text-muted">
